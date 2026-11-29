@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-28T19:04:02.549390+00:00",
+ "generated_at": "2026-11-29T03:50:10.267151+00:00",
  "source": "github-actions pipeline v54 (Yahoo + World Bank TH_CPI)",
  "stats": {
   "keys_this_run": 17,
@@ -8,7 +8,7 @@
   "prices_this_run": 29,
   "prices_total": 29,
   "prices_missing": [],
-  "runtime_sec": 1.0,
+  "runtime_sec": 1.1,
   "budget_sec": 480,
   "budget_exhausted": false,
   "host_stats": {
@@ -26,25 +26,25 @@
   "US10Y": {
    "value": 4.936,
    "updated": "2026-11-27",
-   "fetched_at": "2026-11-28T19:04:03.596885+00:00",
+   "fetched_at": "2026-11-29T03:50:11.490767+00:00",
    "note": "Yahoo ^TNX"
   },
   "US2Y": {
    "value": 4.775,
    "updated": "2026-11-27",
-   "fetched_at": "2026-11-28T19:04:03.596885+00:00",
+   "fetched_at": "2026-11-29T03:50:11.490767+00:00",
    "note": "Yahoo 2YY=F"
   },
   "VIX": {
    "value": 23.81,
    "updated": "2026-11-27",
-   "fetched_at": "2026-11-28T19:04:02.549390+00:00",
+   "fetched_at": "2026-11-29T03:50:10.267151+00:00",
    "note": "Yahoo ^VIX"
   },
   "US_UNEMP": {
    "value": 4.1,
    "updated": "2026-10-01",
-   "fetched_at": "2026-11-28T19:04:03.596885+00:00",
+   "fetched_at": "2026-11-29T03:50:11.490767+00:00",
    "note": "BLS LNS14000000 · อัตราว่างงาน (ปรับฤดูกาล)"
   },
   "US_REAL10Y": {
@@ -56,7 +56,7 @@
   "OIL_WTI": {
    "value": 83.08,
    "updated": "2026-11-27",
-   "fetched_at": "2026-11-28T19:04:02.549390+00:00",
+   "fetched_at": "2026-11-29T03:50:10.267151+00:00",
    "note": "Yahoo CL=F"
   },
   "US_CPI": {
@@ -73,62 +73,62 @@
   },
   "YIELD_CURVE": {
    "value": 16,
-   "updated": "2026-11-28",
-   "fetched_at": "2026-11-28T19:04:03.596885+00:00",
+   "updated": "2026-11-29",
+   "fetched_at": "2026-11-29T03:50:11.490767+00:00",
    "note": "2s10s = ^TNX − 2YY=F (bps)"
   },
   "SP500": {
    "value": 7297.0,
    "updated": "2026-11-27",
-   "fetched_at": "2026-11-28T19:04:02.549390+00:00",
+   "fetched_at": "2026-11-29T03:50:10.267151+00:00",
    "note": "Yahoo ^GSPC"
   },
   "SP500_CHG": {
    "value": 1.6,
    "updated": "2026-11-27",
-   "fetched_at": "2026-11-28T19:04:02.549390+00:00",
+   "fetched_at": "2026-11-29T03:50:10.267151+00:00",
    "note": "Yahoo ^GSPC daily change"
   },
   "NASDAQ": {
    "value": 24130.0,
    "updated": "2026-11-27",
-   "fetched_at": "2026-11-28T19:04:02.549390+00:00",
+   "fetched_at": "2026-11-29T03:50:10.267151+00:00",
    "note": "Yahoo ^IXIC"
   },
   "SET_INDEX": {
    "value": 1440.29,
    "updated": "2026-11-27",
-   "fetched_at": "2026-11-28T19:04:02.549390+00:00",
+   "fetched_at": "2026-11-29T03:50:10.267151+00:00",
    "note": "Yahoo ^SET.BK"
   },
   "GOLD_XAU": {
    "value": 3639.6,
    "updated": "2026-11-27",
-   "fetched_at": "2026-11-28T19:04:02.549390+00:00",
+   "fetched_at": "2026-11-29T03:50:10.267151+00:00",
    "note": "Yahoo GC=F"
   },
   "USDTHB": {
    "value": 34.02,
    "updated": "2026-11-27",
-   "fetched_at": "2026-11-28T19:04:02.549390+00:00",
+   "fetched_at": "2026-11-29T03:50:10.267151+00:00",
    "note": "Yahoo THB=X"
   },
   "DXY": {
    "value": 104.01,
    "updated": "2026-11-27",
-   "fetched_at": "2026-11-28T19:04:02.549390+00:00",
+   "fetched_at": "2026-11-29T03:50:10.267151+00:00",
    "note": "Yahoo DXY"
   },
   "SP500_RSI": {
    "value": 44.9,
    "updated": "2026-11-27",
-   "fetched_at": "2026-11-28T19:04:02.549390+00:00",
+   "fetched_at": "2026-11-29T03:50:10.267151+00:00",
    "note": "Yahoo ^GSPC RSI(14)"
   },
   "SP500_MA200": {
    "value": "Below",
    "updated": "2026-11-27",
-   "fetched_at": "2026-11-28T19:04:02.549390+00:00",
+   "fetched_at": "2026-11-29T03:50:10.267151+00:00",
    "note": "close 7,297 vs MA200 7,354"
   },
   "SET_RSI": {
@@ -146,67 +146,67 @@
   "NDX_RSI": {
    "value": 43.8,
    "updated": "2026-11-27",
-   "fetched_at": "2026-11-28T19:04:02.549390+00:00",
+   "fetched_at": "2026-11-29T03:50:10.267151+00:00",
    "note": "Yahoo ^IXIC RSI(14)"
   },
   "NDX_MA200": {
    "value": "Below",
    "updated": "2026-11-27",
-   "fetched_at": "2026-11-28T19:04:02.549390+00:00",
+   "fetched_at": "2026-11-29T03:50:10.267151+00:00",
    "note": "close 24,130 vs MA200 25,173"
   },
   "GOLD_GLD": {
    "value": 334.4,
    "updated": "2026-11-27",
-   "fetched_at": "2026-11-28T19:04:02.549390+00:00",
+   "fetched_at": "2026-11-29T03:50:10.267151+00:00",
    "note": "Yahoo GLD"
   },
   "BTCUSD": {
-   "value": 59434.0,
-   "updated": "2026-11-28",
-   "fetched_at": "2026-11-28T19:04:02.549390+00:00",
+   "value": 59234.0,
+   "updated": "2026-11-29",
+   "fetched_at": "2026-11-29T03:50:10.267151+00:00",
    "note": "Yahoo BTC-USD"
   },
   "ETHUSD": {
-   "value": 1648.0,
-   "updated": "2026-11-28",
-   "fetched_at": "2026-11-28T19:04:02.549390+00:00",
+   "value": 1642.0,
+   "updated": "2026-11-29",
+   "fetched_at": "2026-11-29T03:50:10.267151+00:00",
    "note": "Yahoo ETH-USD"
   },
   "TH_CPI": {
    "value": -0.13,
    "updated": "2025-12-31",
-   "fetched_at": "2026-11-28T19:04:02.549390+00:00",
+   "fetched_at": "2026-11-29T03:50:10.267151+00:00",
    "note": "World Bank FP.CPI.TOTL.ZG · เงินเฟ้อเฉลี่ยทั้งปี 2025"
   },
   "US3M": {
    "value": 4.153,
    "updated": "2026-11-27",
-   "fetched_at": "2026-11-28T19:04:03.596885+00:00",
+   "fetched_at": "2026-11-29T03:50:11.490767+00:00",
    "note": "Yahoo ^IRX"
   },
   "US5Y": {
    "value": 4.746,
    "updated": "2026-11-27",
-   "fetched_at": "2026-11-28T19:04:03.596885+00:00",
+   "fetched_at": "2026-11-29T03:50:11.490767+00:00",
    "note": "Yahoo ^FVX"
   },
   "US30Y": {
    "value": 5.325,
    "updated": "2026-11-27",
-   "fetched_at": "2026-11-28T19:04:03.596885+00:00",
+   "fetched_at": "2026-11-29T03:50:11.490767+00:00",
    "note": "Yahoo ^TYX"
   },
   "YIELD_CURVE_3M10Y": {
    "value": 78,
-   "updated": "2026-11-28",
-   "fetched_at": "2026-11-28T19:04:03.596885+00:00",
+   "updated": "2026-11-29",
+   "fetched_at": "2026-11-29T03:50:11.490767+00:00",
    "note": "3m10y = ^TNX − ^IRX (bps) · งานวิจัย Fed ชี้ว่าทำนาย recession แม่นกว่า"
   },
   "CREDIT_STRESS": {
    "value": 0.98,
    "updated": "2026-11-27",
-   "fetched_at": "2026-11-28T19:04:03.596885+00:00",
+   "fetched_at": "2026-11-29T03:50:11.490767+00:00",
    "note": "z-score ของอัตราส่วน HYG/IEF (กลับเครื่องหมาย) · บวก = ความเครียดเครดิตสูงกว่าค่าเฉลี่ย 1 ปี · ไม่ใช่ HY OAS"
   }
  },
@@ -315,8 +315,8 @@
   },
   "SP500": [
    [
-    "2021-11-29",
-    4655.27
+    "2021-11-30",
+    4567.0
    ],
    [
     "2021-12-06",
@@ -1361,8 +1361,8 @@
   ],
   "USDTHB": [
    [
-    "2021-11-29",
-    33.564
+    "2021-11-30",
+    33.665
    ],
    [
     "2021-12-06",
@@ -2558,21 +2558,21 @@
    "src": "Yahoo TU.BK"
   },
   "BTC": {
-   "price": 59431.839844,
+   "price": 59234.421875,
    "ccy": "USD",
-   "updated": "2026-11-28",
+   "updated": "2026-11-29",
    "src": "Yahoo BTC-USD"
   },
   "BNB": {
-   "price": 552.070007,
+   "price": 550.219971,
    "ccy": "USD",
-   "updated": "2026-11-28",
+   "updated": "2026-11-29",
    "src": "Yahoo BNB-USD"
   },
   "USDT": {
-   "price": 0.99919,
+   "price": 0.99914,
    "ccy": "USD",
-   "updated": "2026-11-28",
+   "updated": "2026-11-29",
    "src": "Yahoo USDT-USD"
   },
   "Gold": {
@@ -2818,17 +2818,17 @@
   },
   "BNB": {
    "sym": "BNB-USD",
-   "price": 552.070007,
-   "updated": "2026-11-28",
+   "price": 550.219971,
+   "updated": "2026-11-29",
    "kind": "holding",
-   "rsi": 28.9,
+   "rsi": 28.5,
    "ma50": "Below",
    "ma200": "Below",
-   "chg1m": -20.59,
-   "chg3m": -28.6,
-   "chg6m": -2.88,
-   "pos52w": 5.0,
-   "drawdown": -30.9,
+   "chg1m": -20.86,
+   "chg3m": -28.84,
+   "chg6m": -3.21,
+   "pos52w": 4.3,
+   "drawdown": -31.1,
    "vol30d": 40.0,
    "mom12_1": 10.33,
    "vol1y": 33.7,
@@ -2837,7 +2837,7 @@
    "rank": 0.307,
    "size": 1.5,
    "size_why": [
-    "RSI 29 — oversold",
+    "RSI 28 — oversold",
     "ย่อจากจุดสูงสุด 31%"
    ],
    "trend": -2,
@@ -2845,7 +2845,7 @@
    "action": "ไม่เข้า — รอเทรนด์กลับ",
    "why": [
     "ต่ำกว่า MA200 — เทรนด์ยาวหักแล้ว",
-    "RSI 29 — oversold",
+    "RSI 28 — oversold",
     "ต่ำกว่าจุดสูงสุด 1 ปี 31%"
    ],
    "spark": [
@@ -2874,22 +2874,22 @@
     629.4333,
     582.4877,
     555.8505,
-    552.07
+    550.22
    ]
   },
   "BTC": {
    "sym": "BTC-USD",
-   "price": 59431.839844,
-   "updated": "2026-11-28",
+   "price": 59251.011719,
+   "updated": "2026-11-29",
    "kind": "holding",
-   "rsi": 26.2,
+   "rsi": 25.9,
    "ma50": "Below",
    "ma200": "Below",
-   "chg1m": -21.54,
-   "chg3m": -29.59,
-   "chg6m": -7.59,
-   "pos52w": 3.1,
-   "drawdown": -31.4,
+   "chg1m": -21.78,
+   "chg3m": -29.8,
+   "chg6m": -7.87,
+   "pos52w": 2.5,
+   "drawdown": -31.6,
    "vol30d": 37.6,
    "mom12_1": 10.24,
    "vol1y": 32.3,
@@ -2899,7 +2899,7 @@
    "size": 1.5,
    "size_why": [
     "RSI 26 — oversold",
-    "ย่อจากจุดสูงสุด 31%"
+    "ย่อจากจุดสูงสุด 32%"
    ],
    "trend": -2,
    "timing": 4,
@@ -2907,7 +2907,7 @@
    "why": [
     "ต่ำกว่า MA200 — เทรนด์ยาวหักแล้ว",
     "RSI 26 — oversold",
-    "ต่ำกว่าจุดสูงสุด 1 ปี 31%"
+    "ต่ำกว่าจุดสูงสุด 1 ปี 32%"
    ],
    "spark": [
     65340.3008,
@@ -2935,7 +2935,7 @@
     68249.2734,
     62987.2656,
     61210.9844,
-    59431.8398
+    59251.0117
    ]
   },
   "COKE": {
@@ -4186,32 +4186,32 @@
   },
   "USDT": {
    "sym": "USDT-USD",
-   "price": 0.99919,
-   "updated": "2026-11-28",
+   "price": 0.99914,
+   "updated": "2026-11-29",
    "kind": "stable",
-   "rsi": 56.0,
+   "rsi": 55.4,
    "ma50": "Above",
-   "ma200": "Above",
+   "ma200": "Below",
    "chg1m": 0.06,
-   "chg3m": -0.05,
+   "chg3m": -0.06,
    "chg6m": 0.01,
-   "pos52w": 55.5,
+   "pos52w": 53.7,
    "drawdown": -0.1,
    "vol30d": 0.6,
    "mom12_1": -0.13,
    "vol1y": 0.4,
    "gate": "fail",
-   "gate_why": "โมเมนตัม 12-1 เดือน -0.1%",
+   "gate_why": "ต่ำกว่า MA200 · โมเมนตัม 12-1 เดือน -0.1%",
    "rank": -0.325,
    "size": 0.85,
    "size_why": [
     "อยู่ที่จุดสูงสุดรอบปี"
    ],
-   "trend": 1,
+   "trend": -2,
    "timing": -1,
    "action": "ไม่เข้า — รอเทรนด์กลับ",
    "why": [
-    "เหนือ MA200 — เทรนด์ยาวยังไม่หัก",
+    "ต่ำกว่า MA200 — เทรนด์ยาวหักแล้ว",
     "อยู่ที่จุดสูงสุดรอบปี"
    ],
    "spark": [
@@ -4240,7 +4240,7 @@
     0.9989,
     0.9987,
     0.9988,
-    0.9992
+    0.9991
    ]
   },
   "V": {
@@ -4426,10 +4426,10 @@
   "breadth_sectors": 70.0,
   "breadth_portfolio": 50.0,
   "basis_count": 28,
-  "computed_at": "2026-11-28T19:04:03.596885+00:00"
+  "computed_at": "2026-11-29T03:50:11.490767+00:00"
  },
  "signals_meta": {
-  "generated_at": "2026-11-28T19:04:03.596885+00:00",
+  "generated_at": "2026-11-29T03:50:11.490767+00:00",
   "count": 31,
   "fresh_this_run": 31,
   "carried_over": 0,
@@ -4445,7 +4445,9 @@
    "YIELD_CURVE_3M10Y"
   ],
   "dropped_stale_fred": [],
-  "warnings": [],
+  "warnings": [
+   "TimeoutError: The read operation timed out · https://api.bls.gov/publicAPI/v1/timeseries/data/CUUR0000SA0"
+  ],
   "version": "signals v3"
  },
  "watchlist": {
@@ -5919,17 +5921,17 @@
   },
   "BTC-USD": {
    "sym": "BTC-USD",
-   "price": 59431.839844,
-   "updated": "2026-11-28",
+   "price": 59251.011719,
+   "updated": "2026-11-29",
    "kind": "watch",
-   "rsi": 26.2,
+   "rsi": 25.9,
    "ma50": "Below",
    "ma200": "Below",
-   "chg1m": -21.54,
-   "chg3m": -29.59,
-   "chg6m": -7.59,
-   "pos52w": 3.1,
-   "drawdown": -31.4,
+   "chg1m": -21.78,
+   "chg3m": -29.8,
+   "chg6m": -7.87,
+   "pos52w": 2.5,
+   "drawdown": -31.6,
    "vol30d": 37.6,
    "mom12_1": 10.24,
    "vol1y": 32.3,
@@ -5939,7 +5941,7 @@
    "size": 1.5,
    "size_why": [
     "RSI 26 — oversold",
-    "ย่อจากจุดสูงสุด 31%"
+    "ย่อจากจุดสูงสุด 32%"
    ],
    "trend": -2,
    "timing": 4,
@@ -5947,7 +5949,7 @@
    "why": [
     "ต่ำกว่า MA200 — เทรนด์ยาวหักแล้ว",
     "RSI 26 — oversold",
-    "ต่ำกว่าจุดสูงสุด 1 ปี 31%"
+    "ต่ำกว่าจุดสูงสุด 1 ปี 32%"
    ],
    "spark": [
     65340.3008,
@@ -5975,14 +5977,14 @@
     68249.2734,
     62987.2656,
     61210.9844,
-    59431.8398
+    59251.0117
    ],
    "name": "Bitcoin",
    "cat": "crypto"
   }
  },
  "watchlist_meta": {
-  "generated_at": "2026-11-28T19:04:03.596885+00:00",
+  "generated_at": "2026-11-29T03:50:11.490767+00:00",
   "count": 25,
   "fresh_this_run": 25,
   "carried_over": 0,
