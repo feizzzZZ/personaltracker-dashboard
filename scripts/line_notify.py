@@ -864,7 +864,6 @@ def period_message(port, market, base, label) -> str:
 # port มาจาก gsProcessData() + computeSummary() + generateMonthlyPDF() ใน index.html
 # ถ้าสองที่คำนวณไม่ตรงกัน ตัวเลขใน LINE จะขัดกับ dashboard — แก้ที่หนึ่งต้องแก้อีกที่
 TX_TYPES = ("Expense", "Income", "Transfer", "Savings", "Bills", "Debt")
-SPEND_TYPES = ("Expense", "Bills", "Debt")      # ตรงกับ SPEND_TX_TYPES ใน shared.js
 
 
 def parse_transactions(raw: list) -> list[dict]:

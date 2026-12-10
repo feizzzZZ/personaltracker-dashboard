@@ -7,6 +7,7 @@
  *   2. กฎ regex ที่ส่วนแทรกเป็นไทย ต้องไม่ออกมาครึ่งไทยครึ่งอังกฤษ และต้องลองกฎถัดไปต่อ
  *   3. ข้อความที่ไม่รู้จัก → null (คงภาษาไทยไว้ ไม่เดา)
  *   4. คีย์ใน DICT ต้องไม่มีช่องว่างซ้ำ/หัวท้าย (ไม่งั้นไม่มีวันตรงกับข้อความที่ normalize แล้ว)
+ *   5. (v93) คีย์ซ้ำใน DICT — object literal เอาตัวหลังทับเงียบ ๆ แก้คำแปลตัวแรกแล้วไม่มีผล
  */
 const fs = require('fs');
 global.window = {};
@@ -50,6 +51,13 @@ const bad = Object.keys(DICT).filter(k => k !== k.replace(/\s+/g, ' ').trim());
 chk('คีย์ทุกตัว normalize แล้ว', bad.length === 0, bad.join(' | '));
 const empty = Object.entries(DICT).filter(([, v]) => !v || /[ก-ฺเ-๛]/.test(v)).map(([k]) => k);
 chk('คำแปลไม่ว่างและไม่มีอักษรไทย', empty.length === 0, empty.join(' | '));
+{
+  const src = fs.readFileSync(process.argv[2] || 'js/i18n.js', 'utf8');
+  const body = src.slice(src.indexOf('const DICT = {'), src.indexOf('const RULES'));
+  const keys = [...body.matchAll(/'((?:[^'\\\n]|\\.)*)'\s*:/g)].map(m => m[1]);
+  const seen = new Set(), dup = keys.filter(k => seen.has(k) || !seen.add(k));
+  chk(`คีย์ไม่ซ้ำ (${keys.length} คีย์)`, dup.length === 0 && keys.length === Object.keys(DICT).length, dup.join(' | '));
+}
 
 console.log(fail ? `\n❌ ไม่ผ่าน ${fail} ข้อ` : '\n✅ ผ่านทั้งหมด');
 process.exit(fail ? 1 : 0);

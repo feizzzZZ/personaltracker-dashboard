@@ -23,10 +23,9 @@ const DICT = {
   'บัญชี':'Accounts', 'หนี้':'Debt', 'หนี้สิน':'Debts', 'ภาพรวมหนี้':'Overview', 'ตารางผ่อน':'Schedule', 'บัตรเครดิต':'Credit cards', 'ภาพรวมพอร์ต':'Portfolio', 'รายการซื้อขาย':'Transactions',
   'ขายแล้ว':'Realized', 'ไม่มีใครดูแล':'Dormant', 'ต้นทุน & ค่าเงิน':'Costs & FX',
   'สัญญาณรายตัว':'Signals', 'ภาพรวมตลาด':'Market overview', 'บอทจำลอง':'Paper bot', 'ตลาดวันนี้':'Market today',
-  'เมนู':'Menu', 'เมนูหลัก':'Main menu', 'เมนูทั้งหมด':'All menus', 'ย่อเมนู':'Collapse menu', 'ขยายเมนู':'Expand menu',
-  'กำลังโหลด...':'Loading...', 'sync ข้อมูลสดจากชีตของคุณ':'sync live data from your sheet',
+  'เมนู':'Menu', 'เมนูหลัก':'Main menu', 'ย่อเมนู':'Collapse menu', 'ขยายเมนู':'Expand menu',
+  'กำลังโหลด...':'Loading...',
   'ดึงข้อมูลล่าสุดจาก Google Sheets':'Fetch the latest data from Google Sheets',
-  'ตั้งค่า Client ID / Spreadsheet ID':'Settings: Client ID / Spreadsheet ID',
   'สำรองการตั้งค่า + ประวัติ TWR เป็นไฟล์ JSON':'Back up settings + TWR history as JSON',
   'กู้คืนจากไฟล์ backup':'Restore from a backup file',
   'สลับภาษา':'Switch language', 'สลับธีม':'Switch theme',
@@ -39,12 +38,10 @@ const DICT = {
   'สินทรัพย์ทั้งหมด · WACC · True Cost · P&L':'All assets · WACC · True Cost · P&L',
   'ตั้ง budget รายเดือน · แจ้งเตือนเมื่อใกล้เกิน':'Monthly budgets · alerts when close to the limit',
   'ภาพรวมความคุ้มครอง · เบี้ยประกัน · กรมธรรม์ทั้งหมด':'Coverage overview · premiums · all policies',
-  'กำไร/ขาดทุนจาก sell transactions ทั้งหมด':'Profit / loss from all sell transactions',
   'หนี้ที่มีดอกเบี้ยเดิน — ผลตอบแทนรับประกันที่สูงที่สุดในพอร์ตคุณ':'Interest-bearing debt — the highest guaranteed return in your portfolio',
   'ฝั่งซ้ายของสมการความรวย — เก็บได้กี่ % และเอาไปลงทุนจริงกี่ %':'The left side of the wealth equation — how much you save, and how much you actually invest',
   'รายได้ที่ไม่ต้องทำงาน — เงินทำงานแทนคุณเดือนละเท่าไหร่แล้ว':'Passive income — how much your money earns for you each month',
   'ตั้งเป้าและติดตามความคืบหน้า':'Set goals and track progress',
-  'เงินที่ไม่มีใครดูแล':'Unattended money',
   'ต้นทุนที่มองไม่เห็น':'Hidden costs',
   'ค่าธรรมเนียม ภาษี และความเสี่ยงค่าเงิน':'Fees, taxes and currency risk',
   'RSI · เทรนด์ · ระยะห่างจากจุดสูงสุด — คำนวณใน pipeline ไม่ใช่ที่หน้าเว็บ เพื่อให้สูตรมีที่เดียว':'RSI · trend · distance from high — computed in the pipeline, not the browser, so each formula lives in one place',
@@ -96,23 +93,14 @@ const DICT = {
   // ── Portfolio / flow / realized / dormant / cost ───────────────────
   '+ เพิ่มรายการลงทุน':'+ Add investment', '📈 เพิ่มรายการลงทุน':'📈 Add investment',
   'กำไรที่ยังไม่ขาย (Unrealized)':'Unrealized gain',
-  'True Performance — ผลตอบแทนที่แท้จริง':'True Performance — your real return',
-  'ผลตอบแทนต่อปี ถ่วงตามวันที่เงินเข้าจริง — เลขเดียวที่ตอบว่า "DCA ของฉันคุ้มไหม"':'Annual return weighted by when money actually went in — the one number that answers "is my DCA worth it?"',
-  '🚀 เครื่องยนต์ของพอร์ต (XIRR สูงสุด)':'🚀 Portfolio engines (highest XIRR)',
-  '⚓ ตัวถ่วง (XIRR ต่ำสุด)':'⚓ Drags (lowest XIRR)',
   'ลงทุนอยู่ที่ไหนบ้าง':'Where your investments are', 'แยกตาม exchange / broker / wallet':'by exchange / broker / wallet',
   'เงินลงทุนรายเดือน/รายปี':'Invested per month / year', 'รายการลงทุนล่าสุด':'Latest investment transactions',
   'จำนวน':'Quantity', 'ราคา':'Price', 'รวม (บาท)':'Total (THB)',
   'ลงไป':'Put in', 'ได้คืน':'Got back', '· เหลือ':'· remaining',
-  '(real return — กำลังซื้อที่เพิ่มขึ้นจริง)':'(real return — actual gain in purchasing power)',
   '⏳ สะสมข้อมูล':'⏳ Collecting data',
-  'ตั้งใจถือ (Core)':'Intentional hold (Core)', 'ยัง Active — ซื้อสม่ำเสมอ':'Still active — bought regularly',
-  'เงินที่จมอยู่':'Money parked', 'ผลตอบแทน (เฉพาะที่มีราคา)':'Return (priced assets only)',
-  'ปันผลที่ได้รับ':'Dividends received', 'ยังจ่ายอยู่แม้หยุดซื้อ':'still paying although you stopped buying',
-  'เทียบกับกลุ่ม Active':'Compared with the Active group', 'ตั้งใจถือ':'Intentional hold',
-  'ไม่มีรายการที่หลุดจากเรดาร์ 👍':'Nothing has fallen off the radar 👍',
-  'ยังไม่ได้ทำเครื่องหมายรายการใด':'No items marked yet',
-  'สินทรัพย์':'Asset', 'ต้นทุน':'Cost', 'มูลค่า':'Value', 'ซื้อ':'Buys', 'หยุดมาแล้ว':'Stopped for',
+  'ปันผลที่ได้รับ':'Dividends received',
+  'ตั้งใจถือ':'Intentional hold',
+  'สินทรัพย์':'Asset', 'ต้นทุน':'Cost', 'มูลค่า':'Value', 'ซื้อ':'Buys',
   'ค่าธรรมเนียม+ภาษีสะสม':'Cumulative fees + taxes', 'สัดส่วนอิงดอลลาร์':'USD-linked share',
   'ความเสี่ยงค่าเงิน':'Currency risk', 'USD/THB ตอนนี้':'USD/THB now',
   'โดยที่ราคาสินทรัพย์ไม่ได้เปลี่ยนเลย':'without the asset prices changing at all',
@@ -145,9 +133,7 @@ const DICT = {
 
   // ── Goals ──────────────────────────────────────────────────────────
   'ปันผลครอบคลุมรายจ่ายกี่ %':'% of expenses covered by dividends',
-  'ยังไม่มี goal — กด "Add goal" เพื่อเริ่มต้น':'No goals yet — press "Add goal" to start',
   'เช่น กองทุนฉุกเฉิน / ซื้อ MacBook / เที่ยวญี่ปุ่น':'e.g. emergency fund / new MacBook / trip to Japan',
-  'เก็บเงินถึง ฿X':'Save up to ฿X', 'save X% ต่อเดือน':'save X% per month',
 
   // ── Signals / watch / bot / market ─────────────────────────────────
   'ไม่มีสัญญาณเตือนระดับตลาด':'No market-level warnings',
@@ -183,7 +169,6 @@ const DICT = {
   'กฎที่บอทใช้':'Bot rules', 'ทำไมวัดด้วย NAV ต่อหน่วย':'Why measure by NAV per unit',
   'อย่าเพิ่งเชื่อตัวเลขนี้':'Don\'t trust this number yet',
   'วันนี้':'Today', 'ทอง (USD/oz)':'Gold (USD/oz)', 'ภาพรวมจากสัญญาณ macro':'Macro signal overview',
-  'ทำไมถึงกลับมาให้คะแนนได้อีก':'Why scoring is back',
   'เดือนนี้ยังไม่มีรายการ':'No activity this month',
   // v67 — การแจ้งเตือน
   'ระบบ':'System', 'การแจ้งเตือน':'Notifications',
@@ -262,7 +247,6 @@ const DICT = {
   'ⓘ อ่านเพิ่ม — สัญญาณมาจากไหน ตัดของเก่ายังไง':'ⓘ Read more — where the signals come from, how stale ones are dropped',
   'ⓘ อ่านเพิ่ม — ทำไมเลิกใช้คะแนนรวม · ข้อจำกัดที่ต้องรู้':'ⓘ Read more — why the combined score was retired · limitations',
   'ขนาดไม้พลิกประตูไม่ได้':'Sizing can never flip the gate',
-  'ตัวเลขทั้งหมดอธิบายสถานะ ณ วันที่ข้อมูลระบุ ไม่ใช่คำแนะนำการลงทุน':'All figures describe the state as of the data date — not investment advice',
 
   // ── v74 — หน้าเข้าสู่ระบบ · แถบบน · เมนูบัญชี · ค้นหา ⌘K ─────────────────────
   'ยินดีต้อนรับสู่ FinanceTracker':'Welcome to FinanceTracker',
@@ -282,7 +266,7 @@ const DICT = {
   'พิมพ์ชื่อหน้า หรือคำสั่ง เช่น งบ, หนี้, sync':'Type a page or action, e.g. budget, debt, sync',
   'บัญชีผู้ใช้':'Account', 'แจ้งเตือน':'Notifications', 'ล็อก':'Lock', 'ล็อกตอนนี้':'Lock now', 'บัญชีและความปลอดภัย':'Account & security',
   'ตั้งค่า Google Sheets':'Google Sheets settings', 'ออกจากระบบ':'Sign out', 'ธีม':'Theme', 'ภาษา':'Language',
-  'ตั้งค่า':'Settings', 'ตั้งค่าการแจ้งเตือน':'Notification settings', 'ตั้งค่าแจ้งเตือน':'Notification settings', 'เมนูอื่น ๆ':'More menus', 'รหัสผ่านและล็อกอัตโนมัติ':'Password & auto-lock',
+  'ตั้งค่า':'Settings', 'ตั้งค่าการแจ้งเตือน':'Notification settings', 'ตั้งค่าแจ้งเตือน':'Notification settings', 'เมนูอื่น ๆ':'More menus',
   'คาดการณ์ 12 เดือนข้างหน้า':'Next 12 months (forecast)',
   'ผลตอบแทนจริง':'True performance',
   // ── v75 — บอทเทรด ──
@@ -294,11 +278,14 @@ const DICT = {
   'ให้บอทตรวจกฎทุก 15 นาทีแม้ปิดแอป — ติดตั้งตามขั้นตอนใน cloudflare-worker/autobot/README.md แล้วใส่ URL กับ token ที่ตั้งไว้':
     'Let the bot check rules every 15 minutes even with the app closed — install it using cloudflare-worker/autobot/README.md, then enter the URL and token you set',
   'บันทึก & ทดสอบ':'Save & test', 'เลิกเชื่อม':'Disconnect',
-  'ลงทุนแล้วได้อะไรเพิ่ม — เทียบกับเอาเงินก้อนเดียวกันไปฝากธนาคาร':'What investing actually earned you — compared with the same money in a bank deposit',
-  'True Performance — ลงทุนแล้วได้อะไรเพิ่ม':'True Performance — what investing actually earned you',
-  'ผลตอบแทนต่อปี (XIRR)':'Return per year (XIRR)', 'เงินเข้า → ออก + มูลค่า':'Money in → out + value',
-  'ผลของพอร์ตเอง (TWR)':'Holdings only (TWR)', '🚀 กำไรมาจากไหน (เรียงตามบาท)':'🚀 Where the gain came from (by baht)',
-  '⚓ ตัวที่แพ้ฝากธนาคาร':'⚓ Holdings that lost to a bank deposit',
+  // v93 — ฟอร์มลงทุน · ฟอร์มเป้าหมาย (เดิมป้ายเป็นภาษาอังกฤษแม้แอปเป็นไทย)
+  'ประเภทสินทรัพย์':'Asset type', 'อุตสาหกรรม':'Industry', 'แพลตฟอร์ม':'Platform', 'อัตราแลกเปลี่ยน':'FX rate',
+  'เป้าหมายทั้งหมด':'Total', 'สำเร็จแล้ว':'Completed', 'ตามแผน':'On track', 'ต้องดูแล':'Attention',
+  'เป้าหมายใหม่':'New goal', 'ประเภทเป้าหมาย':'Goal type', 'เก็บเงินให้ถึงยอด':'Amount target', 'เช่น ให้ถึง ฿100,000':'e.g. reach ฿100,000',
+  'อัตราการออม':'Saving rate', 'ออม X% ของรายได้ทุกเดือน':'save X% of income each month', 'ชื่อเป้าหมาย':'Goal name',
+  'ยอดเป้าหมาย (฿)':'Target amount (฿)', 'เก็บได้แล้ว (฿)':'Saved so far (฿)', 'ออมต่อเดือน (฿)':'Monthly saving (฿)',
+  'กำหนดเสร็จ (ไม่บังคับ)':'Deadline (optional)', 'อัตราการออมเป้าหมาย (%)':'Target saving rate (%)', 'เริ่มนับตั้งแต่เดือน':'Track from (month)',
+  'ไอคอน (อีโมจิ)':'Icon (emoji)', 'บันทึกเป้าหมาย':'Save goal', 'ยังไม่มีเป้าหมาย':'No goals yet',
 };
 
 // ป้ายที่มีตัวเลข/ชื่อแทรก — regex ต้องครอบทั้งข้อความ (^…$)

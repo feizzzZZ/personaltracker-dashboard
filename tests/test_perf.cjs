@@ -6,8 +6,8 @@ const chk = (n, c, d = '') => { if (c) console.log('  ✓ ' + n); else { FAIL++;
 global.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 global.window = {}; global.document = { getElementById: () => null, querySelector: () => null };
 const src = fs.readFileSync(process.argv[2] || 'js/shared.js', 'utf8');
-const { flowsFutureValue, holdingPerf, twrView, xirrJS, DEPOSIT_RATE_DEFAULT, analystPortfolio, perfQuote } =
-  new Function(src + '; return {flowsFutureValue, holdingPerf, twrView, xirrJS, DEPOSIT_RATE_DEFAULT, analystPortfolio, perfQuote};')();
+const { flowsFutureValue, holdingPerf, xirrJS, DEPOSIT_RATE_DEFAULT, analystPortfolio, perfQuote } =
+  new Function(src + '; return {flowsFutureValue, holdingPerf, xirrJS, DEPOSIT_RATE_DEFAULT, analystPortfolio, perfQuote};')();
 const DAY = 86400e3, YR = 365 * DAY, now = Date.UTC(2026, 9, 22);
 const near = (a, b, tol = 0.5) => Math.abs(a - b) <= tol;
 
@@ -37,12 +37,6 @@ chk('ขาดทุน → แพ้ฝากธนาคาร (vsDeposit < 0)
 const meh = holdingPerf([{t: now - 2 * YR, v: -10000}], 10150, now, 0.015);
 chk('กำไรน้อยกว่าดอกเบี้ย → ยังนับว่าแพ้ฝาก', meh.gain > 0 && meh.vsDeposit < 0);
 chk('ค่าเริ่มต้น rate = 1.5%', DEPOSIT_RATE_DEFAULT === 0.015 && near(holdingPerf(fl, 96000, now).vsDeposit, holdingPerf(fl, 96000, now, 0.015).vsDeposit, 1e-9));
-
-console.log('\n═══ twrView ═══');
-chk('60 วัน → ผลสะสม ไม่ annualize', twrView({total: 0.228, annual: 2.48, days: 60}).kind === 'total' && twrView({total: 0.228, annual: 2.48, days: 60}).v === 0.228);
-chk('364 วัน → ยังเป็นผลสะสม', twrView({total: 0.1, annual: 0.1003, days: 364}).kind === 'total');
-chk('400 วัน → %/ปี', twrView({total: 0.2, annual: 0.181, days: 400}).kind === 'annual' && twrView({total: 0.2, annual: 0.181, days: 400}).v === 0.181);
-chk('null → null', twrView(null) === null);
 
 console.log('\n═══ Analyst — ตัวถ่วงรายตัว (v74 รอบ 2) ═══');
 // ไม่ annualize ตัวที่ถือ < 1 ปี: ถือ 120 วันลง 12% เดิมโชว์ ≈ −32%/ปี
