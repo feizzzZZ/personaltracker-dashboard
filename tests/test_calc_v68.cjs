@@ -31,8 +31,6 @@ console.log('\n═══ #1 ต้นทุนของที่ถืออย�
   chk('Realized +100', near(r.realized[0].pnl, 100), r.realized[0]);
   const unreal = 10 * 150 - h.wacc * 10;
   chk('Realized + Unrealized = เงินได้จริง (2,100 − 2,000 = +100)', near(r.realized[0].pnl + unreal, 100));
-  chk('ชื่อเดิม computeRunningWaccRealized ยังให้ผลเดียวกัน',
-    near(computeRunningWaccRealized(rows, COST, SELL)[0].pnl, 100));
 }
 {
   // ไม่เคยขาย → เท่ากับเฉลี่ยยอดซื้อแบบเดิม (ไม่เปลี่ยนพฤติกรรมของพอร์ตส่วนใหญ่)

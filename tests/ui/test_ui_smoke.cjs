@@ -41,9 +41,11 @@ TX.push(txr(DUP_DATE, 'Expense', 'Food', 'Coffee', { 0: -120 }));               
 const store = {
   Transaction: { v: TX },
   Asset_Tracker: { v: [['Date', 'Transaction_Type', 'Ticker', 'Name', 'Asset_Type', 'Industry', 'Platform', 'FX_Rate', 'Quantity', 'Price', 'Commission_THB', 'Total_Amount_THB'],
-    [isoAgo(60), 'Buy', 'ZZTEST', 'Test Co', 'Thai Stock', 'Banking', 'Broker X', 1, 100, 20, 0, 2000]] },
+    [isoAgo(60), 'Buy', 'ZZTEST', 'Test Co', 'Thai Stock', 'Banking', 'Broker X', 1, 100, 20, 0, 2000]],
+    f: { 1: { 3: '=VLOOKUP(C2,Asset_Live_Price_Feed!A:B,2,0)' } } },          // D Name = สูตรรายแถว → ต้องคัดลอกลงแถวใหม่ ห้ามเขียนทับ
   Asset_Live_Price_Feed: { v: [['Ticker', 'Name', 'Current_Price_THB', 'Industry', 'Asset_Type', 'Active'],
-    ['ZZTEST', 'Test Co', 25, 'Banking', 'Thai Stock', 'Active'], ['ZZNEW', 'New Co', 100, 'Technology', 'US Stock', 'Active']] },
+    ['ZZTEST', 'Test Co', 25, 'Banking', 'Thai Stock', 'Active'], ['ZZNEW', 'New Co', 100, 'Technology', 'US Stock', 'Active']],
+    f: { 1: { 2: '=GOOGLEFINANCE("SET:"&A2)' }, 2: { 2: '=GOOGLEFINANCE(A3)' } } },   // C ราคา = สูตรรายแถว
   Reconcile: { v: [['Date', 'Account', 'Actual_Balance', 'Note'],
     [ser(isoAgo(3)), 'Bank A', 48500, ''],      // สด — 48,500 − ค่ากาแฟ 120 (2 วันก่อน) = 48,380 ตรงกับชีต
     [ser(isoAgo(80)), 'Card C', -700, '']] },    // เก่า 80 วัน → แอปกลับไปใช้ยอดคำนวณ ต้องบอกผู้ใช้
@@ -90,7 +92,7 @@ async function sheetsRoute(rt) {
     const ranges = [...url.matchAll(/ranges=([^&]+)/g)].map(x => x[1]);
     log.push({ m, kind: 'batchGet', ranges, auth });
     if (ranges.some(r => !store[parseRange(r).tab])) return bad(400, 'Unable to parse range');
-    return ok({ valueRanges: ranges.map(r => ({ range: r, values: readRange(r) })) });
+    return ok({ valueRanges: ranges.map(r => ({ range: r, values: readRange(r, /valueRenderOption=FORMULA/.test(url)) })) });
   }
   if (m === 'GET' && /\/values\//.test(url)) {
     const rg = url.match(/\/values\/([^?]+)/)[1];
@@ -120,7 +122,8 @@ async function sheetsRoute(rt) {
     for (const q of body.requests) {
       if (q.addSheet) { store[q.addSheet.properties.title] = { v: [] }; log.push({ m, kind: 'addSheet', tab: q.addSheet.properties.title }); }
       if (q.deleteDimension) { const tab = tabs[q.deleteDimension.range.sheetId - 100]; store[tab].v.splice(q.deleteDimension.range.startIndex, 1); log.push({ m, kind: 'deleteRow', tab }); }
-      if (q.copyPaste) log.push({ m, kind: 'copyFormula' });
+      if (q.copyPaste) log.push({ m, kind: 'copyFormula', tab: tabs[q.copyPaste.source.sheetId - 100], col: q.copyPaste.source.startColumnIndex,
+        from: q.copyPaste.source.startRowIndex + 1, to: q.copyPaste.destination.startRowIndex + 1 });
     }
     return ok({});
   }
@@ -157,7 +160,10 @@ async function openApp(ctx, port) {
   const p = await ctx.newPage();
   const errs = [], warns = [];
   p.on('pageerror', e => errs.push(e.message));
-  p.on('dialog', d => { errs.push('DIALOG: ' + d.message().slice(0, 160)); d.dismiss().catch(() => {}); });
+  p.on('dialog', d => {
+    if (d.type() === 'confirm' && p._acceptConfirm) { p._acceptConfirm--; d.accept().catch(() => {}); return; }
+    errs.push('DIALOG: ' + d.message().slice(0, 160)); d.dismiss().catch(() => {});
+  });
   p.on('console', m => {
     const t = m.text();
     if (m.type() === 'warning' && /^\[(v44|Page|build|div|guard|feeds\] freshness)/.test(t)) warns.push(t);
@@ -314,6 +320,9 @@ async function openApp(ctx, port) {
     await p.click('#at-f-save'); await waitClosed('at-modal');
     const wa = since(n0).filter(x => x.kind === 'write');
     chk('จำนวนต่าง → เขียนแถวใหม่ใน Asset_Tracker', wa.length === 1 && JSON.stringify(wa[0].data).includes('Asset_Tracker!C3'), wa.map(x => x.data));
+    const cf = since(n0).filter(x => x.kind === 'copyFormula');
+    chk('คอลัมน์สูตร (D Name) คัดลอกจากแถว 2 → แถว 3 · ไม่เขียนทับ', cf.length === 1 && cf[0].tab === 'Asset_Tracker' && cf[0].col === 3 && cf[0].from === 2 && cf[0].to === 3
+      && !JSON.stringify(wa[0].data).includes('Asset_Tracker!D3'), { cf, w: wa.map(x => x.data) });
 
     console.log('\n═══ ยอดจริงจากธนาคาร ═══');
     await p.evaluate(() => fabPick('rc')); await p.waitForTimeout(300);
@@ -327,6 +336,78 @@ async function openApp(ctx, port) {
     await p.evaluate(() => switchPage('accounts')); await p.waitForTimeout(300);
     const cardC2 = await p.$$eval('#acc-bank-grid .bank-card', a => (a.find(c => /Card C/.test(c.innerText)) || {}).innerText || '');
     chk('จดใหม่แล้ว → การ์ด Card C ไม่ขึ้นว่าเก่าอีก', !/⏳/.test(cardC2), cardC2);
+
+    console.log('\n═══ ปันผล = จำนวนหุ้น × ปันผลต่อหุ้น ═══');
+    await p.evaluate(() => fabPick('at')); await p.waitForTimeout(300);
+    await p.selectOption('#at-f-type', 'Dividend Payout');
+    await p.fill('#at-f-ticker', 'ZZTEST'); await p.dispatchEvent('#at-f-ticker', 'input'); await p.waitForTimeout(100);
+    const dv = { lq: await txt('#at-l-qty'), lp: await txt('#at-l-price'), qty: await val('at-f-qty'), held: await p.evaluate(() => (assets.find(a => a.ticker === 'ZZTEST') || {}).qty) };
+    chk('ป้าย "จำนวนหุ้นที่ได้ปันผล" / "ปันผลต่อหุ้น" · เติมจำนวนหุ้นที่ถือให้', /จำนวนหุ้น/.test(dv.lq) && /ปันผลต่อหุ้น/.test(dv.lp) && +dv.qty === dv.held && dv.held > 0, dv);
+    n0 = log.length;
+    await p.click('#at-f-save'); await p.waitForTimeout(300);
+    chk('ไม่ใส่ปันผลต่อหุ้น → บอกให้ใส่ ไม่เขียน', /ปันผลต่อหุ้น/.test(await txt('#at-f-status')) && !since(n0).some(x => x.kind === 'write'), await txt('#at-f-status'));
+    await p.fill('#at-f-price', '0.5'); await p.dispatchEvent('#at-f-price', 'input'); await p.waitForTimeout(100);
+    const dcalc = await txt('#at-f-calc');
+    chk('คำนวณ "110 หุ้น × ปันผลหุ้นละ 0.5 = ฿55.00"', /110 หุ้น × ปันผลหุ้นละ 0\.5/.test(dcalc) && /฿55\.00/.test(dcalc), dcalc);
+    await p.click('#at-f-save'); await waitClosed('at-modal');
+    const wd = JSON.stringify(since(n0).filter(x => x.kind === 'write').map(x => x.data));
+    chk('เขียน Dividend Payout · จำนวน 110 · ราคา 0.5 · ยอด 55', /"Dividend Payout"/.test(wd) && /"Asset_Tracker!I\d+",110\b/.test(wd) && /"Asset_Tracker!J\d+",0\.5/.test(wd) && /"Asset_Tracker!L\d+","?55(\.00)?"?/.test(wd), wd);
+    await p.evaluate(() => fabPick('at')); await p.waitForTimeout(200);
+    await p.selectOption('#at-f-type', 'Dividend Payout'); await p.fill('#at-f-ticker', 'ZZTEST'); await p.dispatchEvent('#at-f-ticker', 'input');
+    await p.selectOption('#at-f-type', 'Buy'); await p.dispatchEvent('#at-f-type', 'input'); await p.waitForTimeout(100);
+    chk('เปลี่ยนจากปันผลเป็นซื้อ → จำนวนที่เติมให้ถูกล้าง · ป้ายกลับเป็น "จำนวน"', await val('at-f-qty') === '' && (await txt('#at-l-qty')) === 'จำนวน');
+    await closeAll();
+
+    console.log('\n═══ ฟอร์มเป้าหมาย (ไทย / อังกฤษ) ═══');
+    await p.evaluate(() => fabPick('goal')); await p.waitForTimeout(400);
+    const gl = await p.$$eval('#goal-form .gf-lbl', a => a.map(e => e.textContent.trim()));
+    chk('ป้ายเป็นภาษาไทย', gl.includes('ชื่อเป้าหมาย') && gl.includes('ยอดเป้าหมาย (฿)') && !gl.some(t => /^[A-Za-z ()%฿]+$/.test(t)), gl);
+    await p.evaluate(() => I18N.setLang('en')); await p.waitForTimeout(300);
+    const ge = await p.$$eval('#goal-form .gf-lbl, #goal-form button', a => a.map(e => e.textContent.replace(/\s+/g, ' ').trim()));
+    chk('สลับเป็นอังกฤษ → Goal name · Target amount · Save goal', ge.includes('Goal name') && ge.includes('Target amount (฿)') && ge.some(t => t === 'Save goal'), ge);
+    await p.evaluate(() => I18N.setLang('th')); await p.waitForTimeout(200);
+    await p.fill('#gf-name', 'Emergency'); await p.fill('#gf-target', '50000'); await p.click('#goal-form .gf-submit'); await p.waitForTimeout(200);
+    chk('บันทึกเป้าหมายได้', await p.evaluate(() => JSON.parse(localStorage.getItem(GOALS_KEY) || '[]').some(g => g.name === 'Emergency' && g.target === 50000)));
+
+    console.log('\n═══ แก้ · ลบ รายการ (เส้นทางเขียนชีตที่เหลือ) ═══');
+    n0 = log.length;
+    await p.evaluate(() => txOpenForm(27)); await p.waitForTimeout(200);
+    await p.fill('#tx-f-amt', '260'); await p.click('#tx-f-save'); await waitClosed('tx-modal');
+    const we = JSON.stringify(since(n0).filter(x => x.kind === 'write').map(x => x.data));
+    chk('แก้แถว 27: Card C −260 · ล้างคอลัมน์บัญชีอื่น', /"Transaction!I27",-260/.test(we) && /"Transaction!G27",""/.test(we), we);
+    n0 = log.length; p._acceptConfirm = 1;
+    await p.evaluate(() => txOpenForm(29)); await p.waitForTimeout(200);
+    await p.click('#tx-f-del'); await waitClosed('tx-modal');
+    chk('ลบแถว 29 ของ Transaction', since(n0).some(x => x.kind === 'deleteRow' && x.tab === 'Transaction') && !store.Transaction.v.some(r => r && r[5] === 'Wallet D' && r[3] === 'Transfer'));
+    n0 = log.length; p._acceptConfirm = 1;
+    const atRow = await p.evaluate(() => (tracker.find(r => r.txType === 'Dividend Payout') || {}).sheetRow);
+    await p.evaluate(r => atOpenForm(r), atRow); await p.waitForTimeout(200);
+    await p.click('#at-f-del'); await waitClosed('at-modal');
+    chk('ลบรายการปันผลใน Asset_Tracker', since(n0).some(x => x.kind === 'deleteRow' && x.tab === 'Asset_Tracker') && !store.Asset_Tracker.v.some(r => r && r[1] === 'Dividend Payout'));
+
+    console.log('\n═══ รายการราคา · หนี้ · เอกสาร ═══');
+    n0 = log.length;
+    await p.evaluate(() => fabPick('feed')); await p.waitForSelector('#srf-f-0', { timeout: 5000 });
+    await p.fill('#srf-f-0', 'zzfeed'); await p.fill('#srf-f-1', 'Feed Co'); await p.click('#srf-save'); await waitClosed('srf-modal');
+    const fa = since(n0).filter(x => x.kind === 'write' || x.kind === 'append');
+    chk('เพิ่ม ticker ในรายการราคา (ตัวพิมพ์ใหญ่)', store.Asset_Live_Price_Feed.v.some(r => r && r[0] === 'ZZFEED'), fa);
+    const cf2 = since(n0).filter(x => x.kind === 'copyFormula');
+    chk('รายการราคา: สูตรราคา (คอลัมน์ C) คัดลอกลงแถวใหม่', cf2.length === 1 && cf2[0].tab === 'Asset_Live_Price_Feed' && cf2[0].col === 2 && cf2[0].to === 4, cf2);
+    await p.evaluate(() => fabPick('pol')); await p.waitForSelector('#srf-f-1', { timeout: 5000 });   // กรมธรรม์: หัวตารางแถว 2 · ลบได้
+    await p.fill('#srf-f-1', 'POL-002'); await p.fill('#srf-f-2', 'Insurer Y'); await p.click('#srf-save'); await waitClosed('srf-modal');
+    chk('เพิ่มกรมธรรม์ใต้หัวตารางแถว 2', store.Insurance_Policies.v.some(r => r && r[1] === 'POL-002'), store.Insurance_Policies.v.slice(-2));
+    n0 = log.length; p._acceptConfirm = 1;
+    await p.evaluate(() => srfOpen('pol', { match: { Policy_ID: 'POL-002' } })); await p.waitForSelector('#srf-del:not([hidden])', { timeout: 5000 });
+    await p.click('#srf-del'); await waitClosed('srf-modal');
+    chk('ลบกรมธรรม์ (ลบทั้งแถว)', since(n0).some(x => x.kind === 'deleteRow' && x.tab === 'Insurance_Policies') && !store.Insurance_Policies.v.some(r => r && r[1] === 'POL-002'));
+    n0 = log.length;
+    await p.evaluate(() => fabPick('debt')); await p.waitForTimeout(300);
+    await p.fill('#dbf-name', 'Test loan'); await p.fill('#dbf-inst', '1000'); await p.fill('#dbf-term', '12'); await p.click('#dbf-save'); await waitClosed('dbf-modal');
+    chk('เพิ่มหนี้ → สร้างแท็บ Debts + เพิ่มแถว', !!store.Debts && store.Debts.v.some(r => r && r.includes('Test loan')), since(n0).map(x => x.kind + ':' + (x.tab || '')));
+    n0 = log.length;
+    await p.evaluate(() => fabPick('doc')); await p.waitForTimeout(300);
+    await p.fill('#doc-f-title', 'Tax 2025'); await p.click('#doc-f-save'); await waitClosed('doc-modal');
+    chk('เพิ่มเอกสาร → สร้างแท็บ Documents + เพิ่มแถว', !!store.Documents && store.Documents.v.some(r => r && r.includes('Tax 2025')), since(n0).map(x => x.kind + ':' + (x.tab || '')));
 
     chk('ทั้งรอบไม่มี page error / dialog', errs.length === 0, errs);
     chk('ทั้งรอบไม่มีคำเตือน render', warns.length === 0, warns);

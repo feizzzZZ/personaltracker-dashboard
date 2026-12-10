@@ -42,7 +42,7 @@ Personal finance tracker and investment dashboard built with HTML/JS.
 
 ## 🔒 Security (personal-use setup)
 - **AI calls**: direct from browser; API key stored in localStorage on this device only. OK for single-user, non-public use. ⚠️ If you ever host this publicly, switch to the proxy in `cloudflare-worker/` first (kept in repo, ready to deploy).
-- **Google OAuth token**: memory-only, never persisted. Legacy stored tokens auto-purged.
+- **Google OAuth token**: kept on this device only (localStorage) — encrypted with your password (`js/vault.js`) when one is set.
 - **No credentials in source**: `clientId` / `spreadsheetId` entered once via ⚙ settings modal, stored on your device.
 
 

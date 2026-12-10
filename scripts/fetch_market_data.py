@@ -73,7 +73,6 @@ from collections import defaultdict
 UA_BOT = "Mozilla/5.0 (compatible; FinanceOS-pipeline/43)"
 UA_BROWSER = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
               "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36")
-UA = UA_BOT                                     # ค่าปลอดภัยเป็นค่าเริ่มต้น
 
 HEADERS_YAHOO = {"User-Agent": UA_BOT}          # ชุดเดิมของ v41 ที่ได้ 17/17 — ห้ามแตะ
 REQ_HEADERS = {"User-Agent": UA_BOT}            # default สำหรับ host อื่น

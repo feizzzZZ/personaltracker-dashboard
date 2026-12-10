@@ -16,53 +16,9 @@ window.LOC = window.LOC || 'th-TH-u-ca-gregory';
 //   • XIRR engine
 // กติกา: ไฟล์นี้ห้ามแตะ DOM ของหน้าใดหน้าหนึ่ง — pure data layer เท่านั้น
 // ═══════════════════════════════════════════════════════════════════
-const APP_BUILD = 'v92';
+const APP_BUILD = 'v93';
 console.log('[FinanceTracker shared] build', APP_BUILD);
 window.SHARED_BUILD = APP_BUILD;   // v45 — ให้ index.html ตรวจได้ว่าเวอร์ชันตรงกัน
- 
-// ═══ LIVE_META — นิยามการ์ดข้อมูลตลาด ═══
-const LIVE_META = {
-  SP500:     {label:'S&P 500',        fmt:v=>Number(v).toLocaleString(LOC,{maximumFractionDigits:0})},
-  SP500_CHG: {label:'S&P 500 Δ วันนี้',fmt:v=>(v>=0?'+':'')+Number(v).toFixed(2)+'%', signed:true},
-  NASDAQ:    {label:'Nasdaq',         fmt:v=>Number(v).toLocaleString(LOC,{maximumFractionDigits:0})},
-  VIX:       {label:'VIX (Fear)',     fmt:v=>Number(v).toFixed(1)},
-  SET_INDEX: {label:'SET Index',      fmt:v=>Number(v).toLocaleString(LOC,{maximumFractionDigits:1})},
-  USDTHB:    {label:'USD/THB',        fmt:v=>Number(v).toFixed(2)},
-  BTCUSD:    {label:'Bitcoin',        fmt:v=>'$'+Number(v).toLocaleString(LOC,{maximumFractionDigits:0})},
-  ETHUSD:    {label:'Ethereum',       fmt:v=>'$'+Number(v).toLocaleString(LOC,{maximumFractionDigits:0})},
-  GOLD_GLD:  {label:'Gold (GLD proxy)',fmt:v=>'$'+Number(v).toFixed(1)},
-  FED_RATE:  {label:'Fed Funds Rate', fmt:v=>Number(v).toFixed(2)+'%'},
-  BOT_RATE:  {label:'BOT Policy Rate',fmt:v=>Number(v).toFixed(2)+'%'},
-  US10Y:     {label:'US 10Y Yield',   fmt:v=>Number(v).toFixed(2)+'%'},
-  GOLD_XAU:  {label:'Gold Spot (XAU)',fmt:v=>'$'+Number(v).toLocaleString(LOC,{maximumFractionDigits:0})},
-  US_CPI:    {label:'US CPI YoY',     fmt:v=>Number(v).toFixed(1)+'%'},
-  US_PCE:    {label:'US PCE YoY',     fmt:v=>Number(v).toFixed(1)+'%'},
-  NFP:       {label:'NFP (Jobs)',     fmt:v=>(v>=0?'+':'')+Number(v).toLocaleString(LOC)+'K'},
-  US_GDP:    {label:'US GDP QoQ',     fmt:v=>(v>=0?'+':'')+Number(v).toFixed(1)+'%'},
-  ISM_MFG:   {label:'ISM Manufacturing', fmt:v=>Number(v).toFixed(1)},
-  ISM_SVC:   {label:'ISM Services',   fmt:v=>Number(v).toFixed(1)},
-  YIELD_CURVE:{label:'Yield Curve 2s10s', fmt:v=>(v>=0?'+':'')+Number(v).toFixed(0)+'bps', signed:true},
-  CREDIT_SPREAD:{label:'Credit Spread HY-IG', fmt:v=>Number(v).toFixed(1)+'%'},
-  TH_CPI:    {label:'CPI ไทย YoY',    fmt:v=>Number(v).toFixed(1)+'%'},
-  TH_GDP:    {label:'GDP ไทย YoY',    fmt:v=>(v>=0?'+':'')+Number(v).toFixed(1)+'%'},
-  TH_TOURISTS:{label:'นักท่องเที่ยว/เดือน', fmt:v=>Number(v).toFixed(1)+'M'},
-  TH_FDI:    {label:'FDI ไทย',        fmt:v=>'฿'+Number(v).toLocaleString(LOC)+'B'},
-  SP500_RSI: {label:'S&P 500 RSI (14d)', fmt:v=>Number(v).toFixed(0)},
-  SET_RSI:   {label:'SET RSI (14d)',  fmt:v=>Number(v).toFixed(0)},
-  PUT_CALL:  {label:'Put/Call Ratio', fmt:v=>Number(v).toFixed(2)},
-  SP500_MA200:{label:'S&P vs MA200',  fmt:v=>String(v)},
-  SET_MA200: {label:'SET vs MA200',   fmt:v=>String(v)},
-  // ── key ใหม่จาก pipeline (v39) ──
-  US2Y:      {label:'US 2Y Yield',    fmt:v=>Number(v).toFixed(2)+'%'},
-  US_CORE_CPI:{label:'US Core CPI YoY',fmt:v=>Number(v).toFixed(1)+'%'},
-  US_CORE_PCE:{label:'US Core PCE YoY',fmt:v=>Number(v).toFixed(1)+'%'},
-  US_UNEMP:  {label:'US Unemployment',fmt:v=>Number(v).toFixed(1)+'%'},
-  US_REAL10Y:{label:'Real 10Y (TIPS)',fmt:v=>Number(v).toFixed(2)+'%'},
-  OIL_WTI:   {label:'WTI Crude',      fmt:v=>'$'+Number(v).toFixed(2)},
-  DXY:       {label:'Dollar Index',   fmt:v=>Number(v).toFixed(2)},
-  NDX_RSI:   {label:'Nasdaq RSI (14d)',fmt:v=>Number(v).toFixed(0)},
-  NDX_MA200: {label:'Nasdaq vs MA200',fmt:v=>String(v)},
-};
  
 // ═══ Method 3 — pipeline JSON layer + loadMarketData (merge chain) ═══
 // ── METHOD 3: GitHub Actions pipeline (market-data.json ใน repo เดียวกัน) ──
@@ -498,13 +454,6 @@ function cadenceRCV(dates){
 const HTAG_KEY='finOS_holdingTags';
 function loadHoldingTags(){
   try{ return JSON.parse(localStorage.getItem(HTAG_KEY)||'{}')||{}; }catch(e){ return {}; }
-}
-function setHoldingTag(ticker, tag){
-  const t=loadHoldingTags();
-  if(tag) t[ticker]={tag, at:isoLocal(new Date())};   // v64 — วันที่ท้องถิ่น
-  else delete t[ticker];
-  try{ localStorage.setItem(HTAG_KEY, JSON.stringify(t)); }catch(e){}
-  return t;
 }
  
 // จัดกลุ่มสินทรัพย์ที่ยังถืออยู่ ตามพฤติกรรมการซื้อจริง
@@ -2097,13 +2046,6 @@ function irrSummary(byTk, holdings, nowT){
            cur: cur.length ? holdingPerf(cur, sum(held), nowT) : null };
 }
 
-// TWR: ช่วงไม่ถึง 1 ปี แสดงผลสะสมตามจริง (มาตรฐาน GIPS ห้าม annualize ช่วงสั้นกว่า 1 ปี)
-// เดิมตัดที่ 30 วัน → snapshot 60 วันที่ขึ้น 23% ถูกโชว์เป็น "+248%/ปี"
-function twrView(twr){
-  if(!twr) return null;
-  return twr.days >= 365 ? {kind: 'annual', v: twr.annual, days: twr.days}
-                         : {kind: 'total',  v: twr.total,  days: twr.days};
-}
  
 // ═══════════════════════════════════════════════════════════════════
 // v40 — LIABILITY & DEBT ENGINE
@@ -2339,10 +2281,6 @@ function runningCostBasis(trackerRows, isCostTx, sellTxTypes){
     holdings[tk] = { qty: runQty, cost: runCost, wacc: runQty>0 ? runCost/runQty : 0 };
   });
   return { realized, holdings };
-}
-// คงชื่อเดิมไว้ให้ผู้เรียกเก่า/เทสต์
-function computeRunningWaccRealized(trackerRows, isCostTx, sellTxTypes){
-  return runningCostBasis(trackerRows, isCostTx, sellTxTypes).realized;
 }
 // v68 #9 — ค่าธรรมเนียมฝั่งขายที่ยังไม่ได้หักออกจากยอดขาย
 // ฝั่งซื้อ (feeToAdd) "รวมแล้ว" = ยอด ≈ ฐาน + ค่าธรรมเนียม · ฝั่งขาย "หักแล้ว" = ยอด ≈ ฐาน − ค่าธรรมเนียม
