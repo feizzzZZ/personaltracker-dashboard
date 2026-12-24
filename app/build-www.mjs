@@ -35,13 +35,13 @@ const ver = (await readFile(path.join(WEB, 'js/shared.js'), 'utf8')).match(/APP_
 // ── ชั้น native → ไฟล์เดียว · target ตรงกับ iOS 15 / Android WebView ที่แอปรองรับ ──
 const plugins = ['@capacitor/core', '@capacitor/app', '@capacitor/browser', '@capacitor/filesystem', '@capacitor/share',
   '@aparajita/capacitor-secure-storage', '@aparajita/capacitor-biometric-auth'];
-const bundle = (entry, outfile) => build({
+const bundle = (entry, outfile, alias) => build({
   entryPoints: [entry], outfile, bundle: true, format: 'iife', target: ['safari15', 'chrome90'], legalComments: 'none', charset: 'utf8', logLevel: 'warning', absWorkingDir: APP,
-  define: { __CONFIG__: JSON.stringify(config), __BUILD__: JSON.stringify(ver) },
-  alias: fake ? Object.fromEntries(plugins.map(p => [p, path.join(APP, 'test/fake-plugins.js')])) : {},
+  define: { __CONFIG__: JSON.stringify(config), __BUILD__: JSON.stringify(ver), __dirname: '""' }, alias,
 });
-await bundle(path.join(APP, 'src/main.js'), path.join(OUT, 'native.js'));
-if(selftest) await bundle(path.join(APP, 'test/selftest.js'), path.join(OUT, 'selftest.js'));
+const swapAll = (names, file) => Object.fromEntries(names.map(n => [n, path.join(APP, 'test', file)]));
+await bundle(path.join(APP, 'src/main.js'), path.join(OUT, 'native.js'), fake ? swapAll(plugins, 'fake-plugins.js') : {});
+if(selftest) await bundle(path.join(APP, 'test/selftest.js'), path.join(OUT, 'selftest.js'), swapAll(['http', 'fs', 'path'], 'node-stub.js'));
 
 for(const m of html.matchAll(/<script[^>]+src="([^"]+)"/g)) if(!existsSync(path.join(OUT, m[1]))) throw new Error('หน้าในแอปอ้างไฟล์ที่ไม่มี: ' + m[1]);
 console.log(`✓ www/ จากเว็บ ${ver}${selftest ? ' + ชุดตรวจตัวเอง' : ''}${fake ? ' (plugin ปลอม)' : ''}`

@@ -50,7 +50,7 @@ export function installUnlock(win, { Bio, secrets, wipe, ready, L }){
     let b = doc.getElementById('au-bio'); const go = doc.getElementById('au-go');
     if(!has || !usable()){ if(b) b.remove(); return false; }
     if(!b && go){
-      b = doc.createElement('button'); b.type = 'button'; b.id = 'au-bio'; b.className = 'auth-btn'; b.onclick = unlock; go.after(b);
+      b = doc.createElement('button'); b.type = 'button'; b.id = 'au-bio'; b.className = 'auth-btn'; b.style.cssText = 'background:transparent;color:var(--fg);border-color:var(--border2)'; b.onclick = unlock; go.after(b);
     }
     if(b) b.textContent = L('ปลดล็อกด้วย ' + label(), 'Unlock with ' + label());
     return !!b;

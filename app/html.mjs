@@ -24,12 +24,11 @@ export function toApp(html, { selftest } = {}){
     html = html.replace(re, to);
   };
   // ล็อกอินของ Google บนเว็บ → ชั้น native (ต้องอยู่ใน <head> ก่อนสคริปต์หลัก)
-  swap('สคริปต์ Google Identity', /<script src="https:\/\/accounts\.google\.com\/gsi\/client"[^>]*><\/script>/g, '<script src="native.js"></script>', 1);
+  swap('สคริปต์ Google Identity', /<script src="https:\/\/accounts\.google\.com\/gsi\/client"[^>]*><\/script>/g, (selftest ? '<script src="selftest.js"></script>' : '') + '<script src="native.js"></script>', 1);
   swap('manifest', /<link rel="manifest"[^>]*>\n?/g, '', 1);
   swap('ภาพเปิดแอปของ PWA', /<link rel="apple-touch-startup-image"[^>]*>\n?/g, '', 1, 60);
   swap('charset', /^(<!DOCTYPE html>\s*<html[^>]*>\s*<head>\s*<meta charset="[^"]+">)/g, `$1\n<meta http-equiv="Content-Security-Policy" content="${CSP}">`, 1);
   // Android WebView รุ่นเก่ากว่า 140 บอกขนาดแถบสถานะผ่าน env() ผิด — Capacitor ส่งค่าที่ถูกมาในตัวแปร --safe-area-inset-*
   swap('ระยะขอบจอ', /env\(safe-area-inset-(top|bottom|left|right)\s*(,[^)]*)?\)/g, (_, side, def) => `var(--safe-area-inset-${side}, env(safe-area-inset-${side}${def || ''}))`, 10, 200);
-  if(selftest){ const i = html.lastIndexOf('</body>'); html = html.slice(0, i) + '<script src="selftest.js"></script>\n' + html.slice(i); }
   return html;
 }

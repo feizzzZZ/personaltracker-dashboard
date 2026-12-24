@@ -1,0 +1,116 @@
+#!/usr/bin/env node
+/* ตัวคุมชุดตรวจบนเครื่องจำลองจริง (GitHub Actions รันให้ — .github/workflows/app.yml)
+     node test/device.mjs ios <App.app>        ต้องมี iPhone จำลองที่เปิดอยู่แล้ว (xcrun simctl boot)
+     node test/device.mjs android <app.apk>    ต้องมี Android จำลองที่เปิดอยู่แล้ว (adb devices)
+   แอปต้องประกอบด้วย build-www.mjs --selftest · แอปรายงานผลทาง console ([SELFTEST] {json} — ดู selftest.js)
+   ไฟล์นี้ทำส่วนที่ต้องมีคน: เป็น "Google" ให้หน้าล็อกอิน · ถ่ายภาพ · สแกนหน้า · กดย้อนกลับ · ปิดแล้วเปิดแอปใหม่
+   ภาพอยู่ใน test/out/device/ · ใน CI พิมพ์เป็น base64 ลงบันทึกด้วย (อ่านภาพจากบันทึกได้เลย) */
+import { execFile, spawn } from 'node:child_process';
+import { appendFileSync, copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import http from 'node:http';
+import https from 'node:https';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { promisify } from 'node:util';
+
+const APP = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), DIR = path.join(APP, 'test/out/device');
+const ID = JSON.parse(readFileSync(path.join(APP, 'capacitor.config.json'), 'utf8')).appId;
+const QUIET = 100e3, TOTAL = 9 * 60e3;                              // ไม่มีข่าวจากแอปนานเท่านี้ / รวมทั้งหมด = หยุด
+let OUT = DIR;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const sh = async (cmd, ...args) => (await promisify(execFile)(cmd, args, { maxBuffer: 64e6, timeout: 90e3, encoding: 'buffer' })).stdout;
+const text = async (...a) => (await sh(...a)).toString('utf8').trim();
+
+// หน้าล็อกอินแทน Google: ได้คำขอแล้วส่งกลับเข้าแอปทันที เหมือน Google หลังผู้ใช้กดยินยอม
+const google = (q, r) => {
+  const u = new URL(q.url, 'http://localhost'); if(u.pathname !== '/auth'){ r.writeHead(404); return r.end(); }
+  console.log('  · เบราว์เซอร์ของระบบเปิดหน้าล็อกอิน: ' + String(q.headers['user-agent']).slice(0, 160));
+  r.writeHead(302, { Location: `${u.searchParams.get('redirect_uri')}?state=${encodeURIComponent(u.searchParams.get('state'))}&code=selftest` }); r.end();
+};
+
+const devices = {
+  ios: {
+    async prepare(app){
+      const key = path.join(OUT, 'key.pem'), crt = path.join(OUT, 'cert.pem');
+      await sh('openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '30', '-subj', '/CN=localhost', '-addext', 'subjectAltName=DNS:localhost', '-addext', 'extendedKeyUsage=serverAuth', '-keyout', key, '-out', crt);
+      await sh('xcrun', 'simctl', 'keychain', 'booted', 'add-root-cert', crt);
+      https.createServer({ key: readFileSync(key), cert: readFileSync(crt) }, google).listen(8443);
+      await sh('xcrun', 'simctl', 'install', 'booted', app);
+      // Face ID: มีใบหน้าลงทะเบียนไว้ + อนุญาตให้แอปใช้แล้ว (คำถามครั้งแรกของ iOS ไม่มีใครกดให้ใน CI)
+      const note = (...a) => sh('xcrun', 'simctl', 'spawn', 'booted', 'notifyutil', ...a);
+      await note('-s', 'com.apple.BiometricKit.enrollmentChanged', '1'); await note('-p', 'com.apple.BiometricKit.enrollmentChanged');
+      const udid = Object.values(JSON.parse(await text('xcrun', 'simctl', 'list', 'devices', 'booted', '-j')).devices).flat()[0].udid;
+      const db = path.join(homedir(), 'Library/Developer/CoreSimulator/Devices', udid, 'data/Library/TCC/TCC.db');
+      await sh('sqlite3', db, `INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, flags) VALUES ('kTCCServiceFaceID', '${ID}', 0, 2, 2, 1, 0);`)
+        .catch(e => console.log('  · ตั้งสิทธิ์ Face ID ล่วงหน้าไม่ได้: ' + String(e.stderr || e.message).trim()));
+      this.face = () => note('-p', 'com.apple.BiometricKit_Sim.pearl.match');
+    },
+    start(on){ this.proc = follow('xcrun', ['simctl', 'launch', '--console-pty', '--terminate-running-process', 'booted', ID], on); },
+    async stop(){ this.proc.closing = true; await sh('xcrun', 'simctl', 'terminate', 'booted', ID).catch(() => {}); },
+    async shoot(name){ const png = path.join(OUT, name + '.png'); await sh('xcrun', 'simctl', 'io', 'booted', 'screenshot', png); return small(png, name); },
+    back: async () => {},
+    async pdf(m){ const f = path.join(OUT, 'report.pdf'); copyFileSync(new URL(m.uri), f); return small(f, 'report'); },
+    crash(){ const d = path.join(homedir(), 'Library/Logs/DiagnosticReports'); try{ const f = readdirSync(d).filter(x => /^App/.test(x)).map(x => path.join(d, x)).sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)[0]; return f ? readFileSync(f, 'utf8').slice(0, 5000) : ''; }catch{ return ''; } },
+  },
+  android: {
+    async prepare(apk){
+      http.createServer(google).listen(8080); await sh('adb', 'reverse', 'tcp:8080', 'tcp:8080');
+      // Chrome ในเครื่องจำลองเพิ่งเปิดครั้งแรก: ข้ามหน้าต้อนรับ ไม่งั้นหน้าล็อกอินไม่ขึ้น
+      const f = path.join(OUT, 'chrome-command-line'); writeFileSync(f, '_ --disable-fre --no-default-browser-check --no-first-run\n');
+      await sh('adb', 'push', f, '/data/local/tmp/chrome-command-line'); await sh('adb', 'shell', 'chmod 644 /data/local/tmp/chrome-command-line; am set-debug-app --persistent com.android.chrome').catch(() => {});
+      await sh('adb', 'install', '-r', '-t', apk); await sh('adb', 'logcat', '-c').catch(() => {});
+      console.log('  · WebView: ' + (await text('adb', 'shell', 'dumpsys webviewupdate | grep -m1 "Current WebView package"').catch(() => '?')));
+    },
+    async start(on){
+      if(!this.proc) this.proc = follow('adb', ['logcat', '-v', 'raw', 'Capacitor/Console:V', 'AndroidRuntime:E', 'Capacitor:E', '*:S'], on);
+      await sh('adb', 'shell', 'am', 'start', '-W', '-n', `${ID}/.MainActivity`);
+    },
+    stop: () => sh('adb', 'shell', 'am', 'force-stop', ID),
+    async shoot(name){ const png = path.join(OUT, name + '.png'); writeFileSync(png, await sh('adb', 'exec-out', 'screencap', '-p')); return png; },
+    back: () => sh('adb', 'shell', 'input', 'keyevent', '4'),
+    crash: () => '',
+  },
+};
+// ภาพเล็กพอจะพิมพ์ลงบันทึก · PDF = หน้าแรก (sips มากับ macOS)
+async function small(src, name){ const f = path.join(OUT, name + '.jpg'); await sh('sips', '-s', 'format', 'jpeg', '-s', 'formatOptions', '60', '-Z', '1100', src, '--out', f); return f; }
+
+const tail = [];
+function follow(cmd, args, on){
+  const p = spawn(cmd, args); let buf = '';
+  const eat = d => { buf += d; const l = buf.split(/\r?\n/); buf = l.pop(); for(const x of l){ appendFileSync(path.join(OUT, 'device.log'), x + '\n'); tail.push(x.slice(0, 400)); if(tail.length > 150) tail.shift(); on.line(x); } };
+  p.stdout.setEncoding('utf8').on('data', eat); p.stderr.setEncoding('utf8').on('data', eat);
+  p.on('close', () => { if(!p.closing) on.exit(); }); return p;
+}
+const show = f => { const b = readFileSync(f).toString('base64');
+  console.log(`::group::ภาพ ${path.basename(f)}\n[IMG ${path.basename(f)}]\n${b.replace(/(.{4000})/g, '$1\n')}\n[/IMG]\n::endgroup::`); };
+
+export async function drive(d, file, { quiet = QUIET, total = TOTAL, pause = 1800, out = DIR, images = !!process.env.CI } = {}){
+  OUT = out; rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true });
+  const n = { ok: 0, fail: 0 }, began = Date.now(); let last = Date.now(), finish; const over = new Promise(r => { finish = r; });
+  const problem = why => { n.fail++; console.log('  ✗ ' + why); finish(why); };
+  const act = {
+    ok: m => { n.ok++; console.log('  ✓ ' + m.name); }, fail: m => { n.fail++; console.log(`  ✗ ${m.name}${m.detail ? '  ' + m.detail : ''}`); },
+    info: m => console.log(`  · ${m.name}: ${m.detail}`), phase: m => console.log(`\n═══ เปิดแอปครั้งที่ ${m.n} ═══`),
+    shot: async m => { const f = await d.shoot(m.name); if(images) show(f); }, pdf: async m => { if(d.pdf) show(await d.pdf(m)); }, done: () => finish(),
+    need: async m => { if(m.what === 'relaunch'){ await d.stop(); await sleep(pause); await d.start(on); } else { await sleep(pause); await d[m.what](); } },
+  };
+  let chain = Promise.resolve();
+  const on = {
+    line(l){
+      if(/FATAL EXCEPTION|Fatal error|Terminating app due to/.test(l)) problem('แอปล้ม: ' + l);
+      const i = l.indexOf('[SELFTEST] {'); if(i < 0) return; last = Date.now();
+      let m; try{ m = JSON.parse(l.slice(i + 11)); }catch{ return problem('อ่านผลไม่ออก: ' + l.slice(0, 300)); }
+      chain = chain.then(() => act[m.t](m)).catch(e => problem(`${m.t} ${m.name || m.what || ''}: ${String(e.stderr || e.message).trim()}`));
+    },
+    exit: () => problem('แอปปิดไปเอง'),
+  };
+  const watch = setInterval(() => { if(Date.now() - last > quiet) problem('แอปเงียบไปนานเกิน'); else if(Date.now() - began > total) problem('ใช้เวลานานเกิน'); }, 1000);
+  await d.prepare(file); last = Date.now(); await d.start(on); await over; clearInterval(watch); await chain;
+  if(n.fail){ await d.shoot('last').then(f => images && show(f)).catch(() => {}); console.log('::group::บันทึกช่วงท้ายของแอป\n' + tail.join('\n') + '\n' + d.crash() + '\n::endgroup::'); }
+  await d.stop().catch?.(() => {});
+  console.log(`\n${n.fail ? '✗' : '✓'} ผ่าน ${n.ok} ข้อ · ไม่ผ่าน ${n.fail} ข้อ · ${Math.round((Date.now() - began) / 1000)} วินาที`); return n;
+}
+if(process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href){
+  const n = await drive(devices[process.argv[2]], path.resolve(process.argv[3])); process.exit(n.fail || !n.ok ? 1 : 0);
+}

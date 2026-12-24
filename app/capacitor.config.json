@@ -2,7 +2,7 @@
   "appId": "io.github.feizzzzz.financeos",
   "appName": "Finance OS",
   "webDir": "www",
-  "loggingBehavior": "debug",
+  "loggingBehavior": "none",
   "plugins": {
     "SystemBars": { "insetsHandling": "css", "initialViewportFitValueHint": "cover" }
   }

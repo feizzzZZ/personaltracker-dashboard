@@ -1,0 +1,139 @@
+# แอป iPhone / Android (โฟลเดอร์ app/) — เทสต์ · build · เปิดแอปจริงบนเครื่องจำลอง
+#
+# แอปใช้โค้ดเว็บชุดเดียวกัน (index.html + js/) → เว็บเปลี่ยนก็ต้องตรวจแอปใหม่ จึงฟัง paths ของเว็บด้วย
+# - check:   เทสต์ที่รันในเครื่องได้ (cd app && npm test) — สัญญากับโค้ดเว็บ · ล็อกอิน · หน้าแอปบน plugin ปลอม
+# - android: build APK แล้วเปิดบน Android จำลอง
+# - ios:     build แล้วเปิดบน iPhone จำลอง + คอมไพล์สำหรับเครื่องจริง (ไม่ลงลายเซ็น — ลง iPhone ตัวเองต้อง build จาก Xcode ดู app/README.md)
+#
+# ชุดตรวจในแอป (app/test/selftest.js) ใช้ข้อมูลสมมติล้วน ไม่มี secret ไม่มีบัญชีจริง
+# ภาพหน้าจอ: แท็บ Summary → Artifacts · ในบันทึกของขั้น "ตรวจแอปบน…" มีภาพแบบ base64 ด้วย
+name: app
+
+on:
+  push:
+    branches: [main, claude/native-app]
+    paths: ['app/**', 'index.html', 'js/**', 'icon/**', 'tests/ui/lib.cjs', '.github/workflows/app.yml']
+  pull_request:
+    paths: ['app/**', 'index.html', 'js/**', 'icon/**', 'tests/ui/lib.cjs', '.github/workflows/app.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: app
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: npm, cache-dependency-path: app/package-lock.json }
+      - run: npm ci
+      - name: ติดตั้ง Playwright + Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: เทสต์ของแอป
+        run: npm test
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      IMAGE: system-images;android-36;google_apis;x86_64
+      ANDROID_AVD_HOME: /home/runner/.android/avd      # avdmanager รุ่นใหม่เก็บไว้คนละที่กับที่ emulator หา ถ้าไม่กำหนดเอง
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: npm, cache-dependency-path: app/package-lock.json }
+      - run: npm ci
+
+      # Capacitor 8 ใช้ Java 21 · ค่าเริ่มต้นของเครื่อง CI ใหม่กว่านั้น ซึ่ง Gradle ของโปรเจกต์ยังไม่รองรับ
+      - name: Build APK ที่มีชุดตรวจตัวเอง
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"; export JAVA_HOME="$JAVA_HOME_21_X64"
+          mkdir -p test/out
+          node build-www.mjs --selftest && npx cap sync android
+          git diff --exit-code -- android ios || { echo '::error::ไฟล์โปรเจกต์ไม่ตรงกับ plugin ที่ติดตั้ง — รัน npx cap sync แล้ว commit'; exit 1; }
+          # ตัวจริงปิด log ของ native ไว้ (มี refresh token กับกุญแจวิ่งผ่าน) — เปิดเฉพาะรอบตรวจ เพื่ออ่านผลจาก console
+          sed -i 's/"loggingBehavior": *"none"/"loggingBehavior": "debug"/' android/app/src/main/assets/capacitor.config.json
+          (cd android && ./gradlew assembleDebug --console=plain -q)
+          cp android/app/build/outputs/apk/debug/app-debug.apk test/out/selftest.apk
+
+      - name: Build APK ตัวใช้งาน (ไม่มีชุดตรวจ)
+        run: |
+          node build-www.mjs && npx cap sync android
+          (cd android && ./gradlew assembleDebug --console=plain -q && ./gradlew --stop > /dev/null)
+          ! unzip -l android/app/build/outputs/apk/debug/app-debug.apk | grep selftest
+          ls -la android/app/build/outputs/apk/debug test/out
+      - uses: actions/upload-artifact@v4
+        with: { name: finance-os-android, path: app/android/app/build/outputs/apk/debug/app-debug.apk }
+
+      - name: เปิด Android จำลอง
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          BIN="$ANDROID_HOME/cmdline-tools/latest/bin"; mkdir -p "$ANDROID_AVD_HOME"
+          yes | "$BIN/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$BIN/sdkmanager" --install emulator platform-tools "$IMAGE" > /dev/null
+          echo no | "$BIN/avdmanager" create avd --name test --package "$IMAGE" --device pixel_6
+          # จอกว้าง 393 จุดเหมือน Pixel จริง แต่พิกเซลน้อยลงครึ่งหนึ่ง — วาดเร็วขึ้น ภาพหน้าจอเล็กลง
+          CFG="$ANDROID_AVD_HOME/test.avd/config.ini"; sed -i '/^hw.lcd\./d;/^hw.ramSize/d;/^skin/d;/^showDeviceFrame/d' "$CFG"
+          printf 'hw.lcd.width=540\nhw.lcd.height=1200\nhw.lcd.density=220\nhw.ramSize=3072\nshowDeviceFrame=no\n' >> "$CFG"
+          nohup "$ANDROID_HOME/emulator/emulator" -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > test/out/emulator.log 2>&1 &
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"; echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -50 test/out/emulator.log; exit 1; }
+          adb root && adb wait-for-device && adb shell getprop ro.build.fingerprint
+
+      - name: ตรวจแอปบน Android จำลอง
+        run: node test/device.mjs android test/out/selftest.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: android-screens, path: app/test/out/device, if-no-files-found: ignore }
+
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: npm, cache-dependency-path: app/package-lock.json }
+      - run: npm ci
+
+      - name: เปิด iPhone จำลอง (บูตไปพร้อมกับ build)
+        run: |
+          xcodebuild -version
+          UDID=$(xcrun simctl list devices available -j | node -e 'const d=Object.entries(JSON.parse(require("fs").readFileSync(0)).devices).filter(x=>/iOS/.test(x[0])).flatMap(([r,l])=>l.map(x=>[r,x.name,x.udid])); const p=d.filter(x=>/^iPhone 1\d$/.test(x[1])).sort((a,b)=>b[0].localeCompare(a[0],"en",{numeric:true}))[0]; console.error(p.join(" · ")); console.log(p[2])')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"; xcrun simctl boot "$UDID"
+
+      # ลายเซ็น "-" (ad-hoc) จำเป็น: แอปที่ไม่มีลายเซ็นเลยใช้ Keychain ในเครื่องจำลองไม่ได้
+      - name: Build แอปที่มีชุดตรวจตัวเอง
+        run: |
+          node build-www.mjs --selftest && npx cap sync ios
+          git diff --exit-code -- android ios || { echo '::error::ไฟล์โปรเจกต์ไม่ตรงกับ plugin ที่ติดตั้ง — รัน npx cap sync แล้ว commit'; exit 1; }
+          sed -i '' 's/"loggingBehavior": *"none"/"loggingBehavior": "debug"/' ios/App/App/capacitor.config.json
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination "id=$UDID" -derivedDataPath ios/App/build -quiet CODE_SIGN_IDENTITY=- build
+          find ios/App -name Package.resolved -not -path '*/checkouts/*' | head -3 | while read -r f; do echo "── $f"; cat "$f"; done
+
+      - name: ตรวจแอปบน iPhone จำลอง
+        run: |
+          xcrun simctl bootstatus "$UDID" -b
+          node test/device.mjs ios ios/App/build/Build/Products/Debug-iphonesimulator/App.app
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: ios-screens, path: app/test/out/device, if-no-files-found: ignore }
+
+      - name: คอมไพล์ตัวใช้งานสำหรับ iPhone เครื่องจริง (ไม่ลงลายเซ็น)
+        if: ${{ !cancelled() }}
+        run: |
+          node build-www.mjs && npx cap sync ios
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath ios/App/build -quiet CODE_SIGNING_ALLOWED=NO build
+          APP=ios/App/build/Build/Products/Release-iphoneos/App.app; ls -la "$APP" "$APP/public"; test ! -e "$APP/public/selftest.js"
