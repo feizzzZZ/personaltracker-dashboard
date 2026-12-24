@@ -3106,10 +3106,10 @@ function sheetRowMatches(row, spec){
 }
 
 /* v94 — หา "รายการเดิม" ในข้อมูลชุดใหม่: อีกเครื่องลบ/แทรกแถวข้างบน เลขแถวเลื่อน แต่รายการยังอยู่
-   sameTx / sameAt = ตรงทุกช่องที่คนกรอก · loose = ไม่ดูข้อความ (Sheets แปลงข้อความอย่าง "1-2" เป็นวันที่เองได้ → เทียบข้อความแล้วจะนึกว่ารายการหาย) */
-function sameTx(a, b, loose){
+   sameTx / sameAt = ตรงทุกช่องที่คนกรอก */
+function sameTx(a, b){
   if(!a || !b || a.dateStr !== b.dateStr || a.type !== b.type) return false;
-  if(!loose && ((a.category || 'Other') !== (b.category || 'Other') || (a.details || '') !== (b.details || ''))) return false;
+  if((a.category || 'Other') !== (b.category || 'Other') || (a.details || '') !== (b.details || '')) return false;
   const A = a.acct || {}, B = b.acct || {};
   return Object.keys({...A, ...B}).every(k => Math.abs((Number(A[k]) || 0) - (Number(B[k]) || 0)) < 0.005);
 }
