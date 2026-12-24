@@ -37,9 +37,10 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: '22', cache: npm, cache-dependency-path: app/package-lock.json }
       - run: npm ci
+      # รุ่นนี้ขึ้นไป: waitForFunction ไม่ใช้ eval — หน้าแอปมี CSP ที่ห้าม eval (1.49 รันไม่ได้)
       - name: ติดตั้ง Playwright + Chromium
         run: |
-          npm install --no-save --no-package-lock playwright@1.49.1
+          npm install --no-save --no-package-lock playwright@1.63.0
           npx playwright install --with-deps chromium
       - name: เทสต์ของแอป
         run: npm test
@@ -83,6 +84,7 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           BIN="$ANDROID_HOME/cmdline-tools/latest/bin"; mkdir -p "$ANDROID_AVD_HOME"
           yes | "$BIN/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$BIN/sdkmanager" --list 2>/dev/null | grep -o 'system-images;android-3[6-9][^ ]*x86_64' | sort -u | tr '\n' ' '
           "$BIN/sdkmanager" --install emulator platform-tools "$IMAGE" > /dev/null
           echo no | "$BIN/avdmanager" create avd --name test --package "$IMAGE" --device pixel_6
           # จอกว้าง 393 จุดเหมือน Pixel จริง แต่พิกเซลน้อยลงครึ่งหนึ่ง — วาดเร็วขึ้น ภาพหน้าจอเล็กลง
@@ -100,8 +102,8 @@ jobs:
         with: { name: android-screens, path: app/test/out/device, if-no-files-found: ignore }
 
   ios:
-    runs-on: macos-26
-    timeout-minutes: 45
+    runs-on: macos-26-intel      # เครื่อง Apple silicon (macos-26) ของ GitHub เต็มบ่อย — รอ 15 นาทีไม่ได้เครื่องแล้วถูกยกเลิก
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

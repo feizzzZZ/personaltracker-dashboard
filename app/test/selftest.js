@@ -82,7 +82,9 @@ const phases = {
     ok('plugin ครบ', want.every(p => cap.isPluginAvailable(p)), want.filter(p => !cap.isPluginAvailable(p)));
     const d = document.createElement('div'); d.style.cssText = 'position:fixed;visibility:hidden;padding-top:var(--safe-area-inset-top, env(safe-area-inset-top, 0px));padding-bottom:var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))'; document.body.append(d);
     const top = parseFloat(getComputedStyle(d).paddingTop), bottom = parseFloat(getComputedStyle(d).paddingBottom); d.remove();
-    info('ขอบจอ บน/ล่าง · ขนาด', [top, bottom, innerWidth, innerHeight]); ok('รู้ความสูงแถบสถานะ (เนื้อหาไม่มุดใต้นาฬิกา)', top >= 20 && top < 80, top);
+    info('ขอบจอ บน/ล่าง · หน้า · จอ', [top, bottom, innerWidth, innerHeight, screen.height]);
+    // หน้าเต็มจอ → เว็บต้องรู้ความสูงแถบสถานะ · Android ที่ WebView เก่ากว่า 140 → Capacitor ย่อหน้าให้อยู่ใต้แถบแทน (ค่าเป็น 0 ถูกแล้ว)
+    ok('เนื้อหาไม่มุดใต้นาฬิกา', (top >= 20 && top < 80) || (!ios && !top && screen.height - innerHeight >= 40), [top, innerHeight, screen.height]);
 
     // ── ที่เก็บลับ ──
     await np('SecureStorage', 'internalSetItem', { prefixedKey: 'financeos_st', data: '"กุญแจ ✓"', sync: false, access: 1 });

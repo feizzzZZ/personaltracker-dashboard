@@ -155,6 +155,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
         <tr><td class="path">Google Sheets <span class="arrow">→</span> app</td><td>3 main tabs (Transaction · Asset_Tracker · Asset_Live_Price_Feed) and 8 optional tabs (Reconcile · Debts · 2 insurance tabs · Documents · Market_Data · Value_Log · App_State)</td><td class="when">Opening the app · Sync · after saving · when another device has written something</td></tr>
         <tr><td class="path">App <span class="arrow">→</span> Google Sheets</td><td>New, edited or deleted rows from the + menu forms and from tapping a row to edit it</td><td class="when">When you press Save</td></tr>
         <tr><td class="path">Phone <span class="arrow">⇄</span> computer</td><td>Through your sheet, not directly: every write also changes one “revision” cell in the App_State tab. The other device reads that single cell, and downloads the sheet again only when it changed. Budgets, goals and debt settings travel the same way.</td><td class="when">Every 20 s while the app is open and signed in to Google</td></tr>
+        <tr><td class="path">Installed app <span class="arrow">⇄</span> Google Sheets</td><td>Optional iPhone / Android app (folder <code>app/</code>), built from the same website code and using the same sheet. One Google sign-in that renews itself, and Face ID or fingerprint to unlock. Price files come from GitHub Pages; push notifications still go to the website version.</td><td class="when">Same as the website, and each time you return to the app</td></tr>
         <tr><td class="path">Google Drive <span class="arrow">→</span> app</td><td>The file list of a chosen folder, used to build document entries (stored as links; files are not copied)</td><td class="when">When importing documents</td></tr>
         <tr><td class="path">GitHub Pages <span class="arrow">→</span> app</td><td>The app files and <code>data/</code> market-data · fundamentals · bot-paper · the encrypted notification inbox</td><td class="when">Opening the app (kept on the device so it opens offline)</td></tr>
         <tr><td class="path">Yahoo · SEC · World Bank · BLS <span class="arrow">→</span> GitHub Actions</td><td>Prices of stocks and funds, indices and FX rates (Yahoo) · US company financials (SEC, refreshed weekly) · macro figures such as inflation (World Bank · BLS)</td><td class="when">06:30 · 18:30</td></tr>
@@ -238,8 +239,9 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
     <li><h3>Site updates</h3><p>GitHub Pages serves the new code within about 1–2 minutes.</p></li>
     <li><h3>Reload the app</h3><p>An open app shows “New version · Reload”. If you ignore it, the next start uses the new version.</p></li>
   </ol>
-  <div class="note"><b>Two exceptions</b>
+  <div class="note"><b>Three exceptions</b>
     <span>Worker changes (<code>cloudflare-worker/autobot/</code>, <code>js/autobot.js</code>, <code>js/liveport.js</code>): deployed by GitHub after the merge once the <code>CLOUDFLARE_API_TOKEN</code> secret is set. Until then, deploy them yourself with <code>npx wrangler deploy</code> in that folder.</span>
+    <span>Installed app (<code>app/</code>): build it again after an update (<code>app/README.md</code>). GitHub builds it and opens it on a simulated iPhone and Android phone for every change.</span>
     <span>Pipeline changes (<code>scripts/</code> · <code>.github/workflows/</code>): they take effect at the next scheduled run, or press Run workflow in the Actions tab.</span></div>
 </section>
 
@@ -252,7 +254,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
     <div class="card" style="--k:var(--c-google)"><div class="who">YOUR GOOGLE SHEETS</div><h3>The original financial data</h3>
       <ul><li>Income and expenses · portfolio · prices</li><li>Debts · insurance · bank balances</li><li>Budgets · goals · debt settings (App_State tab)</li><li>Document list (links to Drive)</li><li>Weekly backup copies in your Drive (optional)</li></ul></div>
     <div class="card" style="--k:var(--c-app)"><div class="who">THIS DEVICE (PHONE / COMPUTER)</div><h3>Settings and a local copy</h3>
-      <ul><li>Client ID · Spreadsheet ID</li><li>Google token and data copy (encrypted with your password)</li><li>Theme · language · copy of the shared settings</li></ul></div>
+      <ul><li>Client ID · Spreadsheet ID</li><li>Google token and data copy (encrypted with your password)</li><li>Theme · language · copy of the shared settings</li><li>Installed app only: the Google sign-in and the Face ID key, in the phone's Keychain / Keystore</li></ul></div>
     <div class="card" style="--k:var(--c-gh)"><div class="who">GITHUB (PUBLIC REPO)</div><h3>Code and market data</h3>
       <ul><li>App and pipeline code</li><li>Market prices (none of your balances)</li><li>Notification inbox, encrypted with NOTIFY_KEY</li><li>Secrets: GOOGLE_SA_KEY · GS_SHEET_ID · NOTIFY_KEY · VAPID · PUSH_SUBSCRIPTIONS · LINE · SEC_USER_AGENT · CLOUDFLARE_API_TOKEN (Worker deploy)</li></ul></div>
     <div class="card" style="--k:var(--c-cf)"><div class="who">CLOUDFLARE WORKER</div><h3>Bot and live portfolio</h3>
