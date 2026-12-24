@@ -8217,12 +8217,19 @@ function showStaleBanner(ageMin){
 // v94 — ใช้ได้ 7 วัน (เดิม 24 ชม. → เปิดแอปหลังวันหยุดเจอหน้าเข้าสู่ระบบ ทั้งที่ข้อมูลยังอยู่) · เก่าเกิน 30 นาทีและยัง sync ไม่ได้ มีแถบบอกอายุ
 const CACHE_KEY='finOS_dataCache', CACHE_AT='finOS_cacheAt', CACHE_TTL=7*24*3600e3;
 let _restoringFromCache=false, _syncedAt=0;   // _syncedAt = เวลาที่ข้อมูลชุดนี้ตรงกับชีตจริงครั้งล่าสุด (gsApply เป็นคนตั้ง)
-let _cacheT=null, _cacheOk=false;             // รอเขียน · ที่เก็บในเครื่องตรงกับที่แสดงอยู่
+let _cacheT=null, _cacheOk=false, _cacheStop=false;   // รอเขียน · ที่เก็บในเครื่องตรงกับที่แสดงอยู่ · ออกจากระบบแล้ว ห้ามเขียนอีก
+/* ลบข้อมูลการเงินที่เก็บในเครื่อง (ออกจากระบบ / ล้างบัญชี) — รวมราคาล่าสุดของตัวที่ถือ และแจ้งเตือนที่แอปสร้างเอง (มียอดเงิน)
+   หน้ากำลังจะรีโหลด: รอบเก็บที่ค้างอยู่ต้องไม่เขียนของที่เพิ่งลบกลับมา */
+function dropDataCache(){
+  _cacheStop=true; clearTimeout(_cacheT); _cacheT=null;
+  [CACHE_KEY, CACHE_AT, LKP_KEY, NOTIF_LOCAL_LS].forEach(k=>localStorage.removeItem(k));
+  try{ if(window.Vault) Vault.removeItem(CACHE_KEY); }catch(e){}
+}
 // เขียนหลังวาดหน้าเสร็จ (JSON 1 MB ~70 ms บนมือถือ) · สลับออกจากแอปก่อนถึงเวลา → เขียนทันที
 function saveDataCacheSoon(){
   // ★ ห้ามเขียนทับตอนกำลังกู้จาก cache — เดิมทำให้ timestamp เด้งใหม่ทุกครั้งที่เปิดหน้า
   //   cache เลย "อายุ 9 นาที" ตลอดกาลทั้งที่ข้อมูลข้างในเก่าเป็นวัน และ TTL ไม่มีวันหมด
-  if(_restoringFromCache) return;
+  if(_restoringFromCache || _cacheStop) return;
   clearTimeout(_cacheT); _cacheOk=false;
   _cacheT=setTimeout(saveDataCache, 1200);
 }
@@ -8236,6 +8243,7 @@ function cacheTouch(){
   try{ showStaleBanner(null); }catch(e){}
 }
 function saveDataCache(){
+  if(_cacheStop) return;
   clearTimeout(_cacheT); _cacheT=null;
   const meta=_cacheMeta(), ok=()=>{ if(!_cacheT) _cacheOk=true; _ls.set(CACHE_AT, meta); };
   try{
@@ -8256,7 +8264,8 @@ function saveDataCache(){
       localStorage.removeItem(CACHE_KEY);
       if(!Vault.isUnlocked()){ console.log('[Cache] vault ล็อกอยู่ — ไม่เก็บ cache'); return; }
       Vault.setItem(CACHE_KEY, json)
-        .then(()=>{ ok(); console.log('[Cache] saved (encrypted)', (json.length/1048576).toFixed(2)+' MB'); })
+        .then(()=>{ if(_cacheStop) return Vault.removeItem(CACHE_KEY);   // ออกจากระบบระหว่างเข้ารหัสอยู่
+          ok(); console.log('[Cache] saved (encrypted)', (json.length/1048576).toFixed(2)+' MB'); })
         .catch(e=>console.warn('[Cache] encrypted save failed:', e.message));
       return;
     }
@@ -8375,8 +8384,7 @@ function savePortfolioToStorage(){
       cashBalance:effectiveSplit().cash,
       lastUpdated:isoLocal(new Date())   // v64 — วันที่ท้องถิ่น
     };
-    localStorage.setItem('finOS_portfolio',JSON.stringify(summary));
-    console.log('[FinOS] Portfolio saved to localStorage:',Object.keys(groupMap));
+    PORT=summary;
     saveDataCacheSoon();   // เก็บ state ไว้ให้กลับมาใช้ได้ทันทีโดยไม่ต้อง sync ใหม่
     /* v72 — ตอนกู้จาก cache ฟังก์ชันนี้ถูกเรียกด้วย แต่ยังไม่ได้ sync จริง
        เดิมประทับ finOS_lastSync = ตอนนี้ → visibilitychange ไม่ sync ให้อีก 15 นาที
@@ -8993,18 +9001,15 @@ function dbPay(row){
 /* ══════════════════════════════════════════════════════════════════════
    v51 — Investment Analysis (ยุบมาจากไฟล์ investment-analysis.html)
    ══════════════════════════════════════════════════════════════════════
-   เดิมเป็นไฟล์แยกที่อ่านข้อมูลผ่าน localStorage 'finOS_portfolio' ที่
-   index.html เขียนไว้ — ต้องเปิดสองแท็บและข้อมูลอาจไม่ตรงกัน
-   ตอนนี้อยู่ไฟล์เดียวกันแล้ว แต่ยังอ่านผ่าน payload เดิมเพราะ
-   classifyHoldings()/computeDeviations() ใน shared.js รับรูปแบบนั้น
-   iaRefresh() จึงเรียก savePortfolioToStorage() ก่อนอ่านทุกครั้ง
-   เพื่อให้ payload สดเท่ากับ state ปัจจุบันเสมอ
+   อ่านสรุปพอร์ต (PORT) ที่ savePortfolioToStorage() ทำไว้ตอน sync/กู้จาก cache ในรูปแบบที่
+   classifyHoldings()/computeDeviations() ใน shared.js รับ
 
    escHtml / nz / fmt / fmtSign ใช้ของ index.html ที่มีอยู่แล้ว ไม่นิยามซ้ำ
 */
 const IA_GAIN = '#00d4a0', IA_LOSS = '#ff453a', IA_WARN = '#ff9f0a', IA_MUTE = '#8080b0';
 
-let PORT = null, CLS = null;
+let PORT = null, CLS = null;                 // PORT = สรุปพอร์ตจาก savePortfolioToStorage (v94 — อยู่ในหน่วยความจำ เดิมค้างใน localStorage แบบไม่เข้ารหัส)
+localStorage.removeItem('finOS_portfolio');  // ของที่เวอร์ชันก่อน ๆ เขียนไว้
 
 function iaRefresh(){
   // ⚠ ห้ามเรียก savePortfolioToStorage() ที่นี่
@@ -9012,7 +9017,6 @@ function iaRefresh(){
   // ซ่อน stale banner และ log ว่า "sync สำเร็จ" ด้วย
   // เรียกทุกครั้งที่เปิดหน้า = แอปหลอกตัวเองว่าข้อมูลเพิ่งสด ทั้งที่ไม่ได้ sync
   // payload ถูกเขียนตอน sync จริงอยู่แล้ว อ่านอย่างเดียวพอ
-  try{ PORT = JSON.parse(localStorage.getItem('finOS_portfolio') || 'null'); }catch(e){ PORT = null; }
   CLS = null;
   if(PORT && PORT.holdings && PORT.tradeLog && typeof classifyHoldings === 'function'){
     const trades = PORT.tradeLog.map(r => ({date:new Date(r.d+'T00:00:00Z'), type:r.t, ticker:r.k, thb:r.thb}));
@@ -10181,10 +10185,13 @@ async function gsSheetGid(tab){
   return _gsGid[tab];
 }
 // เขียนทีละช่องในแถวเดียว — cells = [[index คอลัมน์ 0-based, ค่า]] · ช่องอื่นไม่แตะ (คอลัมน์สูตรที่ซ่อนอยู่ปลอดภัย)
+// คืน [[index คอลัมน์, ค่าที่ชีตเก็บจริง]] — Sheets แปลงค่าที่รับเองได้ ("2026-12-24" → เลขวันที่ · "1-2" → วันที่) จึงถามกลับ ไม่เดา
 async function gsWriteCells(tab, rowNum, cells){
   const data = cells.map(([c, v]) => ({range:`${tab}!${txColLetter(c)}${rowNum}`, values:[[v]]}));
-  await gsApi('/values:batchUpdate', {method:'POST', body:JSON.stringify({valueInputOption:'USER_ENTERED', data})});
+  const j = await gsApi('/values:batchUpdate', {method:'POST', body:JSON.stringify({valueInputOption:'USER_ENTERED',
+    includeValuesInResponse:true, responseValueRenderOption:'UNFORMATTED_VALUE', responseDateTimeRenderOption:'SERIAL_NUMBER', data})});
   console.log('[GS] เขียน', tab, 'แถว', rowNum, '·', data.length, 'ช่อง');
+  return cells.map(([c, v], i) => { const d = ((j.responses || [])[i] || {}).updatedData; return [c, d ? ((d.values || [])[0] || [])[0] : v]; });
 }
 // ลบทั้งแถว — deleteDimension ไม่ใช่ล้างค่า (ล้างค่าจะเหลือแถวว่างกลางตาราง) · Sheets ปรับ reference ของสูตรให้เอง
 async function gsDeleteRow(tab, rowNum){
@@ -11084,7 +11091,7 @@ function authForgot(){
   if(!confirm(_L('ล้างบัญชีและข้อมูลที่เก็บในเครื่องนี้?\n\nข้อมูลจริงยังอยู่ใน Google Sheets — เข้าด้วย Google แล้วตั้งรหัสผ่านใหม่ได้',
                  'Remove the account and all data stored on this device?\n\nYour real data stays in Google Sheets — sign in with Google and set a new password.'))) return;
   try{ Vault.destroy(); }catch(e){}
-  localStorage.removeItem(CACHE_KEY); gsClearToken();
+  dropDataCache(); gsClearToken();
   location.reload();
 }
 function authSignOut(){
@@ -11092,8 +11099,8 @@ function authSignOut(){
                  'Sign out of Google and clear the data cached on this device?\n\nYour real data stays in Google Sheets · the local account and password are kept.'))) return;
   try{ if(gsAccessToken && window.google && google.accounts && google.accounts.oauth2) google.accounts.oauth2.revoke(gsAccessToken, ()=>{}); }catch(e){}
   gsClearToken();
-  localStorage.removeItem(CACHE_KEY); try{ if(window.Vault) Vault.removeItem(CACHE_KEY); }catch(e){}
-  [GS_EVER, GUSER_KEY, 'finOS_lastSync', CACHE_AT, 'finOS_tabs'].forEach(k=>localStorage.removeItem(k));
+  dropDataCache();
+  [GS_EVER, GUSER_KEY, 'finOS_lastSync', 'finOS_tabs'].forEach(k=>localStorage.removeItem(k));
   try{ if(window.Vault) Vault.lock(); sessionStorage.removeItem(LAST_ACTIVE_KEY); }catch(e){}
   location.reload();
 }
@@ -12800,15 +12807,14 @@ async function txAppendRow(f){
   const M = txSheetMeta;
   const watch = [M.colDate, M.colTx, M.colType, M.colDetail].concat((M.banks || []).map(b => b.col)).filter(c => c != null && c >= 0);
   const e = await gsFindEmptyRow('Transaction', M.lastRow, watch);
-  await gsWriteCells('Transaction', e.row, txCellPlan(f).filter(([c, v]) => v !== '' || !_isF(e.raw[c])));
-  return e.row;
+  return {row:e.row, cells:await gsWriteCells('Transaction', e.row, txCellPlan(f).filter(([c, v]) => v !== '' || !_isF(e.raw[c])))};
 }
-// สิ่งที่แถวในชีตต้องเป็น ก่อนเขียนทับ/ลบ (v94 — ทุกช่องที่คนกรอก เดิมแค่วันที่ · ประเภท · หมวด) · loose = ไม่ดูข้อความ (Sheets แปลง "1-2" เป็นวันที่เองได้)
-function txGuardSpec(rec, loose){
+// สิ่งที่แถวในชีตต้องเป็น ก่อนเขียนทับ/ลบ (v94 — ทุกช่องที่คนกรอก เดิมแค่วันที่ · ประเภท · หมวด)
+function txGuardSpec(rec){
   const M = txSheetMeta, B = M.banks || [], n = {};
   B.forEach(b => { n[b.name] = (n[b.name] || 0) + 1; });
-  return [{col:M.colDate, expect:rec.dateStr, kind:'date'}, {col:M.colTx, expect:rec.type}]
-    .concat(loose ? [] : [{col:M.colType, expect:rec.category, blank:'Other'}, {col:M.colDetail, expect:rec.details}])
+  return [{col:M.colDate, expect:rec.dateStr, kind:'date'}, {col:M.colTx, expect:rec.type},
+          {col:M.colType, expect:rec.category, blank:'Other'}, {col:M.colDetail, expect:rec.details}]
     .concat(B.filter(b => n[b.name] === 1).map(b => ({col:b.col, kind:'num', tol:0.005, expect:(rec.acct || {})[b.name] || 0})));
 }
 function atGuardSpec(rec){
@@ -12818,7 +12824,7 @@ function atGuardSpec(rec){
     .concat(rec.price == null ? [] : [{col:C.price, expect:rec.price, kind:'num'}]);
 }
 // แถวของรายการเดิมในข้อมูลล่าสุด · alt = ค่าใหม่ในฟอร์ม (กดบันทึกแก้ไขไปแล้วแต่ไม่ได้คำตอบ → แถวเป็นค่าใหม่แล้ว เขียนซ้ำได้ผลเท่าเดิม)
-const txFindRow = (rec, alt) => () => (nearestRow(txRows, r => sameTx(r, rec), rec.sheetRow) || (alt && nearestRow(txRows, r => sameTx(r, alt, true), rec.sheetRow)) || {}).sheetRow;
+const txFindRow = (rec, alt) => () => (nearestRow(txRows, r => sameTx(r, rec), rec.sheetRow) || (alt && nearestRow(txRows, r => sameTx(r, alt), rec.sheetRow)) || {}).sheetRow;
 const atFindRow = (rec, alt) => () => (nearestRow(tracker, r => sameAt(r, rec), rec.sheetRow) || (alt && nearestRow(tracker, r => sameAt(r, alt), rec.sheetRow)) || {}).sheetRow;
 
 /* v94 — เพิ่มรายการแล้วไม่ได้คำตอบ (เน็ตหลุดหลังส่ง): จำไว้ว่าหน้าตาแบบไหน · กดบันทึกอีกครั้งในฟอร์มเดิม → อ่านชีตใหม่แล้ว (gsWriteAuth) ดูว่าลงไปหรือยัง
@@ -12831,8 +12837,9 @@ function maybeRow(tab, rows){
 /* v94 — สองเครื่องกดบันทึกในวินาทีเดียวกัน: ทั้งคู่เห็นแถวว่างเดียวกัน คนที่เขียนทีหลังทับคนแรก ทั้งที่ทั้งสองเครื่องขึ้น "บันทึกแล้ว"
    Sheets จองแถวไม่ได้ และแทรกแถวไม่ได้ (สูตรที่วางไว้ล่วงหน้าจะเลื่อน) → หลังบันทึก 4 และ 12 วิ อ่านแถวนั้นซ้ำ ถูกทับ = เขียนให้ใหม่ในแถวว่างถัดไป
    12 วิสั้นกว่าเวลาที่คนจะไปเปิดแก้/ลบรายการนี้จากอีกเครื่อง — จึงไม่เขียนรายการที่ตั้งใจลบกลับมา
-   o = {tab, row, need (จำนวนรายการหน้าตาแบบนี้ที่ต้องมีในชีต), rows(), same(r), spec(), add(), label} */
+   o = {tab, row, cells (ค่าที่ชีตเก็บจริงของแถวนั้น — ตรงทุกช่อง = ยังเป็นของเรา), need (จำนวนรายการหน้าตาแบบนี้ที่ต้องมีในชีต), rows(), same(r), add(), label} */
 let _own = [];
+const cellText = (cells, col) => { const c = cells.find(x => x[0] === col); return String(c && c[1] != null ? c[1] : '').trim(); };
 function ownAdd(o){
   o.t = Date.now(); _own.push(o);
   [4000, 12000].forEach(ms => setTimeout(() => ownVerify(o).catch(e => console.warn('[own]', e.message)), ms));
@@ -12841,14 +12848,14 @@ function ownDrop(tab, row){ _own = _own.filter(o => o.tab !== tab || o.row !== r
 async function ownVerify(o){
   const mine = () => _own.includes(o), done = () => { _own = _own.filter(x => x !== o); };
   if(!mine() || !gsTokenValid() || !authDataAllowed()) return;
-  if(await gsRowIs(o.tab, o.row, [o.spec()])){ if(Date.now() - o.t > 11000) done(); return; }
+  if(await gsRowIs(o.tab, o.row, [o.cells.map(([col, expect]) => ({col, expect}))])){ if(Date.now() - o.t > 11000) done(); return; }
   if(!(await gsSync({light:true, quiet:true})) || !mine() || Date.now() - o.t > 20000) return;
   if(o.rows().filter(o.same).length >= o.need || !o.rows().some(r => r.sheetRow === o.row)) return done();   // แค่เลื่อนแถว · แถวว่าง = ถูกลบ
   done();
   const n = (o.n || 0) + 1; if(n > 3) return ownLost(o);
-  const row = await o.add();
-  ownAdd(Object.assign({}, o, {row, n}));
-  appToast(_L(`อีกเครื่องบันทึกพร้อมกันพอดี — ลงรายการของคุณให้ใหม่ในแถว ${row} แล้ว`, `Another device saved at the same moment — your entry was written again in row ${row}`), 5000);
+  const w = await o.add();
+  ownAdd(Object.assign({}, o, w, {n}));
+  appToast(_L(`อีกเครื่องบันทึกพร้อมกันพอดี — ลงรายการของคุณให้ใหม่ในแถว ${w.row} แล้ว`, `Another device saved at the same moment — your entry was written again in row ${w.row}`), 5000);
   gsSync({light:true, quiet:true});
 }
 // มือถือหลับไปก่อนได้ตรวจ แล้วรายการไม่อยู่ในชีตตอนกลับมา → บอกให้ตรวจเอง ไม่เขียนซ้ำให้ (อาจตั้งใจลบ/แก้จากอีกเครื่องแล้ว)
@@ -13080,7 +13087,7 @@ async function txSubmitForm(){
   if(f.acct2 && f.acct.col === f.acct2.col)
     return say(_L('บัญชีต้นทางกับปลายทางต้องคนละบัญชี','The two accounts must be different'), 'var(--expense)');
 
-  const R = txRecOf(f), same = r => sameTx(r, R, true);
+  const R = txRecOf(f), same = r => sameTx(r, R);
   let edit = txEditRec, need = 0;
   btn.disabled = true; del.disabled = true;
   say(_L('กำลังบันทึก…','Saving…'));
@@ -13089,15 +13096,16 @@ async function txSubmitForm(){
     if(!txSheetMeta) throw new Error(_L('ยังไม่รู้โครงสร้างชีต — กด Sync ก่อน 1 ครั้ง','Sheet layout unknown — press Sync once first'));
     edit = edit || maybeRow('Transaction', txRows);
     if(edit){
-      const row = await gsLocate('Transaction', txFindRow(edit, R), () => [txGuardSpec(edit), txGuardSpec(R, true)]);
+      const row = await gsLocate('Transaction', txFindRow(edit, R), () => [txGuardSpec(edit), txGuardSpec(R)]);
       await gsWriteCells('Transaction', row, txCellPlan(f));
       ownDrop('Transaction', row);
     } else {
       const warn = txDupWarning(f, R);
       if(warn) return say(warn, 'var(--debt)');
       need = txRows.filter(same).length + 1;
-      const row = await txAppendRow(f);
-      ownAdd({tab:'Transaction', row, need, same, rows:() => txRows, spec:() => txGuardSpec(R, true), add:() => txAppendRow(f), label:[f.date, f.category, fmt(f.amount)].join(' · ')});
+      const had = txRows, w = await txAppendRow(f);
+      R.category = cellText(w.cells, txSheetMeta.colType); R.details = cellText(w.cells, txSheetMeta.colDetail);   // จำข้อความตามที่ชีตเก็บจริง
+      ownAdd(Object.assign(w, {tab:'Transaction', need:had.filter(same).length + 1, same, rows:() => txRows, add:() => txAppendRow(f), label:[f.date, f.category, fmt(f.amount)].join(' · ')}));
     }
     // v94 — ลงชีตแล้ว = ปิดฟอร์มเลย ตัวเลขในหน้าตามมาเองเมื่ออ่านชีตเสร็จ (เดิมรออ่านทั้งชีตก่อน 1–3 วิ)
     txCloseForm(); savedToast();
@@ -13180,8 +13188,7 @@ async function atAppendRow(f){
   const fCols = Object.keys(F).map(Number).filter(c => typeof F[c] === 'string');
   await gsCopyFormulas('Asset_Tracker', e.row, fCols, () => refRow);
   // 2) เขียนค่าที่กรอก — ข้ามคอลัมน์ที่เป็นสูตร
-  await gsWriteCells('Asset_Tracker', e.row, atCellPlan(f, F, true).filter(([c, v]) => v !== '' || !_isF(e.raw[c])));
-  return e.row;
+  return {row:e.row, cells:await gsWriteCells('Asset_Tracker', e.row, atCellPlan(f, F, true).filter(([c, v]) => v !== '' || !_isF(e.raw[c])))};
 }
 
 // ── ฟอร์ม ───────────────────────────────────────────────────────────
@@ -13915,8 +13922,9 @@ async function atSubmitForm(){
                              `This looks like row ${r.sheetRow} (${r.txType} ${r.ticker} ${r.qty}) — if it really is another one, press Save again`), 'var(--debt)');
       }
       need = tracker.filter(same).length + 1;
-      const row = await atAppendRow(f);
-      ownAdd({tab:'Asset_Tracker', row, need, same, rows:() => tracker, spec:() => atGuardSpec(R), add:() => atAppendRow(f), label:[f.date, f.txType, f.ticker, f.qty].join(' · ')});
+      const had = tracker, w = await atAppendRow(f);
+      R.ticker = cellText(w.cells, atSheetMeta.cols.ticker);
+      ownAdd(Object.assign(w, {tab:'Asset_Tracker', need:had.filter(same).length + 1, same, rows:() => tracker, add:() => atAppendRow(f), label:[f.date, f.txType, f.ticker, f.qty].join(' · ')}));
     }
     atCloseForm(); savedToast();
     gsSync({light:true, quiet:true});

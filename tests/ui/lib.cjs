@@ -65,13 +65,19 @@ function createSheets(store) {
     while (out.length && !out[out.length - 1].length) out.pop();
     return out;
   };
-  const unq = v => (typeof v === 'string' && v[0] === "'") ? v.slice(1) : v;
-  const put = (tab, r, c, v) => { const t = store[tab]; while (t.v.length <= r) t.v.push([]); const row = t.v[r]; while (row.length <= c) row.push(''); row[c] = unq(v); };
-  const putRows = (rg, values) => { const p = parse(rg); values.forEach((row, i) => row.forEach((v, j) => { if (v !== null) put(p.tab, p.r0 + i, p.c0 + j, v); })); };
+  // USER_ENTERED: Sheets แปลงข้อความเองเหมือนพิมพ์ในช่อง — ' นำหน้า = ข้อความ · วันที่ → เลขวันที่ ("1-2" ก็ใช่) · "007" → 7 · "10%" → 0.1 · "true" → true · RAW = เก็บตามที่ส่ง
+  const enter = v => {
+    if (typeof v !== 'string') return v;
+    const md = v.match(/^(\d{1,2})-(\d{1,2})$/);
+    return v[0] === "'" ? v.slice(1) : /^\d{4}-\d\d-\d\d$/.test(v) ? ser(v) : md ? ser(`2026-${md[1].padStart(2, 0)}-${md[2].padStart(2, 0)}`)
+      : /^\d+(\.\d+)?%$/.test(v) ? parseFloat(v) / 100 : /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : /^(true|false)$/i.test(v) ? /^t/i.test(v) : v;
+  };
+  const put = (tab, r, c, v, raw) => { const t = store[tab]; while (t.v.length <= r) t.v.push([]); const row = t.v[r]; while (row.length <= c) row.push(''); row[c] = raw ? v : enter(v); };
+  const putRows = (rg, values, raw) => { const p = parse(rg); values.forEach((row, i) => row.forEach((v, j) => { if (v !== null) put(p.tab, p.r0 + i, p.c0 + j, v, raw); })); };
   const used = t => { let n = t.v.length; while (n > 0 && !(t.v[n - 1] || []).some(x => String(x == null ? '' : x).trim() !== '')) n--; return n; };
   // คำขอ → {kind, tabs, run()}: run คืน body · null = 400 (ไม่มีแท็บ)
   const handle = (m, url, body) => {
-    const F = /valueRenderOption=FORMULA/.test(url), rg = (url.match(/\/values\/([^?]+)/) || [])[1];
+    const F = /valueRenderOption=FORMULA/.test(url), raw = /valueInputOption=RAW/.test(url), rg = (url.match(/\/values\/([^?]+)/) || [])[1];
     const has = r => !!store[parse(r).tab];
     if (m === 'GET' && /\?fields=sheets/.test(url)) return { kind: 'meta', run: () => ({ sheets: Object.keys(store).map(t => ({ properties: { title: t, sheetId: gid(t) } })) }) };
     if (m === 'GET' && /values:batchGet/.test(url)) {
@@ -80,13 +86,14 @@ function createSheets(store) {
     }
     if (m === 'GET' && rg) return { kind: 'get', range: rg, tabs: [parse(rg).tab], run: () => { const v = read(rg, F); return v && { range: rg, values: v }; } };
     if (m === 'POST' && /values:batchUpdate/.test(url)) return { kind: 'write', data: body.data.map(d => [d.range, d.values[0][0]]), tabs: [...new Set(body.data.map(d => parse(d.range).tab))],
-      run: () => body.data.every(d => has(d.range)) ? (body.data.forEach(d => putRows(d.range, d.values)), {}) : null };
+      run: () => body.data.every(d => has(d.range)) ? (body.data.forEach(d => putRows(d.range, d.values, body.valueInputOption === 'RAW')),
+        { responses: body.data.map(d => Object.assign({ updatedRange: d.range }, body.includeValuesInResponse ? { updatedData: { range: d.range, values: read(d.range) } } : {})) }) : null };
     if (m === 'POST' && /:append/.test(url)) {
       const tab = parse(url.match(/\/values\/([^:?]+)/)[1]).tab, L = { kind: 'append', tab, tabs: [tab], values: body.values };
-      L.run = () => { if (!store[tab]) return null; const at = used(store[tab]); L.row = at + 1; body.values.forEach((row, i) => row.forEach((v, j) => put(tab, at + i, j, v))); return { updates: { updatedRange: `${tab}!A${at + 1}` } }; };
+      L.run = () => { if (!store[tab]) return null; const at = used(store[tab]); L.row = at + 1; body.values.forEach((row, i) => row.forEach((v, j) => put(tab, at + i, j, v, raw))); return { updates: { updatedRange: `${tab}!A${at + 1}` } }; };
       return L;
     }
-    if (m === 'PUT' && rg) return { kind: 'put', tab: parse(rg).tab, tabs: [parse(rg).tab], values: body.values, run: () => has(rg) ? (putRows(rg, body.values), {}) : null };
+    if (m === 'PUT' && rg) return { kind: 'put', tab: parse(rg).tab, tabs: [parse(rg).tab], values: body.values, run: () => has(rg) ? (putRows(rg, body.values, raw), {}) : null };
     if (m === 'POST' && /:batchUpdate/.test(url)) return { kind: 'batchUpdate', many: true, run: L => {
       for (const q of body.requests) {
         if (q.addSheet) { const t = q.addSheet.properties.title; if (store[t]) return null; store[t] = { v: [] }; L({ kind: 'addSheet', tab: t }); }

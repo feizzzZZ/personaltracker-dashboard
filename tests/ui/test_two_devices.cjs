@@ -28,6 +28,10 @@ const fill = async (p, det, amt, cat) => {
   await p.selectOption('#tx-f-type', 'Expense'); await p.selectOption('#tx-f-acct', '6');
   await p.fill('#tx-f-cat', cat || 'Food'); await p.fill('#tx-f-detail', det); await p.fill('#tx-f-amt', String(amt));
 };
+const buy = async (p, ticker, qty) => {
+  await p.evaluate(() => fabPick('at')); await p.waitForTimeout(150); await p.selectOption('#at-f-type', 'Buy'); await p.fill('#at-f-ticker', ticker); await p.dispatchEvent('#at-f-ticker', 'input');
+  await p.fill('#at-f-qty', String(qty)); await p.fill('#at-f-price', '21'); await p.dispatchEvent('#at-f-price', 'input');
+};
 const until = async (fn, ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await fn()) return Date.now() - t0; await T.sleep(100); } return null; };
 
 (async () => {
@@ -72,7 +76,7 @@ const until = async (fn, ms) => { const t0 = Date.now(); while (Date.now() - t0 
     await sec('บันทึกพร้อมกัน · เลขแถวเลื่อน · อีกเครื่องแก้หรือลบแถวเดียวกัน', async () => {
       const s = mk(), web = await open(s, 'web'), ph = await open(s, 'phone');
       // ทั้งสองเครื่องเห็นแถวว่างเดียวกัน แล้วเขียนทับกัน
-      s.latency = 250; await fill(web.p, 'WEB', 111); await fill(ph.p, 'PHONE', 222);
+      s.latency = 250; await fill(web.p, 'WEB', 111); await fill(ph.p, 'PHONE', 111);      // ต่างกันแค่รายละเอียด
       await Promise.all([web.p.click('#tx-f-save'), ph.p.click('#tx-f-save')]); await Promise.all([web.p.closed('tx-modal'), ph.p.closed('tx-modal')]);
       const lost = by(s, 'WEB').length + by(s, 'PHONE').length;
       s.latency = 0;
@@ -105,16 +109,24 @@ const until = async (fn, ms) => { const t0 = Date.now(); while (Date.now() - t0 
       await web.p.evaluate(() => txCloseForm());
 
       // รายการลงทุน: ซื้อพร้อมกันสองเครื่อง
-      const at = async (p, q) => { await p.evaluate(() => fabPick('at')); await p.waitForTimeout(150); await p.selectOption('#at-f-type', 'Buy'); await p.fill('#at-f-ticker', 'ZZTEST'); await p.dispatchEvent('#at-f-ticker', 'input');
-        await p.fill('#at-f-qty', String(q)); await p.fill('#at-f-price', '21'); await p.dispatchEvent('#at-f-price', 'input'); };
       const qty = () => s.store.Asset_Tracker.v.slice(1).map(r => r[8]).sort((a, b) => a - b).join();
-      s.latency = 250; await at(web.p, 7); await at(ph.p, 9);
+      s.latency = 250; await buy(web.p, 'ZZTEST', 7); await buy(ph.p, 'ZZTEST', 9);
       await Promise.all([web.p.click('#at-f-save'), ph.p.click('#at-f-save')]); await Promise.all([web.p.closed('at-modal'), ph.p.closed('at-modal')]);
       s.latency = 0; await until(() => qty() === '7,9,100', 9000);
       chk('ซื้อหุ้นพร้อมกันสองเครื่อง → ได้ครบทั้งสองรายการ', qty() === '7,9,100', qty());
       chk('ไม่มี page error / คำเตือน', !web.errs.length && !ph.errs.length && !web.warns.length && !ph.warns.length, [web.errs, ph.errs, web.warns, ph.warns]);
       await web.close(); await ph.close();
     });
+
+    // ข้อความที่ Sheets แปลงเองตอนรับ ("1-2" → วันที่ · "0700" → 700): รอบตรวจหลังบันทึก (4 วิ) ต้องรู้ว่ายังเป็นรายการของเรา ไม่เขียนซ้ำ — ทำไปพร้อมหัวข้อถัดไป
+    const conv = (async () => {
+      const s = mk(), d = await open(s, 'web'), p = d.p;
+      await fill(p, '1-2', 12); await p.click('#tx-f-save'); await p.closed('tx-modal');
+      await buy(p, '0700', 3); await p.click('#at-f-save'); await p.closed('at-modal');
+      await T.sleep(5000); await p.synced();
+      const r = { tx: rows(s).filter(x => x.a === -12), at: s.store.Asset_Tracker.v.filter(x => x[8] === 3), errs: d.errs.concat(d.warns), own: await p.evaluate(() => _own.length) };
+      await d.close(); return r;
+    })().catch(e => ({ crash: e }));
 
     await sec('เน็ตไม่ดี', async () => {
       const s = mk(), web = await open(s, 'web'), p = web.p, say = () => p.txt('#tx-f-status');
@@ -143,6 +155,13 @@ const until = async (fn, ms) => { const t0 = Date.now(); while (Date.now() - t0 
       chk('ชีตล่มชั่วคราว → ยอดจริงและรายการในจอยังอยู่ครบ', before > 0 && await p.evaluate(() => Object.keys(reconMap || {}).length) === before && await p.evaluate(() => txRows.length) === rows(s).length);
       chk('ไม่มี page error', !web.errs.length, web.errs);
       await web.close();
+    });
+
+    await sec('ข้อความที่ Google Sheets แปลงเอง', async () => {
+      const r = await conv; if (r.crash) throw r.crash;
+      chk('รายละเอียด "1-2" (ชีตเก็บเป็นวันที่) → ตรวจแล้วยังมีแถวเดียว', r.tx.length === 1 && typeof r.tx[0].det === 'number', r);
+      chk('ticker "0700" (ชีตเก็บเป็น 700) → ตรวจแล้วยังมีแถวเดียว', r.at.length === 1 && r.at[0][2] === 700, r);
+      chk('ไม่มี page error / คำเตือน', !r.errs.length, r.errs);
     });
 
     await sec('sync เบื้องหลังไม่รบกวนสิ่งที่ทำอยู่', async () => {

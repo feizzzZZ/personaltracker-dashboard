@@ -64,6 +64,7 @@ const sheets = T.createSheets(T.makeStore([
     chk('13 รายการ เปิดได้ทุกอัน', fab.length === 13 && !fab.some(k => /off/.test(k)), fab);
 
     console.log('\n═══ บันทึกรายรับ: ช่องและเครื่องหมายถูก · sync หลังบันทึกไม่ดึงข้อมูลตลาด ═══');
+    await p.evaluate(() => gsSync({ light: true, quiet: true })); await p.synced();      // แท็บ App_State เพิ่งถูกสร้างตอนเปิดครั้งแรก → รอบนี้แอปรู้จักแท็บแล้ว รอบต่อไปอ่านคำขอเดียว
     let n0 = log.length, s0 = served.length;
     await p.evaluate(() => fabPick('tx')); await p.waitForTimeout(200);
     await p.selectOption('#tx-f-type', 'Income'); await p.selectOption('#tx-f-acct', '6'); await p.fill('#tx-f-cat', 'Bonus'); await p.fill('#tx-f-amt', '1234.5');
@@ -243,6 +244,12 @@ const sheets = T.createSheets(T.makeStore([
     chk('ไม่มีคำขอที่ชีตปฏิเสธ (401/400)', !log.some(x => /unauth|http/.test(x.kind)), log.filter(x => /unauth|http/.test(x.kind)));
     chk('ทั้งรอบไม่มี page error / dialog', errs.length === 0, errs);
     chk('ทั้งรอบไม่มีคำเตือน render', warns.length === 0, warns);
+
+    console.log('\n═══ ออกจากระบบ ═══');
+    // หน้าเพิ่งวาดเสร็จ = มีรอบเก็บข้อมูลลงเครื่องรออยู่ → ต้องไม่ถูกเขียนกลับตอนหน้ารีโหลด
+    p._acceptConfirm = 1; await Promise.all([p.waitForEvent('load'), p.evaluate(() => { saveDataCacheSoon(); authSignOut(); })]); await p.waitForTimeout(600);
+    const left = await p.evaluate(() => Object.entries(localStorage).filter(([k, v]) => k !== 'finOS_fund' && /Coffee|ZZTEST|tok/.test(v)).map(x => x[0]));   // finOS_fund = งบบริษัทจากไฟล์ใน repo
+    chk('ออกจากระบบ: ไม่มีรายการเงิน/พอร์ต/token ค้างในเครื่อง · กลับไปหน้าเข้าสู่ระบบ', !left.length && await p.evaluate(() => document.getElementById('app').style.display) !== 'flex', left);
     await close();
 
     console.log('\n═══ iPhone: ช่องวันที่ไม่ทับช่องข้าง ๆ ═══');
