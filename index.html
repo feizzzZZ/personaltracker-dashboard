@@ -81,9 +81,10 @@
 <title>Personal Tracker</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<!-- v94 — media=print แล้วสลับเป็น all เมื่อโหลดเสร็จ: Google Fonts ช้า/ล่ม ไม่ทำให้หน้าแรกค้างเป็นจอว่าง -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <!-- v74 — ตัวหนังสือหัวเรื่อง (serif) + ชิป (mono) แบบ Midday · แยก <link> ไว้ ถ้าโหลดไม่ได้ฟอนต์หลักไม่พังตาม -->
-<link href="https://fonts.googleapis.com/css2?family=Hedvig+Letters+Serif:opsz@12..24&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Hedvig+Letters+Serif:opsz@12..24&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <!-- v65 — ธีม/ภาษาต้องตั้งก่อน paint แรก ไม่งั้นเห็นธีมเดิมกะพริบก่อนเปลี่ยน -->
 <script>
 // v74 — 3 ตัวเลือก: light · midnight (Dark) · auto (ตามระบบ = ค่าเริ่มต้นของเครื่องใหม่)
@@ -95,7 +96,8 @@
 </script>
 <script src="js/i18n.js"></script>
 <script src="js/vault.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<!-- v94 — Chart.js 4.4.1 (MIT) อยู่ใน repo: เปิดเร็วขึ้น · ใช้ได้ตอนไม่มีเน็ต · ไม่มีสคริปต์ของเว็บอื่นที่อ่านข้อมูลการเงินได้ (เหลือแค่หน้าเข้าสู่ระบบของ Google) -->
+<script src="js/vendor/chart-4.4.1.umd.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 :root{
@@ -1889,7 +1891,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=month]::-webkit-date-an
 #rc-help{margin:-4px 0 12px}
 #saved-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,12px);z-index:950;
   background:var(--fg);color:var(--bg);font-size:13px;font-weight:600;padding:10px 16px;border-radius:999px;box-shadow:var(--pop-shadow);
-  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;white-space:nowrap}
+  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;width:max-content;max-width:calc(100vw - 32px);text-align:center}
 #saved-toast.show{opacity:1;transform:translate(-50%,0)}
 /* v92 — แถบเข้าสู่ระบบ Google ใหม่ ลอยเหนือฟอร์ม (ฟอร์ม z 200 · toast 950) */
 #reauth-bar{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translate(-50%,-8px);z-index:960;display:none;
@@ -1898,6 +1900,22 @@ input[type=date]::-webkit-date-and-time-value,input[type=month]::-webkit-date-an
 #reauth-bar.show{display:flex;transform:translate(-50%,0)}
 #reauth-bar button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:7px 12px;background:var(--fg);color:var(--bg);cursor:pointer;white-space:nowrap}
 #reauth-bar .rb-x{background:transparent;color:var(--muted2);padding:6px 8px}
+/* v94 — แถบเรื่องไม่เร่งด่วน (noteBar): หน้าตาเดียวกับข้างบน แต่อยู่ใต้ฟอร์ม · ซ่อนเมื่อมีแถบเข้าสู่ระบบ */
+#note-bar{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:200;display:none;width:max-content;
+  align-items:center;gap:10px;max-width:calc(100vw - 32px);background:var(--bg2);color:var(--fg);border:1px solid var(--border2);
+  border-radius:12px;padding:8px 8px 8px 14px;font-size:13px;box-shadow:var(--pop-shadow)}
+#note-bar.show{display:flex}
+body:has(#reauth-bar.show) #note-bar{display:none}
+#note-bar button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:7px 12px;background:var(--fg);color:var(--bg);cursor:pointer;white-space:nowrap}
+#note-bar .rb-x{background:transparent;color:var(--muted2);padding:6px 8px}
+.st-all,.st-row>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:6px}
+.st-all{margin:12px 0}
+.st-all .docs-ibtn{font-size:12px;padding:7px 8px;text-align:center}
+.st-row{padding:10px 0;border-top:1px solid var(--border2);font-size:13px}
+.st-opt{font:inherit;text-align:left;padding:8px 12px;border:1px solid var(--border2);border-radius:10px;background:transparent;color:var(--fg);cursor:pointer;overflow-wrap:anywhere}
+.st-opt small{display:block;color:var(--muted);font-size:11px}
+.st-opt.on{border-color:var(--fg);box-shadow:inset 0 0 0 1px var(--fg);font-weight:600}
+#st-body{max-height:52vh;overflow-y:auto}
 .rc-name small.rc-old{color:var(--debt)}
 @media(max-width:768px){#saved-toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
 /* v89 — มือถือ: เมนู "อื่น ๆ" แสดงเฉพาะกลุ่มที่ไม่อยู่ในแถบล่าง (ภาพรวม · เงิน · พอร์ต · ตลาด อยู่ในแถบล่างแล้ว) */
@@ -3801,7 +3819,7 @@ function setGoalScenario(retPct, btn){
      ขณะที่ Analyst · "จ่ายหนี้ vs ลงทุน" · Wealth Engine อ่าน getGoalCfg().expectedReturn
      ทดสอบ: กด 10% → หน้าเป้าหมายใช้ 10 แต่ Analyst ยังขึ้น 7% และ reload แล้วกลับเป็น 7
      saveGoalCfg() มีอยู่แล้วแต่ไม่มีใครเรียกเลย — ตอนนี้บันทึกที่เดียว ทุกหน้าอ่านที่เดียว */
-  if(typeof saveGoalCfg === 'function') saveGoalCfg({ expectedReturn: retPct });
+  saveGoalCfg({ expectedReturn: retPct }); stateTouch();
   // หน้าที่ render ไปแล้วด้วยค่าเก่าต้องวาดใหม่ตอนเปิดครั้งถัดไป ไม่งั้นยังโชว์ค่าเดิม
   ['analyst','debt','engine'].forEach(p=>renderedPages.delete(p));
   computeGoalProjection(retPct);
@@ -5031,6 +5049,7 @@ function importSettings(input){
         }
         localStorage.setItem(k, p.data[k]);
       });
+      localStorage.removeItem(STATE_BASE);   // v94 — ค่าในไฟล์ต่างจากที่เครื่องอื่นใช้อยู่ → ถามก่อน ไม่เขียนทับเครื่องอื่นเงียบ ๆ
       alert('📥 กู้คืนสำเร็จ — กำลังโหลดหน้าใหม่');
       location.reload();
     }catch(e){ alert('❌ กู้คืนไม่สำเร็จ: '+e.message); }
@@ -5139,7 +5158,7 @@ const VLOG_PURGED_KEY = 'finOS_valueLogPurged_v44';
 //   ฟังก์ชันหาย  → BLOCK  (แอปคำนวณผิดแน่นอน — นี่คือสิ่งที่ guard มีไว้จับ)
 //   เลขไม่ตรง    → WARN   (แค่ลืม bump — log ไว้ ไม่รบกวนผู้ใช้)
 // ฟังก์ชันที่ต้องมีคือสัญญาจริงระหว่างสองไฟล์ ส่วนสตริงเวอร์ชันเป็นแค่ป้าย
-const EXPECTED_SHARED_BUILD = 'v93';
+const EXPECTED_SHARED_BUILD = 'v94';
 const REQUIRED_SHARED_FNS = [
   'resolvePrices', 'pipelinePricesTHB', 'parseReconcileRows',
   'computeReconciliation', 'splitBalances', 'debtVsInvest', 'buildDebtPlan',
@@ -5158,6 +5177,8 @@ const REQUIRED_SHARED_FNS = [
   'runningCostBasis', 'sellFeeToDeduct', 'movementAfter',   // v68 — ต้นทุนถือครอง · ค่าธรรมเนียมขาย · reconcile
   'reconMovement',                                       // v84 — รายการวันเดียวกันที่กรอกหลังจดยอดจริง
   'findDuplicateTx', 'findDuplicateAt', 'reconStaleList', // v92 — เตือนรายการซ้ำ · ยอดจริงเก่าเกินจะใช้
+  'fetchJson', 'sameTx', 'sameAt', 'nearestRow',            // v94 — หลายเครื่องพร้อมกัน: หารายการเดิมเมื่อแถวเลื่อน
+  'stableJson', 'stateFlatten', 'stateParse', 'stateMerge', 'stateApply', 'stateRev', 'stateRevInfo', 'stateTitle', 'stateText',   // v94 — แท็บ App_State
   'srfColumns', 'srfWriteValue', 'srfFindRow', 'srfLastDataRow', 'reconPlanRows', 'reconRowValues',   // v87 — ฟอร์มแถวชีต · จดยอดจริง
   'notifyDecrypt', 'mergeNotifications', 'notifUnread', 'notifLocalAdd', 'notifCategory', 'b64ToBytes', 'bytesToB64',   // v67
   'loadBotPaper', 'fetchBotPaper', 'botStatus',   // v59 — หน้าบอทจำลอง
@@ -5888,11 +5909,12 @@ async function _ntRebuild(){
   _nt.loaded=true; _ntBadge();
 }
 async function fetchNotifications(){
-  try{
-    const r=await fetch('data/notifications.enc.json?t='+Math.floor(Date.now()/6e4), {cache:'no-store'});
-    if(r.ok){ const j=await r.json(); if(j && j.ct) _ls.set(NOTIF_CACHE_LS, j); }
-    else if(r.status!==404) console.warn('[notif] HTTP '+r.status);
-  }catch(e){ console.warn('[notif] ดึงไม่ได้ (ใช้ cache):', e.message); }
+  let same=false;
+  try{   // v94 — 'no-cache' = ถามก่อนว่าเปลี่ยนไหม (เดิมโหลด 123 KB ใหม่ทุก 5 นาที) · มีเวลาสูงสุด
+    const j=await fetchJson('data/notifications.enc.json', {cache:'no-cache'});
+    if(j && j.ct){ same=j.ct===_nt.ct; if(!same){ _ls.set(NOTIF_CACHE_LS, j); _nt.ct=j.ct; } }
+  }catch(e){ if(e.status!==404) console.warn('[notif] ดึงไม่ได้ (ใช้ cache):', e.message); }
+  if(same && _nt.loaded) return _nt.items;
   await _ntRebuild();
   if(curPage==='notify') renderNotify();
   return _nt.items;
@@ -6409,7 +6431,14 @@ const GS_CONFIG = {
 let gsTokenClient = null;
 let gsAccessToken = null;
 let gsTokenExpiry = 0;
-let gsSyncTimer   = null;
+/* v94 — ใช้เว็บกับมือถือพร้อมกัน: sync ซ้อนกันได้หลายรอบ (อัตโนมัติ · หลังบันทึก · กดเอง) จึงต้องรู้ลำดับ
+   เดิมรอบเก่าที่เสร็จทีหลังเขียนทับรอบใหม่ → รายการที่เพิ่งบันทึกหายไปจากจอ */
+let _gsSeq = 0, _gsApplied = 0, _gsBusy = 0;   // เลขรอบล่าสุด · รอบที่แสดงอยู่ · จำนวนรอบที่กำลังทำ
+let _gsStale  = 1;       // 0 = จอตรงกับชีต · n = ต้องอ่านชีตรอบที่ n ขึ้นไปก่อนเขียน (เพิ่งเปิดจาก cache · บันทึกแล้วไม่ได้คำตอบ · อีกเครื่องเพิ่งเขียน)
+let _gsLast   = null;    // ข้อความดิบของรอบที่แสดงอยู่ {day, parts} — รอบใหม่ได้ข้อความเดิมเป๊ะ = ไม่ต้องคำนวณ/วาดใหม่
+let _gsPend   = null;    // sync เบื้องหลังที่เลื่อนไว้ (ผู้ใช้กำลังกรอกอะไรอยู่ · เน็ตล้ม) {…opts, at: ทำได้ตั้งแต่เวลา}
+let _gsFullAt = 0, _gsFails = 0, _gsAuthAt = 0, _viewDirty = false, _typedAt = 0;
+const GS_FULL_EVERY = 5*60000, GS_POLL_EVERY = 20000;
 let gsLastSync    = null;
 let gsConnected   = false;
 let txSheetMeta   = null;   // v49 — layout ชีต Transaction จากรอบ sync ล่าสุด
@@ -6471,15 +6500,8 @@ async function gsInit(opts){
   if(_cidEl) _cidEl.value = GS_CONFIG.clientId;
   if(_sidEl) _sidEl.value = GS_CONFIG.spreadsheetId;
 
-  // Init GIS token client (if library loaded)
-  if(typeof google !== 'undefined' && google.accounts){
-    gsInitTokenClient();
-  } else {
-    // Wait for GIS library to load
-    window.addEventListener('load', ()=>{
-      if(typeof google !== 'undefined' && google.accounts) gsInitTokenClient();
-    });
-  }
+  // library ของ Google ยังโหลดไม่เสร็จ → window.onGoogleLibraryLoad เรียกให้ (gsSilentRefresh รอเองได้)
+  if(gsLibReady()) gsInitTokenClient();
 
   // ── กู้ข้อมูลจาก cache ก่อน: เห็นข้อมูลทันทีแม้ token หมดอายุ ──
   const cacheAge = await loadDataCache();
@@ -6492,26 +6514,20 @@ async function gsInit(opts){
                  : Math.round(cacheAge/1440)+' วัน';
     if(sbStatus) sbStatus.textContent=txRows.length.toLocaleString(LOC)+' tx · '+assets.length+
       ' assets · ข้อมูล '+ageTxt+'ที่แล้ว';
-    if(cacheAge>30){
-      console.warn('[Cache] ข้อมูลเก่า '+ageTxt+' — กำลังพยายาม sync ใหม่');
-      setTimeout(()=>showStaleBanner(cacheAge), 300);
-    }
-    renderedPages=new Set();
-    _restoringFromCache=true;
-    loadGoals(); updateBudgetBadge(); try{updateDebtBadge();}catch(e){} savePortfolioToStorage();
-    _restoringFromCache=false;
-    // v65 — เหมือน v54 ฝั่ง sync: อยู่หน้าที่ผู้ใช้เปิดไว้ ไม่ดีดกลับ Overview (เดิมถ้ากดเปลี่ยนหน้าระหว่างโหลดจะเด้งกลับ)
-    switchPage($('page-'+curPage) ? curPage : 'overview');
+    // v94 — sync เริ่มทันทีอยู่แล้ว → เตือนว่าข้อมูลเก่าเฉพาะเมื่อผ่านไป 8 วิยังไม่ได้ของใหม่ (เดิมแถบเด้งทุกเช้าแล้วหายไปเอง)
+    if(cacheAge>30) setTimeout(()=>{ if(_gsStale) showStaleBanner(cacheAge); }, 8000);
+    _gsFullAt=_syncedAt;
+    _restoringFromCache=true; savePortfolioToStorage(); _restoringFromCache=false;
+    refreshView();   // v65 — อยู่หน้าที่ผู้ใช้เปิดไว้ ไม่ดีดกลับ Overview
     gsSetStatus('📦 ใช้ข้อมูล cache ('+(cacheAge<60?cacheAge+' นาทีที่แล้ว':Math.round(cacheAge/60)+' ชม.ที่แล้ว')+') — กด Sync เพื่ออัปเดต','ok');
   }
 
   // ── รักษา session + บังคับให้ข้อมูลสด (log ทุกขั้นเพื่อ debug ได้) ──
-  // v74 — มาจากการกดปลดล็อก/ปุ่ม Google = ยังอยู่ในช่วง "ผู้ใช้เพิ่งกด" → ขอ token เลย popup ไม่โดนบล็อก
-  const delay = opts.fromGesture ? 0 : cacheAge!==false ? 900 : 500;
   if(opts.noAutoFlow) return;   // v74 — ปุ่ม Google ขอ token เองแล้ว ไม่ต้องต่ออายุซ้อน
+  // v94 — เริ่มทันทีหลังวาดหน้าแรก (เดิมหน่วง 0.5–0.9 วิ) · setTimeout 0 ยังอยู่ในช่วง "ผู้ใช้เพิ่งกด" ของปุ่มปลดล็อก (v74)
   setTimeout(()=>{
-    const stale = cacheAge===false || cacheAge>5;      // เกิน 5 นาที = ควร sync
-    console.log('[GS] init flow: cacheAge='+cacheAge+' stale='+stale+
+    const fresh = cacheAge!==false && cacheAge<=5;     // ไม่เกิน 5 นาที → แค่ถามว่ามีเครื่องอื่นเขียนไหม
+    console.log('[GS] init flow: cacheAge='+cacheAge+' fresh='+fresh+
                 ' tokenValid='+gsTokenValid()+' everConnected='+localStorage.getItem(GS_EVER)+
                 ' clientId='+!!GS_CONFIG.clientId+' sheetId='+!!GS_CONFIG.spreadsheetId);
     if(!GS_CONFIG.clientId || !GS_CONFIG.spreadsheetId){
@@ -6519,48 +6535,60 @@ async function gsInit(opts){
       if(cacheAge!==false && cacheAge>30) showStaleBanner(cacheAge);
       return;
     }
-    if(!stale){ console.log('[GS] ข้อมูลยังสด — ไม่ sync'); gsStartAutoRefresh(); return; }
-
-    if(gsTokenValid()){
-      console.log('[GS] token ใช้ได้ → sync เลย');
-      gsStartAutoRefresh(); gsSync();
-      return;
-    }
+    gsStartAutoRefresh();
+    const go=()=>fresh ? statePoll() : gsSync({bg:cacheAge!==false});   // มีข้อมูลให้ดูแล้ว → ล้มก็ไม่ต้องขึ้นกล่องเตือน
+    if(gsTokenValid()) return go();
+    if(fresh) return;
     console.log('[GS] token หมดอายุ → ลองต่ออายุเงียบ');
     gsSilentRefresh(ok=>{
-      if(ok){ console.log('[GS] ต่ออายุสำเร็จ → sync'); gsSync(); return; }
+      if(ok){ console.log('[GS] ต่ออายุสำเร็จ → sync'); go(); return; }
       console.log('[GS] ต่ออายุเงียบไม่สำเร็จ — ต้องให้ผู้ใช้กด Sync');
       gsSetStatus('🔑 ต่ออายุอัตโนมัติไม่ได้ — กด Sync เพื่อเข้าสู่ระบบ','err');
       if(cacheAge!==false) showStaleBanner(cacheAge);
       else gsSetStatus('🔑 กด Sync เพื่อเข้าสู่ระบบ Google Sheets','err');
     });
-  }, delay);
+  }, 0);
 }
 
 // ═══ SILENT TOKEN REFRESH ═════════════════════════════════════════
 // Google GIS ต่ออายุ token ได้เงียบๆ ด้วย prompt:'' ถ้าผู้ใช้ยัง sign-in อยู่
 // และเคยกดยินยอมแล้ว → สลับหน้าไป-กลับได้ไม่ต้อง login ใหม่ตลอด
-let gsSilentPending=false, gsRefreshTimer=null, gsSilentDone=null, gsRetriedAfterRefresh=false;
+let gsSilentPending=false, gsRefreshTimer=null, _gsSilentCbs=[], _gsSilentT=null, _gsSilentFail=0, _gsWantSync=false;
 const GS_EVER = 'gs_ever_connected';
+const gsLibReady = () => typeof google !== 'undefined' && !!(google.accounts && google.accounts.oauth2);
 function gsTokenValid(marginMs){
   return !!gsAccessToken && Date.now() < gsTokenExpiry - (marginMs||60000);
 }
+/* v94 — เรียกซ้อนกันได้ (กดบันทึกตอนที่กำลังต่ออายุอยู่ = รอรอบเดียวกัน) · library ของ Google ยังไม่โหลด → รอไม่เกิน 10 วิ
+   พร้อมแล้วต้องขอ token ในจังหวะเดียวกันเลย (ยังนับเป็น "ผู้ใช้เพิ่งกด" เบราว์เซอร์ไม่บล็อก popup)
+   Google ไม่ตอบเลย หรือตอบเป็น error → จบเป็น "ไม่สำเร็จ" เสมอ (เดิมค้าง → บันทึกครั้งถัดไปรอเปล่า 15 วิทุกครั้ง) */
 function gsSilentRefresh(onDone){
   if(!GS_CONFIG.clientId || localStorage.getItem(GS_EVER)!=='1'){ if(onDone) onDone(false); return; }
-  if(!gsTokenClient) gsInitTokenClient();
-  if(!gsTokenClient){ if(onDone) onDone(false); return; }
-  gsSilentPending=true;
-  gsSilentDone=onDone||null;
+  if(gsSilentPending){ if(onDone) _gsSilentCbs.push(onDone); return; }
+  gsSilentPending=true; _gsSilentCbs=onDone?[onDone]:[];
   gsSetStatus('🔄 กำลังต่ออายุ session…','loading');
-  // v74 — login_hint = บัญชีที่เคยใช้ · มีหลายบัญชี Google ในเบราว์เซอร์แล้วไม่ต้องเลือกบัญชีทุกครั้ง (ซึ่งทำให้ต่ออายุเงียบล้ม)
-  try{ gsTokenClient.requestAccessToken(gsTokenReq('')); }
-  catch(e){ gsSilentPending=false; if(onDone) onDone(false); }
+  const t0=Date.now();
+  const go=()=>{
+    if(!gsLibReady()){ if(Date.now()-t0>10000) gsSilentEnd(false); else setTimeout(go,150); return; }
+    if(!gsTokenClient) gsInitTokenClient();
+    if(!gsTokenClient) return gsSilentEnd(false);
+    _gsSilentT=setTimeout(()=>gsSilentEnd(false), 20000);
+    // v74 — login_hint = บัญชีที่เคยใช้ · มีหลายบัญชี Google ในเบราว์เซอร์แล้วไม่ต้องเลือกบัญชีทุกครั้ง (ซึ่งทำให้ต่ออายุเงียบล้ม)
+    try{ gsTokenClient.requestAccessToken(gsTokenReq('')); }catch(e){ gsSilentEnd(false); }
+  };
+  go();
+}
+function gsSilentEnd(ok){
+  if(!gsSilentPending) return;
+  gsSilentPending=false; clearTimeout(_gsSilentT); _gsSilentFail=ok?0:Date.now();
+  const cbs=_gsSilentCbs; _gsSilentCbs=[];
+  cbs.forEach(cb=>{ try{ cb(ok); }catch(e){ console.warn('[GS] refresh:', e.message); } });
 }
 // ต่ออายุล่วงหน้าเรื่อยๆ ระหว่างเปิดแอป — token จะไม่มีวันหมดอายุคาตา
 function gsStartAutoRefresh(){
   if(gsRefreshTimer) clearInterval(gsRefreshTimer);
   gsRefreshTimer=setInterval(()=>{
-    if(localStorage.getItem(GS_EVER)!=='1') return;
+    if(localStorage.getItem(GS_EVER)!=='1' || document.visibilityState!=='visible') return;
     if(!gsTokenValid(5*60000)){        // เหลือน้อยกว่า 5 นาที → ต่ออายุเลย
       console.log('[GS] token ใกล้หมดอายุ — ต่ออายุอัตโนมัติ');
       gsSilentRefresh(ok=>{ if(ok) console.log('[GS] ต่ออายุสำเร็จ'); });
@@ -6575,19 +6603,20 @@ function gsStartAutoRefresh(){
 function gsEnsureToken(timeoutMs){
   if(gsTokenValid(3*60000)) return Promise.resolve(true);
   return new Promise(resolve => {
-    let done = false;
-    const fin = ok => { if(done) return; done = true; resolve(!!ok && gsTokenValid()); };
-    setTimeout(() => fin(false), timeoutMs || 15000);        // Google ไม่ตอบ (เช่น popup ค้าง) → ไม่รอตลอดไป
-    if(gsSilentPending){                                      // มีการต่ออายุค้างอยู่แล้ว (เช่นจากการกลับเข้าแอป) → รอตัวนั้น
-      const t = setInterval(() => { if(!gsSilentPending){ clearInterval(t); fin(true); } }, 250);
-      return;
-    }
-    gsSilentRefresh(fin);
+    const t = setTimeout(() => resolve(gsTokenValid()), timeoutMs || 15000);   // Google ไม่ตอบ (เช่น popup ค้าง) → ไม่รอตลอดไป
+    gsSilentRefresh(() => { clearTimeout(t); resolve(gsTokenValid()); });      // ต่ออายุไม่ได้แต่ token เดิมยังเหลือเวลา = ใช้ได้
   });
 }
 async function gsWriteAuth(){
   if(!GS_CONFIG.spreadsheetId) throw new Error(_L('ยังไม่ได้ตั้งค่า Google Sheets — ไปที่ บัญชีและความปลอดภัย','Google Sheets is not set up — open Account & security'));
-  if(await gsEnsureToken()) return;
+  if(await gsEnsureToken()){
+    /* v94 — ข้อมูลในจออาจเก่า (เพิ่งเปิดแอป · รอบก่อนบันทึกแล้วไม่ได้คำตอบ) → อ่านชีตก่อน 1 รอบ
+       ตรวจรายการซ้ำ/เลขแถว/ตำแหน่งคอลัมน์จากของจริง ไม่ใช่จาก cache เมื่อวาน */
+    if(_gsStale && !(await gsSync({light:true, quiet:true})))
+      throw new Error(_L('อ่านชีตล่าสุดไม่ได้ จึงยังไม่บันทึก — เช็คอินเทอร์เน็ตแล้วกดบันทึกอีกครั้ง (ข้อมูลที่กรอกยังอยู่)',
+                         'Could not read the latest sheet, so nothing was saved — check your connection and press Save again (your entries are kept)'));
+    return;
+  }
   gsShowReauth();
   throw new Error('🔑 ' + _L('ต้องเข้าสู่ระบบ Google ใหม่ — กด "เข้าสู่ระบบ Google" ด้านบน แล้วกดบันทึกอีกครั้ง (ข้อมูลที่กรอกยังอยู่)',
                              'Google sign-in needed — tap "Sign in to Google" above, then save again (your entries are kept)'));
@@ -6619,6 +6648,7 @@ function gsHideReauth(ok){
 function gsInitTokenClient(){
   // ยังไม่ตั้งค่า clientId = สถานะปกติของเครื่องใหม่ — ข้ามเงียบๆ ห้าม throw/alert
   if(!GS_CONFIG.clientId){ console.log('[GS] no clientId configured yet — skip init'); return; }
+  if(!gsLibReady()) return;      // v94 — library ยังไม่โหลด: onGoogleLibraryLoad เรียกใหม่ให้เอง (เดิม throw → กล่องเตือน)
   try {
     console.log('[GS] initTokenClient with clientId:', GS_CONFIG.clientId.slice(0,25)+'...');
     gsTokenClient = google.accounts.oauth2.initTokenClient({
@@ -6628,11 +6658,9 @@ function gsInitTokenClient(){
       error_callback: (e) => {
         console.warn('[GS] Token error:', e && e.type);
         if(gsSilentPending){          // ต่ออายุเงียบล้มเหลว = เรื่องปกติ ห้ามรบกวนผู้ใช้
-          gsSilentPending=false;
-          // v74 — เดิมไม่เรียก callback → ผู้เรียก (เช่นปลดล็อก) รอค้างไม่รู้ว่าล้ม
-          const cb=gsSilentDone; gsSilentDone=null; if(cb) try{ cb(false); }catch(_){}
           gsSetStatus('🔑 ต่ออายุ session อัตโนมัติไม่สำเร็จ — กด Sync เพื่อเข้าสู่ระบบ','err');
           gsUpdateSyncBtn(false);
+          gsSilentEnd(false);         // v74 — ผู้เรียก (เช่นปลดล็อก) ต้องรู้ว่าล้ม
           return;
         }
         // popup ถูกปิด/บล็อก = เรื่องปกติ ไม่ต้องตกใจ
@@ -6654,33 +6682,33 @@ function gsInitTokenClient(){
 }
 
 function gsTokenCallback(resp){
-  if(resp.error){ gsSetStatus('❌ Login ล้มเหลว: '+resp.error, 'err'); authGoogleMsg(_L('เข้าสู่ระบบ Google ไม่สำเร็จ: ','Google sign-in failed: ')+resp.error); return; }
+  if(resp.error){ gsSetStatus('❌ Login ล้มเหลว: '+resp.error, 'err'); authGoogleMsg(_L('เข้าสู่ระบบ Google ไม่สำเร็จ: ','Google sign-in failed: ')+resp.error); gsSilentEnd(false); return; }
   /* v74 — Google ให้ผู้ใช้ติ๊กเลือกสิทธิ์ได้ทีละข้อ (granular consent) — ถ้าไม่ได้ติ๊ก Sheets
      token ใช้ได้แต่ sync จะ 403 ตลอดโดยไม่รู้สาเหตุ → บอกตรง ๆ ตั้งแต่ตอนนี้ */
   try{
     if(window.google && google.accounts && google.accounts.oauth2.hasGrantedAllScopes &&
        !google.accounts.oauth2.hasGrantedAllScopes(resp, GS_CONFIG.scope)){
-      gsSilentPending=false;
       const m=_L('ยังไม่ได้อนุญาตให้เข้าถึง Google Sheets — กดเข้าสู่ระบบใหม่แล้วติ๊กช่อง "ดู แก้ไข สร้าง และลบสเปรดชีต"',
                  'Google Sheets access was not granted — sign in again and tick "See, edit, create and delete your spreadsheets"');
       gsSetStatus('❌ '+m,'err'); authGoogleMsg(m); gsUpdateSyncBtn(false);
-      const cb=gsSilentDone; gsSilentDone=null; if(cb) cb(false);
+      gsSilentEnd(false);
       return;
     }
   }catch(e){}
   gsAccessToken = resp.access_token;
   gsTokenExpiry = Date.now() + (resp.expires_in * 1000);
-  gsConnected   = true;
+  gsConnected   = true; _st.off = false;
   localStorage.setItem(GS_EVER,'1');        // เคยยินยอมแล้ว → ต่ออายุเงียบได้
   // v74 — เดิมเก็บ token เฉพาะตอน login แบบเห็น popup · ต่ออายุเงียบไม่เก็บ → รีโหลดหน้าแล้วต้องต่ออายุซ้ำทุกครั้ง
   gsSaveToken();
   gsFetchProfile();
   gsStartAutoRefresh();
   gsHideReauth(true);   // v92 — ฟอร์มที่ค้างอยู่กดบันทึกซ้ำได้แล้ว
-  if(gsSilentPending){ gsSilentPending=false;
-    const cb=gsSilentDone; gsSilentDone=null;
+  const want=_gsWantSync; _gsWantSync=false;
+  if(gsSilentPending){
     gsSetStatus('✓ ต่ออายุ session สำเร็จ','ok');
-    if(cb){ cb(true); return; }               // silent → ให้ผู้เรียกตัดสินใจต่อ
+    gsSilentEnd(true);                        // silent → ให้ผู้เรียกตัดสินใจต่อ (ผู้ใช้กด Sync/เข้าสู่ระบบซ้อนเข้ามา → sync ด้วย)
+    if(!want) return;
   }
   gsSync();
 }
@@ -6723,6 +6751,7 @@ function gsConnect(){
     // v74 — ครั้งแรกขอ consent · เคยยินยอมแล้วไม่ต้องถามซ้ำ (เดิมดู gsConnected ซึ่งเป็น false ทุกครั้งที่เปิดแอปใหม่)
     const prompt = (gsConnected || localStorage.getItem(GS_EVER)==='1') ? '' : 'consent';
     console.log('[GS] requestAccessToken prompt:', prompt);
+    _gsWantSync = true;
     gsTokenClient.requestAccessToken(gsTokenReq(prompt, true));
   } catch(e){
     console.error('[GS] gsConnect error:', e);
@@ -6738,110 +6767,374 @@ function gsSyncOrConnect(){
   }
 }
 
-/* v92 — opts.light = sync หลังบันทึกฟอร์ม: อ่านชีตอย่างเดียว ไม่ดึง market-data.json / fundamentals ฯลฯ ใหม่ (การบันทึกไม่ได้เปลี่ยนข้อมูลตลาด)
-   และทุกครั้ง: แท็บเสริม 7 แท็บอ่านพร้อมกันกับแท็บหลัก (เดิมอ่านทีละแท็บต่อกัน 8 รอบ ช้ามากบนมือถือ) · ข้อมูลตลาดดึงคู่ขนานไปด้วย */
+/* ══ v94 — SYNC ══════════════════════════════════════════════════════════════════
+   opts.light = อ่านชีตอย่างเดียว ไม่ดึงไฟล์ราคา/ข่าวใหม่ (หลังบันทึก · อีกเครื่องเพิ่งเขียน)
+   opts.quiet = ล้มแล้วไม่ขึ้นกล่องเตือน (ผู้เรียกบอกผู้ใช้เอง)
+   opts.bg    = งานเบื้องหลัง (ตามเวลา · กลับมาที่แอป) — ผู้ใช้กำลังกรอกอะไรอยู่ → เลื่อนไปทำตอนว่าง (gsTick)
+   คืน true = ข้อมูลในจอใหม่เท่ากับหรือใหม่กว่าชีตตอนที่เรียก */
 async function gsSync(opts){
   opts = (opts && typeof opts === 'object' && !opts.type) ? opts : {};   // onclick ส่ง Event มาได้ — ไม่ใช่ตัวเลือก
-  if(!authDataAllowed()){ console.log('[Auth] ล็อกอยู่ — ไม่ sync'); return; }
-  for(const k in _gsGid) delete _gsGid[k];   // v93 — แท็บอาจถูกลบ/สร้างใหม่ระหว่างนั้น
+  const loud = !opts.bg && !opts.quiet;
+  if(!authDataAllowed()){ console.log('[Auth] ล็อกอยู่ — ไม่ sync'); return false; }
+  if(!GS_CONFIG.spreadsheetId){ if(loud) gsOpenModal(); return false; }
+  if(opts.bg && uiBusy()){ gsDefer(opts); return false; }
+  const seq = ++_gsSeq, t0 = Date.now();
+  let again = false;
+  _gsBusy++; if(!opts.light) _gsFullAt = t0;
   gsUpdateSyncBtn(true);
   gsSetStatus('⏳ กำลัง sync...', 'loading');
-  try {
-    const BASE  = `https://sheets.googleapis.com/v4/spreadsheets/${GS_CONFIG.spreadsheetId}/values:batchGet?valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER`;
-    const hdrs  = {'Authorization':'Bearer '+gsAccessToken};
-
-    // Required sheets (fail if missing)
-    const REQ = ['Transaction','Asset_Tracker','Asset_Live_Price_Feed'];
-    /* v62 — ช่วงเปิดท้าย (A1:Z) แทน A1:Z5000
-       ข้อมูลจริง: Transaction ใกล้ 5,000 แถวแล้ว เหลือที่ว่างราว 3 เดือน
-       เกิน 5,000 เมื่อไร รายการใหม่หายเงียบๆ — หน้า Cash Flow เดือนปัจจุบันว่าง ทั้งที่ยอดบัญชียังถูก
-       แถวเปล่าที่มีแต่สูตรเดือน/ปีท้ายชีตถูกข้ามอยู่แล้ว (ไม่มีวันที่ = ไม่ใช่รายการ) */
-    const reqUrl = BASE+'&'+REQ.map(s=>'ranges='+encodeURIComponent(s+'!A1:Z')).join('&');
-    // Optional sheets (skip if missing) — v92 ยิงพร้อมกันตั้งแต่ตอนนี้ (แท็บที่ไม่มีตอบ 400 → ข้าม เหมือนเดิม)
-    // v62 — Reconcile โตครั้งละ 10 แถว (บัญชีละแถว) และ Value_Log วันละแถว — ใช้ช่วงเปิดท้ายทั้งหมด (เพดานตายตัวทำให้แถวล่าสุดหายเงียบ ๆ)
-    const OPT = ['Insurance_Policies','Insurance_Coverage','Market_Data','Value_Log','Reconcile','Documents','Debts'];   // v71 + Documents · v77 + Debts
-    const optP = OPT.map(s => fetch(BASE+'&ranges='+encodeURIComponent(s+'!A1:Z'),{headers:hdrs})
-      .then(async ro => {
-        if(!ro.ok){ console.log('[GS] Optional skipped:',s,ro.status); return null; }
-        const v = ((await ro.json()).valueRanges||[])[0]?.values;
-        return v ? [s, v] : null;
-      })
-      .catch(e => { console.log('[GS] Optional error:',s,e.message); return null; }));
-    // #19 — ดึง market-data.json ใหม่ทุกครั้งที่ sync ไม่งั้นราคา pipeline (Gold, หุ้นไทยที่ IMPORTXML พัง) จะค้างที่ค่าเดิมตลอดไป
-    // v92 — เริ่มคู่ขนานกับการอ่านชีต (เดิมรอชีตเสร็จก่อน) · หลังบันทึกฟอร์มข้าม
-    const feedsP = opts.light ? null
-      : refreshMarketFeeds('sync').catch(e => { console.warn('[feeds] sync:', e.message); return null; });
-    const r1 = await fetch(reqUrl, {headers:hdrs});
-    if(!r1.ok){
-      if(r1.status===401||r1.status===403){
-        // token หมดอายุกลางคัน → ลองต่ออายุเงียบก่อน (ไม่มี popup) แล้ว sync ซ้ำ
-        gsAccessToken=null; gsConnected=false;
-        if(!gsRetriedAfterRefresh && localStorage.getItem(GS_EVER)==='1'){
-          gsRetriedAfterRefresh=true;
-          gsSilentRefresh(ok=>{ gsRetriedAfterRefresh=false; if(ok) gsSync(); });
-          return;
-        }
-        gsClearToken();
-        const hasCache = Array.isArray(txRows) && txRows.length>0;
-        gsSetStatus(hasCache
-          ? '🔑 Session หมดอายุ — ข้อมูลที่เห็นคือ cache · กด Sync เมื่อต้องการอัปเดต'
-          : '🔑 Session หมดอายุ — กด Sync เพื่อเข้าสู่ระบบใหม่','err');
-        gsUpdateSyncBtn(false);
-        return;
-      }
-      const body = await r1.text().catch(()=>'');
-      throw new Error('HTTP '+r1.status+' ตรวจสอบชื่อ sheet: '+REQ.join(', ')+' | '+body.slice(0,120));
+  try{
+    // #19 — ดึงไฟล์ราคาใหม่ทุกครั้งที่ sync · v94 — ชีตมาแล้วรอไฟล์ราคาต่อไม่เกิน 1.5 วิ (มาช้ากว่านั้น feedsShow คิดราคาใหม่ให้เอง)
+    const feedsP = opts.light ? null : refreshMarketFeeds('sync');
+    if(_st.pushT) await statePush();              // เพิ่งเปลี่ยนงบ/เป้าหมาย แล้วกด Sync เลย → ส่งขึ้นไปก่อน
+    await stateFlush();                           // เพิ่งบันทึก → rev ใหม่ต้องลงชีตก่อน จะได้อ่านกลับมาพร้อมข้อมูล (ไม่ต้อง sync ซ้ำเพราะ rev ของตัวเอง)
+    const parts = await gsReadTabs();
+    if(feedsP) await Promise.race([feedsP, _gsWait(1500)]);
+    if(seq > _gsApplied){                         // ไม่ใช่ = มีรอบที่เริ่มทีหลังแสดงไปแล้ว ผลของรอบนี้เก่ากว่า → ทิ้ง
+      if(opts.bg && uiBusy()){ gsDefer(opts); return false; }
+      const news = gsApply(parts, {light:!!opts.light, quiet:!loud, t0});
+      _gsApplied = seq;
+      if(seq >= _gsStale) _gsStale = 0;
+      if(_gsPend && (!opts.light || _gsPend.light)) _gsPend = null;
+      if(news && opts.why === 'poll') stateNews();
+      ownCheck(t0);
+      stateAfterSync();
     }
-    const d1  = await r1.json();
-    const map = {};
-    (d1.valueRanges||[]).forEach(vr=>{
-      const name=vr.range.split('!')[0].replace(/'/g,'');
-      map[name]=vr.values||[];
-    });
-    console.log('[GS] Required:', Object.keys(map));
-
-    (await Promise.all(optP)).forEach(x => { if(!x) return; map[x[0]] = x[1]; console.log('[GS] Optional loaded:',x[0],x[1].length,'rows'); });
-
-    /* ══ BUGFIX v48 #5 — ลำดับผิด (บั๊กเงียบที่กระทบ 4 หน้าพร้อมกัน) ══
-       เดิม: gsProcessData(map) ถูกเรียกก่อน แล้วค่อย saveMarketData /
-       mergeValueLogFromSheet / reconMap
-       แต่ gsProcessData() จบด้วย savePortfolioToStorage() + switchPage('overview')
-       ซึ่ง render Overview ทันที → renderActionNeeded() อ่าน reconMap ของ
-       รอบก่อน (ครั้งแรก = {} ว่าง) และ renderPerformance() อ่าน valueLog
-       ที่ยังไม่ merge
-       อาการที่ผู้ใช้เห็น:
-         • "ยอดบัญชียังไม่เคย verify" ค้างอยู่ทุกครั้งที่ sync ทั้งที่ชีต Reconcile มีข้อมูล
-         • TWR ขึ้น "⏳ สะสมข้อมูล" ทั้งที่ Value_Log ในชีตมีเป็นร้อยวัน
-         • ราคาจากชีต Market_Data ยังไม่เข้า → resolvePrices() ตกไปใช้ cached
-       แก้: merge ทุกอย่างให้ครบก่อน แล้วค่อย process + render */
-    if(feedsP) await feedsP;      // ต้องเสร็จก่อน saveMarketData (ลำดับเดิมของ #19)
-    saveMarketData(map['Market_Data']);
-    if(typeof invalidateMarketCache==='function') invalidateMarketCache();
-    mergeValueLogFromSheet(map['Value_Log']);   // ประวัติมูลค่าพอร์ตรายวัน → TWR ไม่มีวันโหว่
-    reconMap = parseReconcileRows(map['Reconcile']);   // v44 — ยอดจริงจากแอปธนาคาร
-    gsProcessData(map);
-    gsLastSync=new Date();
-    gsConnected=true;
+    _gsFails = 0;
+    gsLastSync = new Date(); gsConnected = true;
     gsSetStatus('✓ Sync '+gsLastSync.toLocaleTimeString(LOC),'ok');
-    console.log('[GS] Done:',Object.keys(map));
-    gsScheduleAutoSync();
+    return true;
   } catch(e){
-    gsSetStatus('❌ '+e.message,'err');
-    try{ notifyApp('sync-fail', _L('Sync Google Sheets ไม่สำเร็จ','Google Sheets sync failed'), String(e.message||e).slice(0,200), 'overview'); }catch(_){}
-    console.error('[GS] Sync error:',e);
-    if(/404|NOT_FOUND/.test(e.message)){
-      alert('❌ หา Spreadsheet ไม่เจอ (404)\n\nสาเหตุเกือบทั้งหมด: Spreadsheet ID ไม่ถูกต้อง\nID ที่ใช้อยู่: '+GS_CONFIG.spreadsheetId+'\n\nกำลังเปิดหน้าตั้งค่าให้แก้ — วาง URL เต็มของชีตมาได้เลย ระบบสกัด ID ให้เอง');
-      // ล้างค่าผิดออก แล้วเปิด modal ให้กรอกใหม่
-      GS_CONFIG.spreadsheetId=''; localStorage.removeItem('gs_sheet_id');
-      gsOpenModal();
-      gsSetStatus('⚠ Spreadsheet ID เดิมใช้ไม่ได้ — วาง URL ชีตจาก address bar ได้เลย','err');
+    console.error('[GS] Sync error:', e);
+    if(e.status === 401 || e.status === 403){
+      /* token หมดอายุกลางคัน (หรือ token เดิมไม่มีสิทธิ์) → ขอใหม่เงียบ ๆ แล้วทำซ้ำ — นาทีละครั้งพอ
+         เดิมชีตที่บัญชีนี้ไม่มีสิทธิ์ (403 ถาวร) = วนขอ token ↔ sync ไม่จบ */
+      gsTokenExpiry = 0; gsConnected = false;
+      if(Date.now() - _gsAuthAt > 60000){ _gsAuthAt = Date.now(); again = await gsEnsureToken(); }
+      if(!again){
+        gsAccessToken = null; gsClearToken();
+        const m = e.status === 403
+          ? _L('บัญชี Google นี้ไม่มีสิทธิ์เปิดชีต (403) — เข้าสู่ระบบด้วยบัญชีเจ้าของชีต หรือแชร์ชีตให้บัญชีนี้','This Google account cannot open the sheet (403) — sign in with the owner account or share the sheet with this one')
+          : txRows.length ? _L('🔑 Session หมดอายุ — ข้อมูลที่เห็นคือชุดล่าสุดในเครื่อง · กด Sync เมื่อต้องการอัปเดต','🔑 Session expired — showing the last data on this device · press Sync to update')
+          : _L('🔑 Session หมดอายุ — กด Sync เพื่อเข้าสู่ระบบใหม่','🔑 Session expired — press Sync to sign in again');
+        gsSetStatus(m, 'err'); if(loud && e.status === 403) alert(m);
+      }
     } else {
-      alert('Sync failed:\n'+e.message);
+      gsSetStatus('❌ '+e.message,'err');
+      if(loud && /404|NOT_FOUND/.test(e.message)){
+        alert('❌ หา Spreadsheet ไม่เจอ (404)\n\nสาเหตุเกือบทั้งหมด: Spreadsheet ID ไม่ถูกต้อง\nID ที่ใช้อยู่: '+GS_CONFIG.spreadsheetId+'\n\nกำลังเปิดหน้าตั้งค่าให้แก้ — วาง URL เต็มของชีตมาได้เลย ระบบสกัด ID ให้เอง');
+        // ล้างค่าผิดออก แล้วเปิด modal ให้กรอกใหม่
+        GS_CONFIG.spreadsheetId=''; localStorage.removeItem('gs_sheet_id');
+        gsOpenModal();
+        gsSetStatus('⚠ Spreadsheet ID เดิมใช้ไม่ได้ — วาง URL ชีตจาก address bar ได้เลย','err');
+      } else {
+        _gsFails++;
+        gsDefer(opts, Date.now() + Math.min(15000 * Math.pow(2, _gsFails), GS_FULL_EVERY));   // ลองใหม่เอง 30 วิ → 1 → 2 → 4 → 5 นาที
+        // เน็ตหลุดชั่วคราว (status 0) ไม่ใช่เรื่องที่ต้องลงกล่องแจ้งเตือน
+        if(e.status !== 0 && (loud || _gsFails > 1))
+          try{ notifyApp('sync-fail', _L('Sync Google Sheets ไม่สำเร็จ','Google Sheets sync failed'), String(e.message||e).slice(0,200), 'overview'); }catch(_){}
+        if(loud) alert('Sync failed:\n'+e.message);
+      }
     }
+  } finally {
+    if(!--_gsBusy){ gsUpdateSyncBtn(false); feedsShow(); }
   }
-  gsUpdateSyncBtn(false);
+  return again ? gsSync(opts) : false;
+}
+// เลื่อน sync เบื้องหลังไว้ก่อน — gsTick ทำให้ตอนผู้ใช้ว่าง/ถึงเวลา · อีกเครื่องเพิ่งเขียน (poll) → ฟอร์มที่เปิดอยู่จะอ่านชีตก่อนบันทึก (_gsStale)
+function gsDefer(o, at){
+  const p = _gsPend;
+  _gsPend = {bg:true, light:!!o.light && (!p || p.light), why:o.why || (p && p.why), at:at || 0};
+  if(o.why === 'poll') _gsStale = Math.max(_gsStale, _gsSeq + 1);
 }
 
+/* v94 — อ่านทุกแท็บ: 2 คำขอพร้อมกัน (เดิม 8) = รายชื่อแท็บ + ค่าทุกแท็บที่รู้ว่ามี (จำไว้ใน finOS_tabs)
+   อ่านไม่สำเร็จ = ทั้งรอบไม่สำเร็จ ข้อมูลเดิมในจออยู่ครบ — เดิมแท็บเสริมที่ล้มชั่วคราว (เน็ต · โควตา) ถูกนับว่า "ไม่มีแท็บ"
+   → ยอดจริง/เอกสาร/หนี้หายจากจอเงียบ ๆ · ตอนนี้เชื่อรายชื่อแท็บเท่านั้น
+   v62 — ช่วงเปิดท้าย (A1:Z) เสมอ: เพดานตายตัวทำให้แถวล่าสุดหายเงียบ ๆ (Transaction ใกล้ 5,000 แถว · Reconcile โตครั้งละ 10 แถว) */
+const GS_REQ = ['Transaction','Asset_Tracker','Asset_Live_Price_Feed'];
+const GS_OPT = ['Insurance_Policies','Insurance_Coverage','Market_Data','Value_Log','Reconcile','Documents','Debts', STATE_TAB];   // App_State ต้องอยู่ท้ายสุด (ดู STATE_CUT)
+async function gsReadTabs(){
+  const id = GS_CONFIG.spreadsheetId, known = _ls.get('finOS_tabs', null);
+  const guess = known && known.id === id && Array.isArray(known.tabs) ? GS_OPT.filter(t => known.tabs.includes(t)) : null;
+  const read = tabs => gsApi('/values:batchGet?valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER&'
+    + tabs.map(t => 'ranges=' + encodeURIComponent(t + '!A1:Z')).join('&'), null, _L('อ่านชีตไม่ได้','Could not read the sheet'), 'text')
+    .then(text => { const cut = text.search(STATE_CUT); return {tabs, text, data: cut < 0 ? text : text.slice(0, cut)}; });
+  const soft = p => p.catch(e => e);
+  const [list, first] = await Promise.all([soft(gsTabList()), guess ? soft(read(GS_REQ.concat(guess))) : null]);
+  const ok = Array.isArray(list), bad = first instanceof Error;
+  if(!ok && (!first || bad)) throw bad ? first : list;
+  if(bad && first.status !== 400) throw first;           // 400 = แท็บที่จำไว้ถูกลบ/เปลี่ยนชื่อ → อ่านใหม่ตามรายชื่อจริงข้างล่าง
+  if(!ok) return [first];
+  const miss = GS_REQ.filter(t => !list.includes(t));
+  if(miss.length) throw new Error(_L('ไม่พบแท็บในชีต: ','Tab not found in the sheet: ') + miss.join(', '));
+  const want = GS_OPT.filter(t => list.includes(t)), more = guess && !bad ? want.filter(t => !guess.includes(t)) : null;
+  _ls.set('finOS_tabs', {id, tabs:want});
+  if(!more) return [await read(GS_REQ.concat(want))];
+  return more.length ? [first, await read(more)] : [first];
+}
+const STATE_CUT = /"range":\s*"'?App_State'?!/;   // ส่วนก่อนหน้านี้ = ข้อมูลการเงิน · ส่วนหลัง = ค่าที่ตั้งในแอป (rev เปลี่ยนบ่อย ไม่ต้องคำนวณพอร์ตใหม่)
+
+// ข้อมูลที่อ่านมา → หน้าจอ · คืน true เมื่อมีอะไรเปลี่ยนจากที่แสดงอยู่
+function gsApply(parts, o){
+  const L = _gsLast, day = isoLocal(new Date());
+  const eq = f => !!L && L.parts.length === parts.length && parts.every((p, i) => p.tabs.length === L.parts[i].tabs.length && p[f] === L.parts[i][f]);
+  const same = eq('data') && L.day === day && _shownFeeds === _feedsVer, sameState = eq('text');
+  let map = null;
+  const tabs = () => { if(!map){ map = {};
+    parts.forEach(p => (JSON.parse(p.text).valueRanges || []).forEach((vr, i) => {
+      if(vr.values || GS_REQ.includes(p.tabs[i])) map[p.tabs[i]] = vr.values || []; })); } return map; };
+  /* ค่าที่ตั้ง (App_State) ใช้เฉพาะที่อ่านหลังเครื่องนี้เขียนครั้งล่าสุด — คิดราคาใหม่จากชุดเดิม (reprice) หรืออ่านก่อนที่ค่าที่เพิ่งตั้งจะลงชีต
+     = ค่าในมือเก่ากว่า ถ้าเอามารวมจะดูเหมือน "อีกเครื่องเปลี่ยนกลับ" แล้วงบ/เป้าหมายที่เพิ่งแก้เด้งเป็นค่าเดิม */
+  const st = !o.reprice && !_st.busy && !_st.making && _st.wrote < o.t0;
+  if(st) _st.exists = parts.some(p => p.tabs.includes(STATE_TAB));
+  if(!o.reprice) _syncedAt = Date.now();
+  if(same){                                       // ชีตไม่ได้เปลี่ยน → ไม่คำนวณ ไม่วาด ไม่เขียน cache 1 MB ซ้ำ
+    _gsLast = {day, parts};
+    const ch = st && !(sameState && o.light) && stateTake(sameState ? _st.rows : tabs()[STATE_TAB], !o.light);
+    cacheTouch();
+    if(ch) refreshView();
+    return ch;
+  }
+  /* ══ BUGFIX v48 #5 — ลำดับ: รวมข้อมูลตลาด/ประวัติมูลค่า/ยอดจริง/ค่าที่ตั้ง ให้ครบก่อน แล้วค่อยคำนวณ+วาด
+     เดิมวาด Overview ก่อน → "ยอดบัญชียังไม่เคย verify" กับ TWR "สะสมข้อมูล" ค้างทุกครั้งที่ sync ทั้งที่ชีตมีข้อมูล */
+  tabs();
+  saveMarketData(map['Market_Data']);
+  invalidateMarketCache();
+  mergeValueLogFromSheet(map['Value_Log']);          // ประวัติมูลค่าพอร์ตรายวัน → TWR ไม่มีวันโหว่
+  reconMap = parseReconcileRows(map['Reconcile']);   // v44 — ยอดจริงจากแอปธนาคาร
+  if(st) stateTake(map[STATE_TAB], !o.light);
+  _gsLast = null; _shownFeeds = _feedsVer;           // คำนวณพังกลางทาง → รอบหน้าต้องคำนวณใหม่ ไม่ใช่ "ข้อมูลเหมือนเดิม"
+  gsProcessData(map, o.quiet);
+  _gsLast = {day, parts};
+  return true;
+}
+
+/* v94 — ผู้ใช้กำลังทำอะไรค้างอยู่ไหม (ฟอร์ม/เมนูเปิด · แก้งบ · กำลังพิมพ์/เลือก) → งานเบื้องหลังรอก่อน ไม่วาดหน้าทับสิ่งที่กรอก */
+function uiBusy(){
+  if(document.querySelector('.gs-modal-overlay.show, .doc-drawer.show, #sidebar.open, #fab-menu:not([hidden])')) return true;
+  const seen = el => !!el && el.offsetParent !== null;
+  if(seen($('goal-form')) || [...document.querySelectorAll('.bgt-edit-row')].some(seen)) return true;
+  if(_rb.setup && curPage === 'rebalance') return true;
+  const a = document.activeElement;
+  if(!a || !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || !seen(a)) return false;      // seen: iOS ยังนับช่องในฟอร์มที่ปิดไปแล้วว่าโฟกัสอยู่
+  const typed = a.tagName !== 'SELECT' && a.type !== 'search' && a.value !== a.defaultValue;   // พิมพ์ค้างไว้ยังไม่กดบันทึก (เช่น จำนวนเงินในหน้าปรับสมดุล) → รอนานกว่าแค่เอานิ้วแตะไว้
+  return Date.now() - _typedAt < (typed ? 5*60000 : 30000);
+}
+['input','focusin'].forEach(ev => document.addEventListener(ev, () => { _typedAt = Date.now(); }, true));
+// วาดหน้าที่เปิดอยู่ใหม่จากข้อมูลล่าสุด (หน้าอื่นวาดเมื่อเปิด) — อยู่ตำแหน่งที่เลื่อนไว้เดิม
+function refreshView(){
+  const y = window.scrollY;
+  renderedPages = new Set(); _viewDirty = false;
+  loadGoals(); updateBudgetBadge(); try{ updateDebtBadge(); }catch(e){}
+  /* v54 — อยู่หน้าที่ผู้ใช้เปิดค้างไว้ ไม่ดีดกลับ Overview (sync เกิดเองได้ตลอด) · ต้องมี <div id="page-…"> จริง ไม่งั้นถอยไป overview */
+  switchPage($('page-'+curPage) ? curPage : 'overview');
+  if(Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y);
+}
+/* เดือนที่เลือกดูอยู่ต้องไม่เปลี่ยนเองเพราะ sync (เดิมเด้งไปเดือนล่าสุดทุก 5 นาที) — เว้นแต่ดูเดือนล่าสุดอยู่แล้วมีเดือนใหม่เพิ่ม */
+function setMonths(list){
+  const cur = availableMonths[curMonthIdx], latest = !cur || curMonthIdx >= availableMonths.length - 1;
+  availableMonths = list;
+  const i = latest ? -1 : list.indexOf(cur);
+  curMonthIdx = i >= 0 ? i : list.length - 1;
+  populateMonthSelect();   // v57 — ใช้ร่วมกันทั้งเส้นทาง sync และกู้จาก cache
+}
+
+/* v94 — งานเบื้องหลังรวมที่เดียว ทุก 5 วิ เฉพาะตอนเห็นหน้าจอ (เดิม setTimeout 5 นาทีที่ตั้งใหม่เฉพาะเมื่อ sync สำเร็จ → ล้มครั้งเดียวเลิกอัปเดตไปเลย)
+   อ่านช่อง rev ช่องเดียวทุก 20 วิ → เครื่องอื่นเขียนเมื่อไร อ่านชีตทันที · อ่านทั้งชุดทุก 5 นาที */
+function gsTick(){
+  if(document.visibilityState !== 'visible' || !authDataAllowed()) return;
+  if(Date.now() - _swAt > 3600e3 && navigator.onLine !== false) swCheck();
+  if(!uiBusy()){ if(_viewDirty) refreshView(); feedsShow(); }
+  if(_gsBusy || !gsTokenValid() || !GS_CONFIG.spreadsheetId || navigator.onLine === false) return;
+  const now = Date.now();
+  if(_gsPend){ if(now >= _gsPend.at && !uiBusy()) gsSync(_gsPend); }
+  else if(now - _gsFullAt > GS_FULL_EVERY) gsSync({bg:true});
+  else if(now - _st.pollAt > GS_POLL_EVERY) statePoll();
+}
+setInterval(gsTick, 5000);
+// กลับมาที่แอป (สลับแท็บ/ปลดล็อกมือถือ) หรือเน็ตกลับมา → อัปเดตเดี๋ยวนั้น
+function gsWake(){
+  if(document.visibilityState !== 'visible' || !authDataAllowed()) return;            // v74 — ล็อกอยู่ ห้ามดึงข้อมูล
+  if(localStorage.getItem(GS_EVER) !== '1' || !GS_CONFIG.spreadsheetId) return;
+  if(_gsPend) _gsPend.at = 0;
+  // v54 — สลับแอปไปมาไม่ต้องดึงทั้งชีต: ไม่ถึง 5 นาทีแค่ถาม rev ช่องเดียว
+  const go = () => { if(!_gsBusy) _gsPend || Date.now() - _gsFullAt > GS_FULL_EVERY ? gsSync(_gsPend || {bg:true}) : statePoll(); };
+  if(gsTokenValid(5*60000)) return go();
+  // v92 — มือถือหยุด timer ต่ออายุตอนแอปอยู่เบื้องหลัง → token หมด/ใกล้หมด ต่อไว้ก่อน กดบันทึกแล้วไม่ติด (เพิ่งต่อไม่สำเร็จ → ไม่รบซ้ำทุกครั้งที่สลับแอป)
+  if(Date.now() - _gsSilentFail > 5*60000) gsSilentRefresh(ok => { if(ok || gsTokenValid()) go(); });
+  else if(gsTokenValid()) go();
+}
+
+
+/* ══ v94 — ค่าที่ตั้งในแอป ให้ทุกเครื่องเห็นตรงกัน (แท็บ App_State) ══════════════════════════════
+   เดิมงบ · เป้าหมาย · ดอกเบี้ยหนี้ · เป้าปรับสมดุล · ประวัติมูลค่าพอร์ต อยู่ใน localStorage ของแต่ละเครื่อง → ตั้งในเว็บ มือถือไม่เห็น
+   ตอนนี้แต่ละค่าเป็นหนึ่งแถวในชีต (Key · Value · Updated · Device) · รวมแบบสามทาง (stateMerge ใน shared.js) โดยมี base = ค่าที่ตรงกันครั้งล่าสุด
+   → เปลี่ยนเครื่องเดียว = ใช้ค่าใหม่ · เปลี่ยนสองเครื่องเป็นคนละค่า = ถามผู้ใช้ ไม่เดา
+   แถว rev = "มีเครื่องเพิ่งเขียนชีต": เปลี่ยนทุกครั้งที่แอปเขียนสำเร็จ (gsApi → stateBump) · เครื่องอื่นถามช่องนี้ช่องเดียวทุก 20 วิ (statePoll)
+   ★ _st.seen มาจาก rev ที่อ่าน "พร้อมข้อมูล" เท่านั้น ห้ามตั้งเองตอนเขียน — ไม่งั้นรายการที่อีกเครื่องเขียนคั่นพอดีจะไม่ถูกอ่านจนถึงรอบ 5 นาที
+   ไม่ส่งขึ้นชีต: Client ID · Spreadsheet ID · กุญแจแจ้งเตือน · token บอท · ตัวเลือกหน้าจอ */
+const STATE_BASE = 'finOS_stateBase';
+const _st = {seen:null, exists:false, empty:false, revRow:2, rows:null, wrote:0, off:false, need:false, making:false, busy:false, again:false,
+             polling:false, pollAt:0, polled:null, bumpT:null, pushT:null, conflicts:[], hide:'', view:[], pick:{}};
+const _stGet = k => localStorage.getItem(k);
+const _stSet = (k, v) => { try{ localStorage.setItem(k, v); }catch(e){ console.warn('[state]', k, e.message); } };
+const _stOpt = union => ({today:isoLocal(new Date()), union, readIds:_nt.items.map(n => n.id)});
+const _stBase = () => { const b = _ls.get(STATE_BASE, null); return (b && b.id === GS_CONFIG.spreadsheetId && b.base) || {}; };
+const _stSaveBase = base => _ls.set(STATE_BASE, {id:GS_CONFIG.spreadsheetId, base});
+const _stUrl = (a1, q) => '/values/' + encodeURIComponent(STATE_TAB + '!' + a1) + (q || '');
+const _stUnion = k => { const g = _stGroup(k); return !!(g && g.union); };   // รวมกันได้เสมอ → ส่งพร้อมรอบใหญ่ ไม่ปลุกเครื่องอื่น
+// ชื่อเครื่องในคอลัมน์ Device — ชนิดเครื่อง + รหัสสุ่ม (ไม่มีข้อมูลส่วนตัว)
+function devId(){
+  let id = _stGet('finOS_deviceId');
+  if(!id){
+    const u = navigator.userAgent;
+    const nm = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? 'iPad'
+             : /Android/.test(u) ? 'Android' : /Macintosh/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : 'Web';
+    id = nm + '-' + Math.random().toString(36).slice(2, 6); _stSet('finOS_deviceId', id);
+  }
+  return id;
+}
+function _stMerge(rows, union){
+  const R = stateParse(rows), opt = _stOpt(union);
+  const m = stateMerge(_stBase(), stateFlatten(_stGet, opt), R, opt), ch = stateApply(_stGet, _stSet, m.apply, opt);
+  _stSaveBase(m.base);
+  if(ch.includes(NOTIF_READ_LS)) _ntBadge();
+  stateConflicts(m.conflicts);
+  return {R, m, ch};
+}
+// หลังอ่านชีตทุกรอบ: ค่าจากชีต → เครื่องนี้ · คืน true เมื่อมีค่าเปลี่ยน (ต้องวาดใหม่)
+function stateTake(rows, union){
+  _st.rows = rows || null; _st.empty = !(rows && rows.length);
+  if(_st.empty){ _st.seen = null; return false; }
+  const {R, m, ch} = _stMerge(rows, union);
+  _st.seen = R.rev; if(R.revRow) _st.revRow = R.revRow;
+  _st.need = Object.keys(m.push).length > 0;
+  return ch.length > 0;
+}
+function stateAfterSync(){
+  if(_st.off || _st.busy || _st.making) return;
+  if(!_st.exists || _st.empty) stateEnsureTab();
+  else if(_st.need) stateTouch(300);
+}
+// ยังไม่มีแท็บ (ครั้งแรกหลังอัปเดต) → สร้าง แล้วส่งค่าของเครื่องนี้ขึ้นไป · สองเครื่องสร้างพร้อมกัน: Sheets ให้สำเร็จเครื่องเดียว อีกเครื่องอ่านเจอในรอบหน้า
+async function stateEnsureTab(){
+  if(_st.making) return;
+  _st.making = true;
+  try{
+    if(!_st.exists) await gsApi(':batchUpdate', {method:'POST', state:true, body:JSON.stringify({requests:[{addSheet:{properties:{
+      title:STATE_TAB, gridProperties:{rowCount:200, columnCount:STATE_HEADER.length, frozenRowCount:1}}}}]})});
+    await gsApi(_stUrl('A1:E2', '?valueInputOption=RAW'), {method:'PUT', state:true, body:JSON.stringify({values:[STATE_HEADER, ['rev', stateRev(devId())]]})});
+    _st.exists = true; _st.empty = false; _st.revRow = 2; _st.wrote = Date.now();
+    await statePush();
+  }catch(e){ if(e.status === 403) _st.off = true; console.warn('[state] สร้างแท็บ:', e.message); }
+  finally{ _st.making = false; }
+}
+// ผู้ใช้เปลี่ยนค่า (งบ · เป้าหมาย · ดอกเบี้ย · ปรับสมดุล) → รอครู่หนึ่งแล้วส่งทีเดียว
+function stateTouch(ms){ clearTimeout(_st.pushT); _st.pushT = setTimeout(statePush, ms == null ? 1500 : ms); }
+async function statePush(){
+  clearTimeout(_st.pushT); _st.pushT = null;
+  if(_st.off || !_st.exists || !authDataAllowed() || !gsTokenValid()) return;   // ค้างไว้ — sync รอบหน้าเห็นว่าต่างจากชีตแล้วส่งให้เอง
+  if(_st.busy){ _st.again = true; return; }
+  _st.busy = true;
+  try{
+    // อ่านสดแล้วรวมอีกรอบก่อนเขียน — อีกเครื่องอาจเพิ่งเปลี่ยนค่าเดียวกัน
+    const {R, m, ch} = _stMerge((await gsApi(_stUrl('A1:E', '?valueRenderOption=UNFORMATTED_VALUE'))).values || [], true);
+    const keys = Object.keys(m.push), rev = ['rev', stateRev(devId())], add = [], data = [];
+    keys.forEach(k => {
+      const x = R.items[k], v = m.push[k], row = [k, v == null ? '' : v, new Date(Math.max(Date.now(), x ? x.t + 1 : 0)).toISOString(), devId()];
+      if(x) data.push({range:`${STATE_TAB}!A${x.row}:D${x.row}`, values:[row]}); else add.push(row);
+    });
+    if(!R.revRow) add.unshift(rev);
+    else if(keys.some(k => !_stUnion(k))) data.push({range:`${STATE_TAB}!A${R.revRow}:B${R.revRow}`, values:[rev]});
+    if(add.length)  await gsApi(_stUrl('A1', ':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS'), {method:'POST', state:true, body:JSON.stringify({values:add})});
+    if(data.length) await gsApi('/values:batchUpdate', {method:'POST', state:true, body:JSON.stringify({valueInputOption:'RAW', data})});
+    if(keys.length){ const b = m.base; keys.forEach(k => { if(!_stUnion(k)) b[k] = m.push[k]; }); _stSaveBase(b); console.log('[state] ส่งขึ้นชีต', keys.length, 'ค่า'); }
+    if(add.length || data.length) _st.wrote = Date.now();
+    _st.need = false;
+    if(ch.length){ if(uiBusy()) _viewDirty = true; else refreshView(); }
+  }catch(e){ if(e.status === 403) _st.off = true; console.warn('[state] ส่งค่า:', e.message); }
+  finally{ _st.busy = false; if(_st.again){ _st.again = false; stateTouch(300); } }
+}
+// แอปเขียนข้อมูลลงชีตสำเร็จ → เปลี่ยน rev ให้เครื่องอื่นรู้ (หลายคำขอติดกัน = ครั้งเดียว) · sync หลังบันทึกเรียก stateFlush ก่อนอ่าน จึงเห็น rev ของตัวเองไปพร้อมข้อมูล
+function stateBump(){ if(_st.off || !_st.exists) return; clearTimeout(_st.bumpT); _st.bumpT = setTimeout(stateFlush, 400); }
+async function stateFlush(){
+  if(!_st.bumpT) return;
+  clearTimeout(_st.bumpT); _st.bumpT = null;
+  const put = keepalive => gsApi(_stUrl(`A${_st.revRow}:B${_st.revRow}`, '?valueInputOption=RAW'), {method:'PUT', state:true, keepalive, body:JSON.stringify({values:[['rev', stateRev(devId())]]})});
+  try{ await put(true).catch(e => { if(e.status) throw e; return put(false); }); }       // keepalive = ปิดแอปทันทีหลังบันทึกก็ยังส่งถึง · เบราว์เซอร์ที่ไม่รองรับ → ส่งแบบธรรมดา
+  catch(e){ if(e.status === 403) _st.off = true; console.warn('[state] rev:', e.message); }
+}
+// กำลังออกจากแอป (มือถือหยุด timer ทันที) → ส่งที่ค้างเดี๋ยวนั้น
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden'){ stateFlush(); if(_st.pushT) statePush(); } });
+async function statePoll(){
+  _st.pollAt = Date.now();
+  if(!_st.exists || _st.polling || !gsTokenValid()) return;
+  _st.polling = true;
+  try{
+    const r = ((await gsApi(_stUrl(`A${_st.revRow}:B${_st.revRow}`))).values || [])[0] || [];
+    const rev = r[0] === 'rev' ? String(r[1] || '') : '?';
+    if(rev === _st.seen){ if(_gsStale === 1 && !_gsSeq) _gsStale = 0; }        // เปิดจากข้อมูลในเครื่องที่ยังตรงกับชีต → กดบันทึกได้เลย ไม่ต้องอ่านชีตก่อน
+    else if(rev !== _st.polled){ _st.polled = rev; gsSync({bg:true, light:true, why:'poll'}); }
+  }catch(e){ console.log('[state] poll:', e.message); }
+  finally{ _st.polling = false; }
+}
+function stateNews(){
+  const r = stateRevInfo(_st.seen);
+  if(r && r.dev !== devId()) appToast(_L('🔄 มีข้อมูลใหม่จาก ','🔄 New data from ') + r.dev.split('-')[0]);
+}
+// เปิดแอปสองแท็บในเบราว์เซอร์เดียวกัน: อีกแท็บเปลี่ยนค่า → แท็บนี้ใช้ค่าใหม่เลย (เป้าหมายอยู่ในตัวแปร ไม่งั้นบันทึกครั้งหน้าจะเขียนชุดเก่าทับ)
+const STATE_LS = new Set(STATE_GROUPS.filter(g => !g.union).flatMap(g => g.whole ? Object.values(g.whole) : [g.ls]));
+window.addEventListener('storage', e => { if(STATE_LS.has(e.key)){ loadGoals(); _viewDirty = true; } });
+
+/* แถบแจ้งเรื่องไม่เร่งด่วน (อยู่ใต้ฟอร์ม ไม่บังสิ่งที่กรอก): มีเวอร์ชันใหม่ · ค่าที่ตั้งไม่ตรงกับอีกเครื่อง — ทีละเรื่อง */
+const _notes = {};
+function noteBar(key, n){
+  if(n) _notes[key] = n; else delete _notes[key];
+  const k = Object.keys(_notes)[0], cur = _notes[k];
+  let el = $('note-bar');
+  if(!cur){ if(el) el.classList.remove('show'); return; }
+  if(!el){ el = document.createElement('div'); el.id = 'note-bar'; el.setAttribute('role', 'status'); $('up').after(el); }   // หลัง #up ก่อนฟอร์มทุกตัว: เห็นบนหน้าเข้าสู่ระบบ แต่อยู่ใต้ฟอร์ม
+  el.innerHTML = `<span>${cur.text}</span><button type="button">${cur.btn}</button><button type="button" class="rb-x" aria-label="${_L('ภายหลัง','Later')}">✕</button>`;
+  const [go, x] = el.querySelectorAll('button');
+  go.onclick = cur.go; x.onclick = () => { if(cur.hide) cur.hide(); noteBar(k, null); };
+  el.classList.add('show');
+}
+/* ค่าเดียวกันถูกตั้งเป็นคนละค่าในสองเครื่อง (เปิด v94 ครั้งแรกทั้งสองเครื่อง · แก้พร้อมกัน) → แถบให้เลือก · ยังไม่เลือก = แต่ละเครื่องใช้ค่าของตัวเองต่อไป */
+function stateConflicts(list){
+  _st.conflicts = list;
+  const sig = list.map(c => c.key).join('|');
+  noteBar('state', list.length && _st.hide !== sig ? {btn:_L('เลือก','Choose'), go:stateOpen, hide:() => { _st.hide = sig; },
+    text:'⚖ ' + _L(`ค่าที่ตั้งไว้ไม่ตรงกับอีกเครื่อง ${list.length} รายการ`, `${list.length} setting(s) differ from your other device`)} : null);
+}
+function stateOpen(){
+  if(!_st.conflicts.length) return;
+  _st.view = _st.conflicts.slice(); _st.pick = {};
+  $('st-title').textContent = '⚖ ' + _L('เลือกค่าที่จะใช้ทุกเครื่อง','Choose the value for every device');
+  $('st-help').textContent = _L('ค่าเหล่านี้ถูกตั้งไว้ไม่เหมือนกันในแต่ละเครื่อง — เลือกแล้วทุกเครื่องจะใช้ค่าเดียวกัน · ข้อที่ยังไม่เลือกจะถามใหม่ครั้งหน้า',
+    'These were set differently on each device — your choice is used everywhere. Anything you leave unpicked is asked again later');
+  $('st-save').textContent = _L('ใช้ค่าที่เลือก','Use my choices'); $('st-cancel').textContent = _L('ภายหลัง','Later');
+  _stRender(); $('st-modal').classList.add('show');
+}
+function stateClose(){ $('st-modal').classList.remove('show'); }
+function statePick(i, side){ if(i < 0) _st.view.forEach(c => { _st.pick[c.key] = side; }); else _st.pick[_st.view[i].key] = side; _stRender(); }
+function _stRender(){
+  const other = c => c.dev ? c.dev.split('-')[0] : _L('อีกเครื่อง','other device'), n = _st.view.filter(c => _st.pick[c.key]).length;
+  const btn = (c, i, side, who, json) => { const t = stateText(c.key, json), on = _st.pick[c.key] === side;
+    return `<button type="button" class="st-opt${on ? ' on' : ''}" aria-pressed="${on}" onclick="statePick(${i},'${side}')"><small>${escHtml(who)}</small>${escHtml(_L(t.th, t.en))}</button>`; };
+  $('st-body').innerHTML = `<div class="st-all"><button type="button" class="docs-ibtn" onclick="statePick(-1,'l')">${_L('เครื่องนี้ทั้งหมด','All from this device')}</button>
+      <button type="button" class="docs-ibtn" onclick="statePick(-1,'r')">${_L('อีกเครื่องทั้งหมด','All from the other')}</button></div>`
+    + _st.view.map((c, i) => { const t = stateTitle(c.key, c.remote || c.local);
+        return `<div class="st-row"><b>${escHtml(_L(t.th, t.en))}</b><div>${btn(c, i, 'l', _L('เครื่องนี้','This device'), c.local)}${btn(c, i, 'r', other(c), c.remote)}</div></div>`; }).join('');
+  $('st-save').disabled = !n;
+}
+function stateResolve(){
+  const base = _stBase(), apply = {}, done = _st.view.filter(c => _st.pick[c.key]);
+  done.forEach(c => { base[c.key] = c.remote; if(_st.pick[c.key] === 'r') apply[c.key] = c.remote; });   // เลือกเครื่องนี้ = ยอมรับว่าเห็นค่าของอีกเครื่องแล้ว → รอบส่งถัดไปเขียนค่าเราทับ
+  stateApply(_stGet, _stSet, apply, _stOpt(false)); _stSaveBase(base);
+  stateClose(); stateConflicts(_st.conflicts.filter(c => !done.some(d => d.key === c.key)));
+  refreshView(); stateTouch(0);
+}
 
 // ── Parse Google Sheets 2D arrays → global state ──
 // v61 — เส้นทางอัปโหลด Excel (parseFile) ถูกถอดออกไปนานแล้ว เหลือเส้นทางนี้ทางเดียว
@@ -6851,7 +7144,7 @@ async function gsSync(opts){
 // ให้หน้า Investment Analysis ใช้เป็นข้อมูลตลาดสด (Method 1: Google Sheets pipeline)
 
 
-function gsProcessData(map){
+function gsProcessData(map, quiet){
   try {
     // ─ Transaction ─
     const txRaw = map['Transaction']||[];
@@ -6941,10 +7234,7 @@ function gsProcessData(map){
       const _fab = $('tx-fab');
       if(_fab) _fab.style.display = 'block';
       console.log('[TX] schema พร้อม —', txSheetMeta.banks.length, 'บัญชี');
-      const ms=new Set(rows.map(r=>r.month));
-      availableMonths=Array.from(ms).sort();
-      curMonthIdx=availableMonths.length-1;
-      populateMonthSelect();   // v57 — ใช้ร่วมกับเส้นทางกู้จาก cache
+      setMonths([...new Set(rows.map(r=>r.month))].sort());
     }
 
     // ─ Asset prices + tracker ─
@@ -6970,21 +7260,13 @@ function gsProcessData(map){
     if(appEl) appEl.style.display='flex';
     authAfterData();   // v74 — ชวนตั้งรหัสผ่าน (ครั้งเดียว) · อัปเดตป้ายบัญชี
     if(!txRows.length && !assets.length){
-      alert('ไม่พบข้อมูลใน Google Sheets\nตรวจสอบชื่อ sheet: Transaction, Asset_Tracker, Asset_Live_Price_Feed');
+      if(!quiet) alert('ไม่พบข้อมูลใน Google Sheets\nตรวจสอบชื่อ sheet: Transaction, Asset_Tracker, Asset_Live_Price_Feed');
       return;
     }
-    renderedPages=new Set();
-    loadGoals();
-    updateBudgetBadge(); try{updateDebtBadge();}catch(e){}
     savePortfolioToStorage();
-    /* v54 — กลับไปหน้าที่ผู้ใช้เปิดค้างไว้ ไม่ใช่ตีกลับ Overview ทุกครั้ง
-       sync เกิดได้เองจาก visibilitychange (แค่สลับแท็บแล้วกลับมา) การบังคับ
-       ไปหน้าแรกทุกรอบทำให้รู้สึกเหมือนหน้าเว็บ refresh เองตลอดเวลา
-       เงื่อนไข: ต้องมี <div id="page-…"> จริง ไม่งั้นถอยกลับ overview */
-    switchPage($('page-'+curPage) ? curPage : 'overview');
+    if(quiet && uiBusy()) _viewDirty = true; else refreshView();   // v94 — บันทึกแล้วไปแก้งบ/เป้าหมายต่อทันที: วาดทับ = ที่พิมพ์ค้างหาย → gsTick วาดให้ตอนว่าง
   } catch(e){
-    console.error('[GS] Parse error:',e);
-    alert('Parse error: '+e.message);
+    throw new Error('Parse error: '+e.message);   // gsSync แจ้งผู้ใช้ (งานเบื้องหลังไม่ขึ้นกล่องเตือน)
   }
 }
 
@@ -7296,13 +7578,6 @@ function gsSaveAndConnect(){
   gsConnect();
 }
 
-function gsScheduleAutoSync(){
-  if(gsSyncTimer)clearTimeout(gsSyncTimer);
-  gsSyncTimer=setTimeout(()=>{
-    if(gsConnected&&gsAccessToken&&Date.now()<gsTokenExpiry-60000)gsSync();
-  },5*60*1000);
-}
-
 // Initialize on load
 /* ══ BUGFIX v48 #19 — "ราคา Gold ไม่มา" + "ข้อมูลตลาดไม่อัพเดต" ═════════
    ต้นเหตุเดียวกันทั้งสองอาการ และมันร้ายแรงกว่าที่คิด:
@@ -7328,11 +7603,30 @@ function gsScheduleAutoSync(){
 
    แก้: เรียกทั้งสองตัวจริงๆ ทั้งตอน boot และก่อน sync ทุกครั้ง
    แล้ว invalidate cache ของ loadMarketData() เพื่อให้ merge chain อ่านใหม่ */
-async function refreshMarketFeeds(reason){
+/* v94 — รอบเดียวใช้ร่วมกัน: boot กับ sync แรกเรียกพร้อมกัน = โหลดครั้งเดียว · เพิ่งดึงไม่ถึงนาที = ไม่ดึงซ้ำ
+   _feedsVer เพิ่มเฉพาะเมื่อข้อมูลเปลี่ยนจริง → หน้าจอไม่ต้องคำนวณใหม่ทุก 5 นาทีทั้งที่ไฟล์ราคาเปลี่ยนวันละ 2 ครั้ง */
+let _feedsP = null, _feedsAt = 0, _feedsVer = 0, _shownFeeds = 0;
+const _feedSig = () => { const x = loadExt() || {};
+  return ['finOS_actions','finOS_bot','finOS_fund'].map(k => localStorage.getItem(k) || '').concat(JSON.stringify([x.prices, x.fng && x.fng.value])).join('\n'); };
+function refreshMarketFeeds(reason){
+  if(!_feedsP && Date.now() - _feedsAt > 60000){
+    const sig = _feedSig();
+    _feedsP = _feedsLoad(reason).then(act => { if(act) _feedsAt = Date.now(); }, e => console.warn('[feeds]', e.message))
+      .then(() => { _feedsP = null; if(_feedSig() !== sig) _feedsVer++; if(!_gsBusy) feedsShow(); });
+  }
+  return _feedsP || Promise.resolve();
+}
+// ข้อมูลตลาดใหม่มาถึงหลังวาดหน้าไปแล้ว → คิดราคาใหม่จากชีตชุดเดิมที่ถืออยู่ (ไม่ต้องอ่านชีตซ้ำ)
+function feedsShow(){
+  if(_shownFeeds === _feedsVer || !(txRows.length || assets.length) || uiBusy()) return;
+  if(!_gsLast){ _shownFeeds = _feedsVer; refreshView(); return; }      // ยังแสดงจาก cache — sync ที่กำลังมาคิดราคาให้
+  try{ gsApply(_gsLast.parts, {light:true, quiet:true, reprice:true}); }catch(e){ console.warn('[feeds] re-price:', e.message); }
+}
+async function _feedsLoad(reason){
   /* v59 — bot-paper.json ดึงมาพร้อมกัน แต่ต้อง .catch() แยกของตัวเอง
      ถ้า bot พังหรือยังไม่เคยรัน (404) ต้องไม่ลาก market-data.json ล้มไปด้วย
      — นี่คือเหตุผลเดียวกับที่มันเป็นไฟล์แยกตั้งแต่ฝั่ง pipeline */
-  const [act, ext] = await Promise.all([
+  const [act] = await Promise.all([
     fetchActionsData().catch(e=>{ console.warn('[feeds] market-data.json:', e.message); return null; }),
     fetchExternalData().catch(e=>{ console.warn('[feeds] external:', e.message); return null; }),
     (typeof fetchBotPaper === 'function'
@@ -7377,20 +7671,11 @@ window.addEventListener('DOMContentLoaded',()=>{
   try{ gsApplySetupLink(); }catch(e){ console.warn('[GS] setup link:', e.message); }
   // v45 — ตรวจเวอร์ชันก่อนทำอย่างอื่น ถ้าไม่ตรงก็ไม่ต้องเสียเวลา sync (มันจะล้มอยู่ดี)
   if(!checkSharedVersion()) return;
-  // #19 — ต้องดึง feed ก่อน gsInit เสมอ ไม่งั้นหน้าแรกวาดด้วยราคาเก่า
-  refreshMarketFeeds('boot').finally(()=>{
-    // ถ้าหน้าถูกวาดไปแล้วจาก cache ให้วาดซ้ำด้วยราคาใหม่
-    try{
-      if(assets && assets.length){
-        // ไม่มีตัวแปร currentPage ในแอป — อ่านจาก DOM ตรงๆ
-        const act=document.querySelector('.page.active');
-        const cur=act ? act.id.replace(/^page-/,'') : 'overview';
-        renderedPages.clear();
-        switchPage(cur);
-      }
-    }catch(e){ console.warn('[feeds] re-render:', e.message); }
-    setTimeout(gsInit,800);
-  });
+  /* v94 — วาดจากข้อมูลในเครื่องทันที แล้วค่อยเติมของใหม่ตามหลัง
+     เดิมรอไฟล์ราคาโหลดครบ + หน่วงอีก 0.8 วิ ก่อนวาดหน้าแรก → เปิดแอปแล้วเห็นจอว่างเกือบ 3 วิทุกครั้ง
+     ราคาใหม่มาถึง → feedsShow วาดซ้ำให้เอง (เฉพาะเมื่อเปลี่ยนจริง) */
+  gsInit();
+  refreshMarketFeeds('boot');
 });
 
 // GIS standard callback — fires when library fully loaded
@@ -7686,6 +7971,7 @@ function bgtLimit(budgets, key, def){
 const bgtExpLimit = (budgets, cat) => bgtLimit(budgets, 'exp_'+cat, BGT_DEFAULTS[cat]);
 function bgtSave(data){
   try{localStorage.setItem(BGT_KEY,JSON.stringify(data));}catch{}
+  stateTouch();   // v94 — ให้เครื่องอื่นเห็นด้วย
 }
 
 /* BUGFIX v48 #13 — pct เป็น float (spent/limit*100) การเทียบ === 100 แบบ
@@ -7928,14 +8214,31 @@ function showStaleBanner(ageMin){
 // ═══ SESSION CACHE — กลับมาจากหน้า Analysis แล้วเห็นข้อมูลทันที ═══════
 // เดิม: กลับมา = state ว่าง → ต้อง sync ใหม่ → token หมดอายุ = ต้อง login ใหม่
 // ใหม่: cache state ที่ parse แล้ว (~0.9 MB) ใน localStorage แล้วกู้คืนตอนโหลด
-const CACHE_KEY='finOS_dataCache', CACHE_TTL=24*3600e3;   // ใช้ได้ 24 ชม.
-let _restoringFromCache=false, _syncedAt=0;
-function saveDataCache(){
+// v94 — ใช้ได้ 7 วัน (เดิม 24 ชม. → เปิดแอปหลังวันหยุดเจอหน้าเข้าสู่ระบบ ทั้งที่ข้อมูลยังอยู่) · เก่าเกิน 30 นาทีและยัง sync ไม่ได้ มีแถบบอกอายุ
+const CACHE_KEY='finOS_dataCache', CACHE_AT='finOS_cacheAt', CACHE_TTL=7*24*3600e3;
+let _restoringFromCache=false, _syncedAt=0;   // _syncedAt = เวลาที่ข้อมูลชุดนี้ตรงกับชีตจริงครั้งล่าสุด (gsApply เป็นคนตั้ง)
+let _cacheT=null, _cacheOk=false;             // รอเขียน · ที่เก็บในเครื่องตรงกับที่แสดงอยู่
+// เขียนหลังวาดหน้าเสร็จ (JSON 1 MB ~70 ms บนมือถือ) · สลับออกจากแอปก่อนถึงเวลา → เขียนทันที
+function saveDataCacheSoon(){
   // ★ ห้ามเขียนทับตอนกำลังกู้จาก cache — เดิมทำให้ timestamp เด้งใหม่ทุกครั้งที่เปิดหน้า
   //   cache เลย "อายุ 9 นาที" ตลอดกาลทั้งที่ข้อมูลข้างในเก่าเป็นวัน และ TTL ไม่มีวันหมด
   if(_restoringFromCache) return;
+  clearTimeout(_cacheT); _cacheOk=false;
+  _cacheT=setTimeout(saveDataCache, 1200);
+}
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='hidden' && _cacheT) saveDataCache(); });
+// เวลา + rev ของชีตที่ข้อมูลชุดนี้มาจาก → เปิดแอปครั้งหน้าถามแค่ rev ก็รู้ว่าต้องอ่านชีตใหม่ไหม
+const _cacheMeta = () => ({at:_syncedAt, seen:_st.seen, revRow:_st.revRow, exists:_st.exists});
+// ชีตไม่ได้เปลี่ยน → บันทึกแค่เวลา ไม่ต้องเขียนทั้งก้อน
+function cacheTouch(){
+  if(_cacheOk) _ls.set(CACHE_AT, _cacheMeta());
+  localStorage.setItem('finOS_lastSync', String(_syncedAt));
+  try{ showStaleBanner(null); }catch(e){}
+}
+function saveDataCache(){
+  clearTimeout(_cacheT); _cacheT=null;
+  const meta=_cacheMeta(), ok=()=>{ if(!_cacheT) _cacheOk=true; _ls.set(CACHE_AT, meta); };
   try{
-    _syncedAt = Date.now();     // ข้อมูลชุดนี้มาจากชีตจริง ณ เวลานี้
     // ขาดหาย v48 #B — reconMap ไม่เคยถูก cache ผู้ใช้ที่เปิดแอปโดยไม่ sync
     // (เช่นออฟไลน์ หรือ token ยังไม่ต่ออายุ) จะเห็น "ยังไม่เคย verify" ทุกครั้ง
     const payload={ savedAt:Date.now(), syncedAt:_syncedAt, txRows, tracker, assets, bankBals, realized,
@@ -7953,11 +8256,11 @@ function saveDataCache(){
       localStorage.removeItem(CACHE_KEY);
       if(!Vault.isUnlocked()){ console.log('[Cache] vault ล็อกอยู่ — ไม่เก็บ cache'); return; }
       Vault.setItem(CACHE_KEY, json)
-        .then(()=>console.log('[Cache] saved (encrypted)', (json.length/1048576).toFixed(2)+' MB'))
+        .then(()=>{ ok(); console.log('[Cache] saved (encrypted)', (json.length/1048576).toFixed(2)+' MB'); })
         .catch(e=>console.warn('[Cache] encrypted save failed:', e.message));
       return;
     }
-    localStorage.setItem(CACHE_KEY, json);
+    localStorage.setItem(CACHE_KEY, json); ok();
     console.log('[Cache] saved', (json.length/1048576).toFixed(2)+' MB');
   }catch(e){ console.warn('[Cache] save failed (quota?):', e.message); }
 }
@@ -7976,7 +8279,8 @@ async function loadDataCache(){
 function restoreDataCache(p){
   try{
     if(!p || typeof p!=='object') return false;
-    const stamp = p.syncedAt || p.savedAt;      // อายุจริง = เวลาที่ sync จากชีต
+    const at = _ls.get(CACHE_AT, null) || {}, saved = p.syncedAt || p.savedAt || 0;
+    const stamp = Math.max(saved, at.at || 0);      // อายุจริง = เวลาที่ตรงกับชีตครั้งล่าสุด (v94 — ชีตไม่เปลี่ยนก็นับ)
     if(!stamp || Date.now()-stamp > CACHE_TTL) return false;
     if(!Array.isArray(p.txRows) || !Array.isArray(p.assets) || !p.assets.length) return false;
     // date ถูก serialize เป็น string → แปลงกลับ
@@ -8005,10 +8309,9 @@ function restoreDataCache(p){
     if(p.atSheetMeta) atSheetMeta = p.atSheetMeta;
     if(txSheetMeta){ const f=$('tx-fab'); if(f) f.style.display='block'; }
     /* v88 — ปุ่มเพิ่มรายการลงทุนในหน้า Holdings ถูกถอด (อยู่ในปุ่ม + แล้ว) */
-    availableMonths=[...new Set(txRows.map(r=>r.month))].sort();
-    curMonthIdx=availableMonths.length-1;
-    populateMonthSelect();   // v57 — เดิมไม่เติม dropdown ในเส้นทางนี้
-    _syncedAt = stamp;
+    setMonths([...new Set(txRows.map(r=>r.month))].sort());
+    _syncedAt = stamp; _cacheOk = true;
+    if(at.at >= saved){ _st.seen = at.seen || null; _st.revRow = at.revRow || 2; _st.exists = !!at.exists; }
     const ageMin=Math.round((Date.now()-stamp)/60000);
     console.log('[Cache] restored — อายุ', ageMin, 'นาที');
     return ageMin;
@@ -8074,7 +8377,7 @@ function savePortfolioToStorage(){
     };
     localStorage.setItem('finOS_portfolio',JSON.stringify(summary));
     console.log('[FinOS] Portfolio saved to localStorage:',Object.keys(groupMap));
-    saveDataCache();   // เก็บ state ไว้ให้กลับมาใช้ได้ทันทีโดยไม่ต้อง sync ใหม่
+    saveDataCacheSoon();   // เก็บ state ไว้ให้กลับมาใช้ได้ทันทีโดยไม่ต้อง sync ใหม่
     /* v72 — ตอนกู้จาก cache ฟังก์ชันนี้ถูกเรียกด้วย แต่ยังไม่ได้ sync จริง
        เดิมประทับ finOS_lastSync = ตอนนี้ → visibilitychange ไม่ sync ให้อีก 15 นาที
        (เคสจริง: ต่ออายุ token เงียบไม่สำเร็จตอนเปิดแอป สลับแอปไปกลับมาก็ยังไม่ลองใหม่) */
@@ -8104,7 +8407,7 @@ function escAttr(s){
 /* escHtml() hoisted to the top of the script — see #6 there. */
 function dbtSetApr(name, val){
   const v=parseFloat(val);
-  saveDebtCfg({ apr: { [name]: isFinite(v)&&v>=0 ? Math.min(v,99) : 0 } });
+  saveDebtCfg({ apr: { [name]: isFinite(v)&&v>=0 ? Math.min(v,99) : 0 } }); stateTouch();
   renderDebt(); renderOverview(); updateDebtBadge();
 }
 /* ข้อ 3 — ยอดปลอดดอกเบี้ยต่อบัญชี (เช่นยอดผ่อน 0% ในบัตรใบเดียวกัน)
@@ -8113,7 +8416,7 @@ function dbtSetFree(name, val){
   const v=parseFloat(val);
   const acct=(effectiveSplit().liabAccounts||[]).find(b=>b.name===name);
   const cap=acct?Math.abs(Math.min(0,acct.balance)):Infinity;
-  saveDebtCfg({ free: { [name]: isFinite(v)&&v>0 ? Math.min(v,cap) : 0 } });
+  saveDebtCfg({ free: { [name]: isFinite(v)&&v>0 ? Math.min(v,cap) : 0 } }); stateTouch();
   renderDebt(); renderOverview(); updateDebtBadge();
 }
 // ผูก listener ครั้งเดียวที่ tbody — innerHTML ที่ re-render ไม่ทำให้ listener หลุด
@@ -8555,10 +8858,10 @@ const DBF_SHOW={
   fs:['lender','payCat','payFrom','first','inst','term','paidBefore','dueDay'],
 };
 const _dbfKey=t=>t==='Credit Card'?'cc':t==='Card Installment'?'ci':t==='Family Support'?'fs':'fx';
-let dbfRow=null;
+let dbfRec=null;   // v94 — หนี้ที่เปิดแก้ (เดิมจำแค่เลขแถว)
 function dbfOpen(row){
-  dbfRow=row||null;
   const d=row?debtList.find(x=>x.row===row):null;
+  dbfRec=d||null;
   if(row&&!d){ alert(_L('หาหนี้ก้อนนี้ไม่เจอ — กด Sync แล้วลองใหม่','Debt not found — press Sync and try again')); return; }
   const v=d||{type:'Installment',status:'Active'};
   const banks=((txSheetMeta&&txSheetMeta.banks)||bankBals||[]).map(b=>b.name).filter(Boolean);
@@ -8605,14 +8908,11 @@ function dbfType(){
   document.querySelectorAll('#dbf-body [data-lbl-cc]').forEach(e=>{ e.hidden=fx; });
   document.querySelectorAll('#dbf-body [data-lbl-fx]').forEach(e=>{ e.hidden=!fx; });
 }
-function dbfClose(){ $('dbf-modal').classList.remove('show'); dbfRow=null; }
+function dbfClose(){ $('dbf-modal').classList.remove('show'); dbfRec=null; }
 async function debtsReload(){
   const j=await gsApi('/values/'+encodeURIComponent('Debts!A1:Z')+'?valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER');
   const p=parseDebtRows(j.values||[]); debtList=p.debts; debtSheetMeta=p.meta;
-  try{   // อัปเดตเฉพาะส่วนหนี้ใน cache — ไม่แตะเวลา sync ของข้อมูลอื่น (cache แบบเข้ารหัสจะอัปเดตตอน sync ครั้งถัดไป)
-    const raw=localStorage.getItem(CACHE_KEY);
-    if(raw){ const c=JSON.parse(raw); c.debtList=debtList; c.debtSheetMeta=debtSheetMeta; localStorage.setItem(CACHE_KEY, JSON.stringify(c)); }
-  }catch(e){}
+  _gsLast=null; saveDataCacheSoon();   // v94 — แบบเดียวกับ docsReload
 }
 // ให้แน่ใจว่ามีแท็บ Debts พร้อมหัวตาราง ก่อนเขียนครั้งแรก (แบบเดียวกับ docsEnsureSheet)
 async function debtsEnsureSheet(){
@@ -8644,7 +8944,8 @@ async function dbfSave(){
   const k=_dbfKey(type);
   const has=v=>v!==undefined&&v!=='';
   if(!f.name) return say(_L('ใส่ชื่อหนี้ก่อน','Enter a name'),'var(--expense)');
-  if(debtList.some(d=>d.name===f.name&&d.row!==dbfRow)) return say(_L('มีหนี้ชื่อนี้แล้ว','A debt with this name already exists'),'var(--expense)');
+  const edit=dbfRec, dupe=()=>f.name!==(edit&&edit.name)&&debtList.some(d=>d.name===f.name), M_DUPE=_L('มีหนี้ชื่อนี้แล้ว','A debt with this name already exists');
+  if(dupe()&&!edit) return say(M_DUPE,'var(--expense)');
   if(has(f.dueDay)&&(f.dueDay<1||f.dueDay>31)) return say(_L('วันครบกำหนดต้องอยู่ระหว่าง 1–31','Due day must be 1–31'),'var(--expense)');
   if((k==='cc'||k==='ci')&&!f.card) return say(_L('เลือกบัตรก่อน','Choose the card'),'var(--expense)');
   if(k==='ci'&&!(f.inst>0&&f.term>0&&f.first)) return say(_L('ผ่อนบนบัตรต้องมีงวดแรก ค่างวด และจำนวนงวด','A card installment needs a first payment, installment and term'),'var(--expense)');
@@ -8655,13 +8956,16 @@ async function dbfSave(){
   try{
     await gsWriteAuth();   // v92 — ต่ออายุเงียบก่อน · ไม่ได้ → แถบเข้าสู่ระบบ (ฟอร์มยังเปิดอยู่)
     const meta=await debtsEnsureSheet();
-    if(dbfRow){
-      const orig=debtList.find(x=>x.row===dbfRow);
-      if(!orig||meta.cols.name==null) throw new Error(_L('หาแถวเดิมไม่เจอ — กด Sync แล้วลองใหม่','Original row not found — press Sync and try again'));
-      await sheetRowGuard('Debts', dbfRow, [{col:meta.cols.name, expect:orig.name}], _L('หนี้ ','debt ')+orig.name);   // กันเขียนทับแถวอื่นถ้าชีตเลื่อน
-      await gsApi('/values/'+encodeURIComponent(`Debts!A${dbfRow}:${txColLetter(meta.width-1)}${dbfRow}`)+'?valueInputOption=USER_ENTERED',
+    if(edit){
+      if(meta.cols.name==null) throw new Error(_L('หาแถวเดิมไม่เจอ — กด Sync แล้วลองใหม่','Original row not found — press Sync and try again'));
+      // แถวต้องยังเป็นหนี้ก้อนนี้ (หรือชื่อใหม่แล้ว = รอบก่อนลงชีตแต่ไม่ได้คำตอบ) · แถวเลื่อน → หาจากชื่อ
+      const by=n=>nearestRow(debtList,x=>x.name===n,edit.row,'row'), old=by(edit.name);
+      if(old&&dupe()) throw new Error(M_DUPE);
+      const at=await gsLocate('Debts',()=>(by(edit.name)||by(f.name)||{}).row,()=>[edit.name,f.name].map(n=>[{col:debtSheetMeta.cols.name,expect:n}]));
+      await gsApi('/values/'+encodeURIComponent(`Debts!A${at}:${txColLetter(meta.width-1)}${at}`)+'?valueInputOption=USER_ENTERED',
         {method:'PUT', body:JSON.stringify({values:[debtRowValues(meta,f)]})});
     } else {
+      if(dupe()) throw new Error(M_DUPE);        // v94 — อ่านชีตใหม่แล้วพบว่ามี (เพิ่มจากอีกเครื่อง · รอบก่อนลงแล้วแต่ไม่ได้คำตอบ)
       await gsApi('/values/'+encodeURIComponent('Debts!A'+meta.headerRow)+':append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS',
         {method:'POST', body:JSON.stringify({values:[debtRowValues(meta,f).map(x=>x==null?'':x)]})});
     }
@@ -8824,10 +9128,13 @@ function rbSaveSetup(){
   const O=getRebalOpts(); O.lots=O.lots||{};
   document.querySelectorAll('[data-rbl]').forEach(i=>{const v=parseFloat(i.value); if(v>0) O.lots[i.dataset.rbl]=v;});
   try{ localStorage.setItem(REBAL_TARGETS_KEY, JSON.stringify(T)); localStorage.setItem(REBAL_OPTS_KEY, JSON.stringify(O)); }catch(e){}
+  stateTouch();
   _rb.setup=false; renderRebalance();
 }
 function rbResetSetup(){
-  try{ localStorage.removeItem(REBAL_TARGETS_KEY); localStorage.removeItem(REBAL_OPTS_KEY); }catch(e){}
+  // v94 — เขียนค่าว่าง ไม่ใช่ลบทิ้ง: ลบ = "เครื่องนี้ไม่มีข้อมูล" แล้วค่าเดิมในชีตจะกลับมา
+  try{ localStorage.setItem(REBAL_TARGETS_KEY, '{}'); localStorage.setItem(REBAL_OPTS_KEY, '{"lots":{}}'); }catch(e){}
+  stateTouch();
   renderRebalance();
 }
 function rbExportCSV(){
@@ -9551,7 +9858,7 @@ function renderMarket(){
    ตรรกะอ่าน/ค้นหาอยู่ใน shared.js (parseDocumentRows · docSearch …) ไฟล์นี้ทำแค่ UI + เขียนชีต
    docsCat: 'all' | id หมวด (tax · salary · card · trade · receipt · insurance · other · x:<ของผู้ใช้>) */
 const DOCS_VIEW_KEY = 'finOS_docsView';
-let docsCat = 'all', docsQuery = '', docsYear = '', docsOpenRow = null, docsEditRow = null, _docsLastFocus = null;
+let docsCat = 'all', docsQuery = '', docsYear = '', docsOpenRow = null, docsEditRec = null, docsDupAck = '', _docsLastFocus = null;
 let docsView = 'grid';
 try{ if(localStorage.getItem(DOCS_VIEW_KEY) === 'list') docsView = 'list'; }catch(e){}
 
@@ -9797,7 +10104,7 @@ document.addEventListener('keydown', e => {
 // ── ฟอร์มเพิ่ม/แก้ไข → เขียนลงแท็บ Documents ─────────────────────────
 function docsOpenForm(row){
   const d = row != null ? docsList.find(x => x.row === row) : null;
-  docsEditRow = d ? d.row : null;
+  docsEditRec = d || null; docsDupAck = '';
   $('doc-modal-title').textContent = d ? _L('แก้ไขเอกสาร','Edit document') : _L('เพิ่มเอกสาร','Add document');
   const dl = $('doc-cat-list');
   dl.innerHTML = docCategoryList(docsList).map(c => `<option value="${escHtml(c.id.startsWith('x:') ? c.th : c.en)}">${escHtml(c.th)}</option>`).join('');
@@ -9814,32 +10121,63 @@ function docsOpenForm(row){
   setTimeout(() => $(d ? 'doc-f-title' : (preset ? 'doc-f-title' : 'doc-f-cat')).focus(), 30);
 }
 function docsEditCurrent(){ if(docsOpenRow != null){ const r = docsOpenRow; docsCloseDetail(); docsOpenForm(r); } }
-function docsCloseForm(){ $('doc-modal').classList.remove('show'); docsEditRow = null; }
+function docsCloseForm(){ $('doc-modal').classList.remove('show'); docsEditRec = null; }
 
 /* ══ v93 — Google Sheets REST: ทุกคำขอผ่านที่เดียว ══════════════════════════════════════════════
    เดิม fetch + header + ข้อความ error เขียนเองแยก 14 จุด และฟอร์มเงิน/ลงทุน/แถวชีตมีฟังก์ชันคู่แฝด
    (หา sheetId · หาแถวว่าง · เขียนช่อง · คัดลอกสูตร · ลบแถว) — ตอนนี้ใช้ชุดเดียวกันหมด
    ข้อความ error: 401 = token หมดระหว่างทาง (กดบันทึกอีกครั้ง gsWriteAuth ต่ออายุให้) · 403 = ไม่มีสิทธิ์ ·
    อื่น ๆ = "<what> · HTTP n · …" (rcSave / _srfLoad ดู "HTTP 400" = ยังไม่มีแท็บนั้น) */
-async function gsApi(path, opt, what){
-  const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${GS_CONFIG.spreadsheetId}${path}`,
-    Object.assign({headers:{'Authorization':'Bearer '+gsAccessToken, 'Content-Type':'application/json'}}, opt || {}));
-  if(res.ok) return res.json();
-  const body = await res.text().catch(() => '');
-  if(res.status === 401){ gsTokenExpiry = 0;
-    throw new Error(_L('Session Google หมดอายุระหว่างบันทึก — กดบันทึกอีกครั้ง (ข้อมูลที่กรอกยังอยู่)','The Google session expired while saving — press Save again (your entries are kept)')); }
-  if(res.status === 403)
-    throw new Error(_L('ไม่มีสิทธิ์เขียน — ออกจากระบบแล้วกด Sync เพื่อให้สิทธิ์ read/write ใหม่','No write permission — sign out, then press Sync to grant read/write again'));
-  throw new Error((what ? what + ' · ' : '') + 'HTTP ' + res.status + ' · ' + body.slice(0, 140));
-}
-// ชื่อแท็บ → sheetId (ใช้กับ deleteDimension / copyPaste) · ล้างทุกครั้งที่ sync — แท็บอาจถูกลบแล้วสร้างใหม่ได้ id ใหม่
-const _gsGid = {};
-async function gsSheetGid(tab){
-  if(_gsGid[tab] == null){
-    const j = await gsApi('?fields=' + encodeURIComponent('sheets(properties(sheetId,title))'), null, _L('อ่านรายชื่อแท็บไม่ได้','Could not read the tab list'));
-    (j.sheets || []).forEach(x => { if(x.properties) _gsGid[x.properties.title] = x.properties.sheetId; });
-    if(_gsGid[tab] == null) throw new Error(_L('ไม่พบแท็บ ','Tab not found: ') + tab);
+/* v94 — มีเวลาสูงสุด + ลองซ้ำเอง: 429 (โควตา) ทุกคำขอ · เน็ตสะดุด/5xx เฉพาะการอ่าน (เขียนซ้ำ = อาจได้สองแถว)
+   เขียนแล้วไม่ได้คำตอบ = ไม่รู้ว่าลงชีตหรือยัง → _gsStale: กดบันทึกอีกครั้ง แอปอ่านชีตก่อนแล้วตรวจให้ว่ามีอยู่แล้วไหม
+   e.status = HTTP (0 = เน็ต/หมดเวลา) · as = 'text' → คืนข้อความดิบ */
+const _gsWait = ms => new Promise(r => setTimeout(r, ms));
+async function gsApi(path, opt, what, as){
+  const write = !!(opt && opt.method && opt.method !== 'GET');
+  for(let n = 0; ; n++){
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), write ? 30000 : 15000);
+    let status = 0, body = '';
+    try{
+      const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${GS_CONFIG.spreadsheetId}${path}`,
+        Object.assign({headers:{'Authorization':'Bearer '+gsAccessToken, 'Content-Type':'application/json'}, signal:ac.signal}, opt || {}));
+      const text = await res.text();
+      if(res.ok){
+        if(write && !opt.state) stateBump();      // บอกเครื่องอื่นว่าชีตเปลี่ยนแล้ว (opt.state = คำขอของ App_State เอง)
+        return as === 'text' ? text : JSON.parse(text);
+      }
+      status = res.status; body = text;
+    }catch(e){ status = 0; body = e.message; }
+    finally{ clearTimeout(t); }
+    const tries = status === 429 ? 2 : write ? 0 : status >= 500 ? 2 : status === 0 ? (ac.signal.aborted ? 1 : 2) : 0;
+    if(n < tries && navigator.onLine !== false){ await _gsWait((status === 429 ? 2500 : 700) * (n + 1) + Math.random() * 300); continue; }
+    throw gsApiError(status, body, what, write && !opt.state);      // App_State เขียนซ้ำได้เสมอ → ไม่ต้องบังคับอ่านชีตก่อนบันทึกครั้งหน้า
   }
+}
+function gsApiError(status, body, what, write){
+  const E = m => Object.assign(new Error(m), {status});
+  if(status === 401){ gsTokenExpiry = 0;
+    return E(_L('Session Google หมดอายุระหว่างบันทึก — กดบันทึกอีกครั้ง (ข้อมูลที่กรอกยังอยู่)','The Google session expired while saving — press Save again (your entries are kept)')); }
+  if(status === 403)
+    return E(_L('ไม่มีสิทธิ์เขียน — ออกจากระบบแล้วกด Sync เพื่อให้สิทธิ์ read/write ใหม่','No write permission — sign out, then press Sync to grant read/write again'));
+  if(write && (status === 0 || status >= 500)){
+    _gsStale = Math.max(_gsStale, _gsSeq + 1);
+    return Object.assign(E(_L('ไม่ได้คำตอบจาก Google Sheets — อาจบันทึกไปแล้ว · กดอีกครั้ง แอปจะอ่านชีตก่อนแล้วตรวจให้ (ไม่ลงซ้ำ)',
+                'No answer from Google Sheets — it may already be saved. Press again: the app re-reads the sheet and checks first (no duplicate)') + (status ? ` · HTTP ${status}` : '')), {maybe:true});
+  }
+  if(status === 0) return E(_L('เชื่อมต่อ Google Sheets ไม่ได้ — เช็คอินเทอร์เน็ตแล้วลองใหม่','Could not reach Google Sheets — check your connection and try again'));
+  return E((what ? what + ' · ' : '') + 'HTTP ' + status + ' · ' + body.slice(0, 140));
+}
+// ชื่อแท็บ → sheetId (ใช้กับ deleteDimension / copyPaste) · อ่านใหม่ทุกครั้งที่ sync — แท็บอาจถูกลบแล้วสร้างใหม่ได้ id ใหม่
+const _gsGid = {};
+async function gsTabList(){
+  const j = await gsApi('?fields=' + encodeURIComponent('sheets(properties(sheetId,title))'), null, _L('อ่านรายชื่อแท็บไม่ได้','Could not read the tab list'));
+  for(const k in _gsGid) delete _gsGid[k];
+  (j.sheets || []).forEach(x => { if(x.properties) _gsGid[x.properties.title] = x.properties.sheetId; });
+  return Object.keys(_gsGid);
+}
+async function gsSheetGid(tab){
+  if(_gsGid[tab] == null) await gsTabList();
+  if(_gsGid[tab] == null) throw new Error(_L('ไม่พบแท็บ ','Tab not found: ') + tab);
   return _gsGid[tab];
 }
 // เขียนทีละช่องในแถวเดียว — cells = [[index คอลัมน์ 0-based, ค่า]] · ช่องอื่นไม่แตะ (คอลัมน์สูตรที่ซ่อนอยู่ปลอดภัย)
@@ -9866,31 +10204,50 @@ async function gsCopyFormulas(tab, rowNum, cols, from){
   console.log('[GS] คัดลอกสูตร', tab, cols.length, 'คอลัมน์ → แถว', rowNum);
 }
 /* หาแถวว่างแรกหลัง fromRow — อ่านสดจากชีตทุกครั้ง (ไปพิมพ์เพิ่มในชีตเองระหว่างวันได้ ตัวนี้เลื่อนลงไปเอง)
-   ⚠ เช็คเฉพาะคอลัมน์ที่คนกรอก (watch) ห้ามเช็คทั้ง A:Z — คอลัมน์สูตรมีค่าลงไปถึงแถว 5000+ ทุกแถวจะดู "ไม่ว่าง" */
+   ⚠ เช็คเฉพาะคอลัมน์ที่คนกรอก (watch) ห้ามเช็คทั้ง A:Z — คอลัมน์สูตรมีค่าลงไปถึงแถว 5000+ ทุกแถวจะดู "ไม่ว่าง"
+   v94 — คืน {row, raw}: raw = เนื้อช่องเดิมของแถวนั้น (อ่านแบบสูตร) → ผู้เขียนรู้ว่าช่องไหนมีสูตรวางรอไว้ ไม่ล้างทับ */
+const _isF = v => typeof v === 'string' && v.charAt(0) === '=';
 async function gsFindEmptyRow(tab, fromRow, watch){
   if(!watch.length) throw new Error(_L(`อ่านคอลัมน์ของ ${tab} ไม่ได้ — กด Sync ใหม่`, `Could not read the ${tab} columns — press Sync again`));
   const lastCol = txColLetter(Math.max.apply(null, watch)), CHUNK = 200, MAX_CHUNKS = 12;   // ไล่ได้ไกลสุด 2,400 แถวถัดไป
   for(let k = 0, start = (fromRow || 1) + 1; k < MAX_CHUNKS; k++, start += CHUNK){
-    const vals = (await gsApi('/values/' + encodeURIComponent(`${tab}!A${start}:${lastCol}${start + CHUNK - 1}`), null,
+    const vals = (await gsApi('/values/' + encodeURIComponent(`${tab}!A${start}:${lastCol}${start + CHUNK - 1}`) + '?valueRenderOption=FORMULA', null,
       _L('อ่านชีตไม่ได้ — กด Sync แล้วลองใหม่','Could not read the sheet — press Sync and try again'))).values || [];
     for(let i = 0; i < CHUNK; i++){
       const r = vals[i] || [];
-      if(!watch.some(c => String(r[c] == null ? '' : r[c]).trim() !== '')) return start + i;
+      if(!watch.some(c => String(r[c] == null ? '' : r[c]).trim() !== '' && !_isF(r[c]))) return {row:start + i, raw:r};
     }
   }
   throw new Error(_L(`ไล่หาแถวว่างใน ${tab} ไกลกว่า ${CHUNK * MAX_CHUNKS} แถวแล้วยังไม่เจอ — ตรวจชีตก่อน`,
                      `No empty row in ${tab} within ${CHUNK * MAX_CHUNKS} rows — check the sheet`));
 }
+// แถวในชีตตอนนี้ยังเป็นรายการนี้ไหม (v72 — กันเขียนทับ/ลบผิดแถว · เทียบด้วย sheetRowMatches ใน shared.js) · specs = [spec, …] ตรงอันใดอันหนึ่งก็ได้
+async function gsRowIs(tab, row, specs){
+  const j = await gsApi('/values/' + encodeURIComponent(`${tab}!A${row}:Z${row}`) + '?valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER', null,
+    _L(`อ่านแถว ${row} ไม่ได้ — กด Sync แล้วลองใหม่`, `Could not read row ${row} — press Sync and try again`));
+  const live = (j.values || [])[0] || [];
+  return specs.some(s => s && sheetRowMatches(live, s).ok);
+}
+/* v94 — เลขแถวปัจจุบันของรายการที่เปิดแก้/ลบอยู่ · อีกเครื่องลบหรือแทรกแถวข้างบน = เลขแถวเลื่อน แต่รายการยังอยู่ → หาจากเนื้อหา
+   (เดิมจำแค่เลขแถว: sync เบื้องหลังระหว่างเปิดฟอร์ม → เลขแถวนั้นกลายเป็นรายการอื่น แล้วเขียนทับรายการนั้นเงียบ ๆ)
+   find() → เลขแถวจากข้อมูลในจอ · specs() → สิ่งที่แถวนั้นต้องเป็น (สร้างใหม่ทุกครั้ง คอลัมน์อาจเลื่อน) · ไม่เจอ = ไม่เขียนอะไรเลย */
+async function gsLocate(tab, find, specs){
+  for(let i = 0; i < 2; i++){
+    if(i && !(await gsSync({light:true, quiet:true}))) break;
+    const row = find();
+    if(row && await gsRowIs(tab, row, specs())) return row;
+  }
+  throw new Error(_L('ไม่พบรายการนี้ในชีตแล้ว — อาจถูกแก้หรือลบจากอีกเครื่อง · ยังไม่ได้เขียนอะไรลงชีต ปิดฟอร์มแล้วดูรายการล่าสุด',
+                     'This entry is no longer in the sheet — it may have been changed or deleted on another device. Nothing was written; close the form to see the latest'));
+}
+
 // อ่านแท็บ Documents สด ๆ (ไม่ต้อง sync ทั้งแอป)
 async function docsReload(){
   const j = await gsApi('/values/' + encodeURIComponent('Documents!A1:Z')
     + '?valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER');
   const p = parseDocumentRows(j.values || []);
   docsList = p.docs; docSheetMeta = p.meta;
-  try{   // อัปเดตเฉพาะส่วนเอกสารใน cache — ไม่แตะเวลา sync ของข้อมูลอื่น
-    const raw = localStorage.getItem(CACHE_KEY);
-    if(raw){ const c = JSON.parse(raw); c.docsList = docsList; c.docSheetMeta = docSheetMeta; localStorage.setItem(CACHE_KEY, JSON.stringify(c)); }
-  }catch(e){}
+  _gsLast = null; saveDataCacheSoon();   // v94 — ข้อความรอบ sync ล่าสุดไม่มีเอกสารนี้ ห้ามเอามาวาดซ้ำ
 }
 // ให้แน่ใจว่ามีแท็บ Documents พร้อมหัวตาราง ก่อนเขียนครั้งแรก
 async function docsEnsureSheet(){
@@ -9924,32 +10281,38 @@ async function docsSubmitForm(){
   const c = docCategoryOf(f.cat);
   if(!c.id.startsWith('x:') && f.cat) f.cat = DOC_CATEGORIES.find(x => x.id === c.id).en;
   if(!f.cat) f.cat = 'Other';
+  const edit = docsEditRec;
   btn.disabled = true; st.textContent = '⏳ ' + _L('กำลังบันทึก...','Saving...');
   try{
     await gsWriteAuth();   // v92
     const meta = await docsEnsureSheet();
-    if(docsEditRow != null){
-      const orig = docsList.find(x => x.row === docsEditRow);
-      // กันเขียนผิดแถว: ถ้ามีคนแก้ชีตจนแถวเลื่อน ชื่อในแถวนั้นจะไม่ตรงแล้ว
-      const titleCol = txColLetter(meta.cols.title);
-      const chk = await gsApi('/values/' + encodeURIComponent(`Documents!${titleCol}${docsEditRow}`));
-      const now = String(((chk.values || [])[0] || [])[0] || '').trim();
-      if(!orig || now !== orig.title)
-        throw new Error(_L('แถวในชีตเปลี่ยนไปแล้ว — กด Sync แล้วลองใหม่','The sheet row has moved — press Sync and try again'));
+    let at = null;
+    if(edit){
+      // กันเขียนผิดแถว: แถวต้องยังเป็นเอกสารที่เปิดแก้ (หรือเป็นค่าใหม่แล้ว = รอบก่อนลงชีตแต่ไม่ได้คำตอบ) · แถวเลื่อน → หาจากชื่อ
+      const by = f => nearestRow(docsList, f, edit.row, 'row');
+      at = await gsLocate('Documents',
+        () => (by(x => x.title === edit.title && x.date === edit.date && x.rawUrl === edit.rawUrl) || by(x => x.title === edit.title) || by(x => x.title === f.title && x.rawUrl === f.url) || {}).row,
+        () => [edit.title, f.title].map(t => [{col:docSheetMeta.cols.title, expect:t}]));
       const vals = docRowValues(meta, f);   // null = ไม่แตะช่องนั้น (คอลัมน์อื่นของผู้ใช้ปลอดภัย)
-      await gsApi('/values/' + encodeURIComponent(`Documents!A${docsEditRow}:${txColLetter(meta.width - 1)}${docsEditRow}`)
+      await gsApi('/values/' + encodeURIComponent(`Documents!A${at}:${txColLetter(meta.width - 1)}${at}`)
         + '?valueInputOption=USER_ENTERED', {method:'PUT', body:JSON.stringify({values:[vals]})});
     } else {
+      // v94 — เอกสารเดียวกันอยู่ในชีตแล้ว (เพิ่มจากอีกเครื่อง · รอบก่อนลงแล้วแต่ไม่ได้คำตอบ): เตือนครั้งแรก กดอีกครั้ง = ยืนยัน
+      const dup = docsList.find(x => x.title === f.title && (x.date || '') === f.date && (x.rawUrl || '') === f.url), sig = [f.title, f.date, f.url].join('|');
+      if(dup && docsDupAck !== sig){
+        docsDupAck = sig;
+        st.textContent = '⚠ ' + _L(`มีเอกสารนี้ในชีตแล้ว (แถว ${dup.row}) — ถ้าเป็นอีกฉบับจริง กดบันทึกอีกครั้ง`, `This document is already in row ${dup.row} — if it really is another one, press Save again`);
+        return;
+      }
       const vals = docRowValues(meta, f).map(v => v == null ? '' : v);
       await gsApi('/values/' + encodeURIComponent('Documents!A' + meta.headerRow) + ':append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS',
         {method:'POST', body:JSON.stringify({values:[vals]})});
     }
-    const wasEdit = docsEditRow;
     await docsReload();
     docsCloseForm(); savedToast();
-    if(!wasEdit){ const k = docCategoryOf(f.cat).id; if(docsCat !== 'all' && docsCat !== k) docsCat = k; }
+    if(!edit){ const k = docCategoryOf(f.cat).id; if(docsCat !== 'all' && docsCat !== k) docsCat = k; }
     renderDocs();
-    const hit = wasEdit != null ? docsList.find(x => x.row === wasEdit)
+    const hit = at != null ? docsList.find(x => x.row === at)
               : docsList.reduce((a, b) => (!a || b.row > a.row ? b : a), null);
     if(hit) docsOpenDetail(hit.row);
   }catch(e){
@@ -10117,7 +10480,7 @@ async function docsImportCommit(){
   const go = $('doc-imp-go'); go.disabled = true;
   try{
     const meta = await docsEnsureSheet();
-    // อ่านชีตสดก่อนเขียน — กันซ้ำถ้าระหว่างนั้นมีการนำเข้าจากอีกเครื่อง/อีกแท็บ
+    await docsReload();   // อ่านชีตสดก่อนเขียน — กันซ้ำถ้าระหว่างนั้นมีการนำเข้าจากอีกเครื่อง/อีกแท็บ (v94 — เดิมใช้รายการในจอ)
     const have = docDriveIds(docsList);
     const rows = pick.filter(r => !have.has(r.driveId));
     const CH = 500;
@@ -10730,7 +11093,7 @@ function authSignOut(){
   try{ if(gsAccessToken && window.google && google.accounts && google.accounts.oauth2) google.accounts.oauth2.revoke(gsAccessToken, ()=>{}); }catch(e){}
   gsClearToken();
   localStorage.removeItem(CACHE_KEY); try{ if(window.Vault) Vault.removeItem(CACHE_KEY); }catch(e){}
-  [GS_EVER, GUSER_KEY, 'finOS_lastSync'].forEach(k=>localStorage.removeItem(k));
+  [GS_EVER, GUSER_KEY, 'finOS_lastSync', CACHE_AT, 'finOS_tabs'].forEach(k=>localStorage.removeItem(k));
   try{ if(window.Vault) Vault.lock(); sessionStorage.removeItem(LAST_ACTIVE_KEY); }catch(e){}
   location.reload();
 }
@@ -11704,7 +12067,7 @@ const GOAL_COLORS=[
 ];
 
 function loadGoals(){try{const s=localStorage.getItem(GOALS_KEY);goals=s?JSON.parse(s):[];}catch(e){goals=[];}}
-function saveGoals(){try{localStorage.setItem(GOALS_KEY,JSON.stringify(goals));}catch(e){}}
+function saveGoals(){try{localStorage.setItem(GOALS_KEY,JSON.stringify(goals));}catch(e){} stateTouch();}
 function genId(){return 'g_'+Date.now()+'_'+Math.random().toString(36).slice(2,7);}
 
 function setGoalType(t){
@@ -12374,33 +12737,31 @@ function insRenderDetail(covType,data){
 
 
 
-// ── กลับมาที่หน้านี้อีกครั้ง (สลับแท็บ/กลับจาก Analysis) → ทำให้ข้อมูลสดเสมอ ──
-document.addEventListener('visibilitychange', ()=>{
-  if(document.visibilityState!=='visible') return;
-  if(!authDataAllowed()) return;            // v74 — ล็อกอยู่ ห้ามดึงข้อมูล
-  if(localStorage.getItem(GS_EVER)!=='1' || !GS_CONFIG.spreadsheetId) return;
-  const last = +(localStorage.getItem('finOS_lastSync')||0);
-  /* v54 — เดิมตั้งไว้ 60 วินาที ซึ่งแปลว่าแค่สลับไปแอปอื่นเกินหนึ่งนาที
-     แล้วกลับมาก็ sync ชีตทั้งก้อนใหม่ (4,500 แถว) ทุกครั้ง
-     ทั้งช้าและทำให้หน้าเด้ง — ข้อมูลชุดนี้ไม่ได้เปลี่ยนทุกนาทีอยู่แล้ว
-     ปุ่ม Sync ยังกดเองได้ตลอดเมื่ออยากได้ของสดทันที */
-  const AUTO_SYNC_GAP = 15*60000;                // 15 นาที
-  if(Date.now()-last < AUTO_SYNC_GAP){
-    // v92 — ยังไม่ถึงรอบ sync แต่ token หมด/ใกล้หมด (มือถือหยุด timer ต่ออายุตอนแอปอยู่เบื้องหลัง) → ต่ออายุไว้ก่อน กดบันทึกฟอร์มแล้วไม่ติด
-    if(!gsTokenValid(5*60000) && !gsSilentPending) gsSilentRefresh();
-    return;
-  }
-  if(gsTokenValid()) gsSync();
-  else gsSilentRefresh(ok=>{ if(ok) gsSync(); });
-});
+// ── กลับมาที่หน้านี้อีกครั้ง (สลับแท็บ/สลับแอป) หรือเน็ตกลับมา → ทำให้ข้อมูลสดเสมอ ──
+document.addEventListener('visibilitychange', gsWake);
+window.addEventListener('online', gsWake);
 
-// ── Service Worker registration ───────────────────────────────────────
+// ── Service Worker ────────────────────────────────────────────────────
+/* v94 — แอปเปิดจากไฟล์ในเครื่องทันที (service-worker.js) · มีเวอร์ชันใหม่ → SW โหลดให้ครบทั้งชุดเบื้องหลัง แล้วบอกหน้านี้ให้ขึ้นแถบ "โหลดใหม่"
+   ไม่กดก็ได้ เปิดแอปครั้งหน้าเป็นเวอร์ชันใหม่เอง · เปิดแอปค้างไว้หลายวัน (มือถือสลับกลับมาโดยไม่โหลดหน้าใหม่) → gsTick ถามให้ชั่วโมงละครั้ง */
+let _swReg = null, _swAt = Date.now();
 if('serviceWorker' in navigator){
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./service-worker.js', {updateViaCache:'none'})
-      .then(reg => console.log('[SW] Registered, scope:', reg.scope))
+      .then(reg => { _swReg = reg; console.log('[SW] Registered, scope:', reg.scope); })
       .catch(err => console.warn('[SW] Registration failed:', err));
   });
+  navigator.serviceWorker.addEventListener('message', ev => {
+    const d = ev.data || {};
+    if(d.type === 'app-updated' && (d.changed || d.build !== APP_BUILD))
+      noteBar('update', {text:'✨ ' + _L('มีเวอร์ชันใหม่','A new version is ready') + (d.build === APP_BUILD ? '' : ' ' + d.build), btn:_L('โหลดใหม่','Reload'), go:() => location.reload()});
+  });
+}
+function swCheck(){
+  _swAt = Date.now();
+  if(!_swReg) return;
+  _swReg.update().catch(() => {});
+  if(_swReg.active) _swReg.active.postMessage({type:'refresh'});
 }
 
 // ══ v49 — WRITE: เพิ่มรายการลงชีต Transaction ═══════════════════════
@@ -12408,75 +12769,95 @@ if('serviceWorker' in navigator){
 // (ไม่มี Math.abs) → รายจ่ายทุกชนิดเก็บเป็นค่าติดลบ
 const TX_SIGN = {Income:+1, Expense:-1, Bills:-1, Savings:-1, Debt:-1, Transfer:-1};
 
-// สร้างรายการช่องที่จะเขียน — ใช้ร่วมกันทั้งตอนเพิ่มใหม่และตอนแก้
-// clearOthers: ตอนแก้ ถ้าเปลี่ยนบัญชี ต้องล้างยอดในคอลัมน์บัญชีเดิมด้วย
-function txCellPlan({date, txType, category, details, bankCol, amount, bankCol2, toCard}, clearOthers){
-  const M   = txSheetMeta;
-  const mag = Math.abs(Number(amount) || 0);
+/* f = {date, txType, category, details, amount, acct, acct2} · acct = {col, name} · acct2 = ปลายทาง (โอน / บัตรที่ตัดยอด) หรือ null
+   v94 — บัญชีอ้างด้วยชื่อ แล้วหาคอลัมน์ตอนเขียน: อ่านชีตใหม่ระหว่างเปิดฟอร์มแล้วคอลัมน์เลื่อน = ยังลงถูกบัญชี (ชื่อซ้ำสองคอลัมน์ → คอลัมน์ที่เลือกไว้ก่อน) */
+function txAcctCol(a){
+  const B = (txSheetMeta && txSheetMeta.banks) || [];
+  const b = B.find(x => x.col === a.col && x.name === a.name) || B.find(x => x.name === a.name);
+  if(!b) throw new Error(_L(`ไม่พบบัญชี "${a.name}" ในชีตแล้ว — ปิดฟอร์มแล้วเปิดใหม่`, `Account "${a.name}" is no longer in the sheet — close the form and open it again`));
+  return b.col;
+}
+// ค่าในฟอร์ม → รายการแบบที่ parser อ่านได้จากชีต (ใช้เทียบว่าแถวไหนคือรายการนี้) · บัญชีหลักติดลบตามประเภท · ปลายทางบวก → โอน/จ่ายบัตรรวมเป็น 0
+function txRecOf(f){
+  const mag = Math.abs(Number(f.amount) || 0), acct = {[f.acct.name]: mag * (TX_SIGN[f.txType] ?? -1)};
+  if(f.acct2) acct[f.acct2.name] = mag;
+  return {dateStr:f.date, type:f.txType, category:f.category, details:f.details || '', acct};
+}
+// ช่องที่จะเขียน = ทั้งแถว (บัญชีอื่น → ว่าง): เปลี่ยนบัญชีแล้วยอดเดิมไม่ค้าง · v94 — สองเครื่องเขียนแถวเดียวกันพร้อมกัน ข้อมูลไม่ปนกันครึ่งแถว
+function txCellPlan(f){
+  const M = txSheetMeta, R = txRecOf(f), used = {};
   const cells = [
-    [M.colDate,   date],                 // ISO — USER_ENTERED ให้ Sheets แปลงเป็นวันที่เอง
-    [M.colTx,     txType],
-    [M.colType,   category],
-    [M.colDetail, details || ''],
-    [bankCol,     mag * (TX_SIGN[txType] ?? -1)]
+    [M.colDate,   f.date],               // ISO — USER_ENTERED ให้ Sheets แปลงเป็นวันที่เอง
+    [M.colTx,     f.txType],
+    [M.colType,   f.category],
+    [M.colDetail, f.details || '']
   ];
-  const used = {}; used[bankCol] = 1;
-  // Transfer: ออกจากบัญชีหนึ่ง เข้าอีกบัญชี → ยอดรวมของแถวเป็น 0 · v77 จ่ายบัตร (Debt + toCard) เหมือนกัน
-  if((txType === 'Transfer' || (txType === 'Debt' && toCard)) && bankCol2 != null && !isNaN(bankCol2) && bankCol2 !== bankCol){
-    cells.push([bankCol2, mag]); used[bankCol2] = 1;
-  }
-  if(clearOthers) (M.banks || []).forEach(b => { if(!used[b.col]) cells.push([b.col, '']); });
+  [f.acct, f.acct2].filter(Boolean).forEach(a => { const c = txAcctCol(a); used[c] = 1; cells.push([c, R.acct[a.name]]); });
+  (M.banks || []).forEach(b => { if(!used[b.col]) cells.push([b.col, '']); });
   return cells.filter(([c]) => c != null && c >= 0);
 }
-
-async function txAppendRow(fields){
-  if(!txSheetMeta)    throw new Error('ยังไม่รู้โครงสร้างชีต — กด Sync ก่อน 1 ครั้ง');
-  await gsWriteAuth();   // v92
+async function txAppendRow(f){
   const M = txSheetMeta;
   const watch = [M.colDate, M.colTx, M.colType, M.colDetail].concat((M.banks || []).map(b => b.col)).filter(c => c != null && c >= 0);
-  const rowNum = await gsFindEmptyRow('Transaction', M.lastRow, watch);
-  await gsWriteCells('Transaction', rowNum, txCellPlan(fields, false));
-  return {row: rowNum};
+  const e = await gsFindEmptyRow('Transaction', M.lastRow, watch);
+  await gsWriteCells('Transaction', e.row, txCellPlan(f).filter(([c, v]) => v !== '' || !_isF(e.raw[c])));
+  return e.row;
 }
-
-// v72 — อ่านแถวสดจากชีตแล้วเทียบกับรายการที่ฟอร์มเปิดอยู่ ก่อนเขียนทับ/ลบ (ดู sheetRowMatches ใน shared.js)
-async function sheetRowGuard(tab, rowNum, spec, what){
-  const maxCol = Math.max.apply(null, spec.map(s => s.col).filter(c => c != null && c >= 0));
-  const j = await gsApi('/values/' + encodeURIComponent(`${tab}!A${rowNum}:${txColLetter(maxCol)}${rowNum}`)
-    + '?valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER', null,
-    _L(`อ่านแถว ${rowNum} ไม่ได้ — กด Sync แล้วลองใหม่`, `Could not read row ${rowNum} — press Sync and try again`));
-  const row = (j.values || [])[0] || [];
-  const m = sheetRowMatches(row, spec);
-  if(!m.ok){
-    console.warn('[guard]', tab, 'แถว', rowNum, 'ไม่ตรง', m.diff);
-    throw new Error(`แถว ${rowNum} ในชีต ${tab} ไม่ใช่ ${what} แล้ว (ชีตถูกแก้ระหว่างนั้น) — ยกเลิกเพื่อไม่ให้แก้หรือลบรายการอื่นโดยไม่ตั้งใจ · กด Sync แล้วลองใหม่`);
-  }
-}
-function txGuardSpec(rec){
-  const M = txSheetMeta;
-  return [{col:M.colDate, expect:rec.dateStr, kind:'date'},
-          {col:M.colTx,   expect:rec.type},
-          {col:M.colType, expect:rec.category, blank:'Other'}];
+// สิ่งที่แถวในชีตต้องเป็น ก่อนเขียนทับ/ลบ (v94 — ทุกช่องที่คนกรอก เดิมแค่วันที่ · ประเภท · หมวด) · loose = ไม่ดูข้อความ (Sheets แปลง "1-2" เป็นวันที่เองได้)
+function txGuardSpec(rec, loose){
+  const M = txSheetMeta, B = M.banks || [], n = {};
+  B.forEach(b => { n[b.name] = (n[b.name] || 0) + 1; });
+  return [{col:M.colDate, expect:rec.dateStr, kind:'date'}, {col:M.colTx, expect:rec.type}]
+    .concat(loose ? [] : [{col:M.colType, expect:rec.category, blank:'Other'}, {col:M.colDetail, expect:rec.details}])
+    .concat(B.filter(b => n[b.name] === 1).map(b => ({col:b.col, kind:'num', tol:0.005, expect:(rec.acct || {})[b.name] || 0})));
 }
 function atGuardSpec(rec){
   const C = atSheetMeta.cols;
-  return [{col:C.date,   expect:isoLocal(rec.date), kind:'date'},
-          {col:C.txType, expect:rec.txType},
-          {col:C.ticker, expect:rec.ticker}];
+  return [{col:C.date, expect:rec.date instanceof Date ? isoLocal(rec.date) : rec.date, kind:'date'}, {col:C.txType, expect:rec.txType},
+          {col:C.ticker, expect:rec.ticker, kind:'upper'}, {col:C.qty, expect:rec.qty, kind:'num', abs:true}]
+    .concat(rec.price == null ? [] : [{col:C.price, expect:rec.price, kind:'num'}]);
 }
+// แถวของรายการเดิมในข้อมูลล่าสุด · alt = ค่าใหม่ในฟอร์ม (กดบันทึกแก้ไขไปแล้วแต่ไม่ได้คำตอบ → แถวเป็นค่าใหม่แล้ว เขียนซ้ำได้ผลเท่าเดิม)
+const txFindRow = (rec, alt) => () => (nearestRow(txRows, r => sameTx(r, rec), rec.sheetRow) || (alt && nearestRow(txRows, r => sameTx(r, alt, true), rec.sheetRow)) || {}).sheetRow;
+const atFindRow = (rec, alt) => () => (nearestRow(tracker, r => sameAt(r, rec), rec.sheetRow) || (alt && nearestRow(tracker, r => sameAt(r, alt), rec.sheetRow)) || {}).sheetRow;
 
-async function txEditRowWrite(rowNum, fields, rec){
-  if(!txSheetMeta)    throw new Error('ยังไม่รู้โครงสร้างชีต — กด Sync ก่อน 1 ครั้ง');
-  await gsWriteAuth();   // v92
-  if(rec) await sheetRowGuard('Transaction', rowNum, txGuardSpec(rec), 'รายการที่เปิดแก้อยู่');   // v72
-  await gsWriteCells('Transaction', rowNum, txCellPlan(fields, true));
-  return {row: rowNum};
+/* v94 — เพิ่มรายการแล้วไม่ได้คำตอบ (เน็ตหลุดหลังส่ง): จำไว้ว่าหน้าตาแบบไหน · กดบันทึกอีกครั้งในฟอร์มเดิม → อ่านชีตใหม่แล้ว (gsWriteAuth) ดูว่าลงไปหรือยัง
+   ลงแล้ว = รอบนี้คือการแก้แถวนั้น (แก้ยอดก่อนกดซ้ำก็ได้แถวเดียว) · ยังไม่ลง = เพิ่มตามปกติ · เปิดฟอร์มใหม่ = ลืม */
+let _maybe = null;   // {tab, same(r), need}
+function maybeRow(tab, rows){
+  const m = _maybe, hit = m && m.tab === tab ? rows.filter(m.same).sort((a, b) => b.sheetRow - a.sheetRow) : [];
+  return hit.length && hit.length >= m.need ? hit[0] : null;
 }
-
-async function txDeleteRow(rowNum, rec){
-  await gsWriteAuth();   // v92
-  if(rec) await sheetRowGuard('Transaction', rowNum, txGuardSpec(rec), 'รายการที่จะลบ');   // v72
-  await gsDeleteRow('Transaction', rowNum);
+/* v94 — สองเครื่องกดบันทึกในวินาทีเดียวกัน: ทั้งคู่เห็นแถวว่างเดียวกัน คนที่เขียนทีหลังทับคนแรก ทั้งที่ทั้งสองเครื่องขึ้น "บันทึกแล้ว"
+   Sheets จองแถวไม่ได้ และแทรกแถวไม่ได้ (สูตรที่วางไว้ล่วงหน้าจะเลื่อน) → หลังบันทึก 4 และ 12 วิ อ่านแถวนั้นซ้ำ ถูกทับ = เขียนให้ใหม่ในแถวว่างถัดไป
+   12 วิสั้นกว่าเวลาที่คนจะไปเปิดแก้/ลบรายการนี้จากอีกเครื่อง — จึงไม่เขียนรายการที่ตั้งใจลบกลับมา
+   o = {tab, row, need (จำนวนรายการหน้าตาแบบนี้ที่ต้องมีในชีต), rows(), same(r), spec(), add(), label} */
+let _own = [];
+function ownAdd(o){
+  o.t = Date.now(); _own.push(o);
+  [4000, 12000].forEach(ms => setTimeout(() => ownVerify(o).catch(e => console.warn('[own]', e.message)), ms));
+}
+function ownDrop(tab, row){ _own = _own.filter(o => o.tab !== tab || o.row !== row); }   // ผู้ใช้แก้/ลบรายการนั้นเอง
+async function ownVerify(o){
+  const mine = () => _own.includes(o), done = () => { _own = _own.filter(x => x !== o); };
+  if(!mine() || !gsTokenValid() || !authDataAllowed()) return;
+  if(await gsRowIs(o.tab, o.row, [o.spec()])){ if(Date.now() - o.t > 11000) done(); return; }
+  if(!(await gsSync({light:true, quiet:true})) || !mine() || Date.now() - o.t > 20000) return;
+  if(o.rows().filter(o.same).length >= o.need || !o.rows().some(r => r.sheetRow === o.row)) return done();   // แค่เลื่อนแถว · แถวว่าง = ถูกลบ
+  done();
+  const n = (o.n || 0) + 1; if(n > 3) return ownLost(o);
+  const row = await o.add();
+  ownAdd(Object.assign({}, o, {row, n}));
+  appToast(_L(`อีกเครื่องบันทึกพร้อมกันพอดี — ลงรายการของคุณให้ใหม่ในแถว ${row} แล้ว`, `Another device saved at the same moment — your entry was written again in row ${row}`), 5000);
+  gsSync({light:true, quiet:true});
+}
+// มือถือหลับไปก่อนได้ตรวจ แล้วรายการไม่อยู่ในชีตตอนกลับมา → บอกให้ตรวจเอง ไม่เขียนซ้ำให้ (อาจตั้งใจลบ/แก้จากอีกเครื่องแล้ว)
+function ownCheck(t0){
+  _own.filter(o => t0 - o.t > 20000).forEach(o => { ownDrop(o.tab, o.row); if(o.rows().filter(o.same).length < o.need) ownLost(o); });
+}
+function ownLost(o){
+  notifyApp('own-' + o.tab + '-' + o.row, _L('รายการที่บันทึกไว้ไม่อยู่ในชีตแล้ว','A saved entry is no longer in the sheet'),
+    o.label + _L(' — ถ้าไม่ได้ลบหรือแก้จากอีกเครื่อง ให้บันทึกใหม่',' — if you did not delete or edit it on another device, add it again'), o.tab === 'Transaction' ? 'cashflow' : 'portfolio');
 }
 
 // index คอลัมน์ (0-based) → ตัวอักษรแบบ A1  เช่น 0→A, 6→G, 26→AA
@@ -12495,7 +12876,7 @@ function txIsLiab(b){
 // รายการบัญชีแบบแบ่งกลุ่ม: บัญชีเงินฝาก/e-wallet · บัตรเครดิต/สินเชื่อ (เดิมรวมกันหมด หาบัตรไม่เจอ)
 function txAcctOptions(liabFirst){
   const banks = (txSheetMeta && txSheetMeta.banks) || [];
-  const opt = b => `<option value="${b.col}">${escHtml(b.name)}</option>`;   // v72 — ชื่อบัญชีมาจากชีต
+  const opt = b => `<option value="${b.col}" data-n="${escAttr(b.name)}">${escHtml(b.name)}</option>`;   // v72 — ชื่อบัญชีมาจากชีต
   const L = banks.filter(txIsLiab), C = banks.filter(b => !txIsLiab(b));
   if(!L.length || !C.length) return banks.map(opt).join('');
   const gC = `<optgroup label="${escAttr(_L('บัญชีเงินฝาก / e-wallet','Bank accounts / e-wallets'))}">${C.map(opt).join('')}</optgroup>`;
@@ -12560,7 +12941,7 @@ const txIsCardPay = () => $('tx-f-type').value === 'Debt' && $('tx-f-acct2').val
 
 // txOpenForm()          → โหมดเพิ่มรายการใหม่
 // txOpenForm(sheetRow)  → โหมดแก้ไขรายการที่แถวนั้นในชีต
-let txEditRow = null;
+let txEditRec = null;   // v94 — ตัวรายการที่เปิดแก้ (เดิมจำแค่เลขแถว ซึ่งเลื่อนได้เมื่ออีกเครื่องลบ/เพิ่มแถว)
 let txDupAck = '';   // v92 — รายการซ้ำที่ผู้ใช้กดยืนยันแล้ว (ลายเซ็นของค่าในฟอร์ม)
 /* v77 — จ่ายบัตรเครดิต: ชีตลงเป็น Transactions = Debt · หมวด "Clear Debt <บัตร>" · ธนาคาร −x และบัตร +x ในแถวเดียว
    เดิมฟอร์มเขียนบัญชีที่สองได้เฉพาะ Transfer → บันทึกแบบนี้ไม่ได้ และเปิดแก้แถวแบบนี้แล้วบันทึก = ช่องบัตรถูกล้าง
@@ -12581,10 +12962,10 @@ function txOpenPrefill(p){
 function txOpenForm(sheetRow){
   if(!txSheetMeta){ alert(_L('กด Sync ก่อน 1 ครั้ง เพื่อให้ระบบอ่านโครงสร้างชีต','Press Sync once so the app can read the sheet layout')); return; }
   txFillOptions();
-  txEditRow = sheetRow || null; txDupAck = '';
+  txDupAck = ''; _maybe = null;
   txAutoFill = {cat: '', det: ''};
-  const rec = txEditRow ? (txRows || []).find(r => r.sheetRow === txEditRow) : null;
-  if(txEditRow && !rec){ alert(_L('หารายการนี้ไม่เจอ — กด Sync แล้วลองใหม่','Transaction not found — press Sync and try again')); txEditRow = null; return; }
+  const rec = txEditRec = sheetRow ? (txRows || []).find(r => r.sheetRow === sheetRow) || null : null;
+  if(sheetRow && !rec){ alert(_L('หารายการนี้ไม่เจอ — กด Sync แล้วลองใหม่','Transaction not found — press Sync and try again')); return; }
 
   $('tx-modal-title').textContent = rec ? _L('✎ แก้ไขรายการ','✎ Edit transaction') : _L('➕ เพิ่มรายการ','➕ Add transaction');
   $('tx-f-save').textContent      = rec ? _L('บันทึกการแก้ไข','Save changes') : _L('บันทึกลงชีต','Save to sheet');
@@ -12605,7 +12986,7 @@ function txOpenForm(sheetRow){
     if(src && byName[src[0]] != null) $('tx-f-acct').value  = byName[src[0]];
     if(dst && byName[dst[0]] != null) want2 = byName[dst[0]];
     $('tx-f-amt').value = src ? Math.abs(src[1]) : Math.abs(rec.amount);
-    $('tx-f-status').textContent = _L('กำลังแก้แถว ','Editing row ') + txEditRow + _L(' ในชีต Transaction',' of the Transaction sheet');
+    $('tx-f-status').textContent = _L('กำลังแก้แถว ','Editing row ') + rec.sheetRow + _L(' ในชีต Transaction',' of the Transaction sheet');
   } else {
     const d = new Date();
     $('tx-f-date').value =
@@ -12622,7 +13003,7 @@ function txOpenForm(sheetRow){
 
 function txCloseForm(){
   $('tx-modal').classList.remove('show');
-  txEditRow = null;   // สำคัญ — ไม่งั้นกด + ครั้งต่อไปจะไปเขียนทับแถวที่เพิ่งแก้
+  txEditRec = null;   // สำคัญ — ไม่งั้นกด + ครั้งต่อไปจะไปเขียนทับแถวที่เพิ่งแก้
 }
 
 function txOnTypeChange(want2){
@@ -12637,7 +13018,7 @@ function txOnTypeChange(want2){
   const cEl = $('tx-f-cat');
   const lastCat = ty => { const r = [...(txRows || [])].reverse().find(x => x.type === ty && x.category && x.category !== 'Other'); return r ? r.category : ''; };
   cEl.placeholder = _L('เช่น ','e.g. ') + (lastCat(t) || ({Income:'Salary', Transfer:'Transfer', Savings:'Savings', Bills:'Electricity', Debt:'Clear Debt …'}[t] || 'Food, Transport'));
-  if(!txEditRow){
+  if(!txEditRec){
     if(txAutoFill.xfer && cEl.value === txAutoFill.xfer) cEl.value = '';
     txAutoFill.xfer = '';
     if(t === 'Transfer' && !cEl.value.trim()){ const c = lastCat('Transfer'); if(c){ cEl.value = c; txAutoFill.xfer = c; } }
@@ -12663,7 +13044,7 @@ function txUpdatePreview(){
     if(pay){                                     // ยอดบัญชีหนี้ก่อน/หลังบันทึก (ชุดเดียวกับหน้าบัญชี)
       const cur = (effectiveBals() || []).find(b => b.name === n2);
       if(cur) out += `\n  ${_L('ยอด','Balance')} ${n2}: ${fmt(cur.balance)} → ${fmt(cur.balance + mag)}`;
-      if(cur && cur.balance < 0 && cur.balance + mag > 0.5 && !txEditRow)   // v91
+      if(cur && cur.balance < 0 && cur.balance + mag > 0.5 && !txEditRec)   // v91
         out += `\n  ⚠ ${_L('จ่ายเกินยอดค้าง ','More than the amount owed by ')}${fmt(cur.balance + mag)}`;
     }
   } else if(t === 'Debt'){
@@ -12672,82 +13053,80 @@ function txUpdatePreview(){
   el.textContent = _L('จะเขียนลงชีต →','Will write to the sheet →') + '\n' + out;
 }
 
+// v92 — รายการที่น่าจะซ้ำ (วัน · ประเภท · บัญชี · ยอดเดียวกัน): เตือนครั้งแรก · กดบันทึกอีกครั้ง = ยืนยันว่าเป็นอีกรายการ
+function txDupWarning(f, R){
+  const sig = [f.date, f.txType, f.acct.name, f.amount].join('|');
+  const dup = findDuplicateTx(txRows, {dateStr:f.date, type:f.txType, acctName:f.acct.name, amount:R.acct[f.acct.name]});
+  if(!dup.length || txDupAck === sig) return '';
+  txDupAck = sig;
+  const r = dup[dup.length - 1], what = [r.category, r.details, fmt(Math.abs(r.acct[f.acct.name]))].filter(Boolean).join(' · ');
+  return '⚠ ' + _L(`มีรายการนี้ในชีตแล้ว (แถว ${r.sheetRow} · ${what}) — ถ้าเป็นอีกรายการจริง กดบันทึกอีกครั้ง`,
+                   `This looks like row ${r.sheetRow} (${what}) — if it really is another one, press Save again`);
+}
 async function txSubmitForm(){
-  const btn = $('tx-f-save');
-  const del = $('tx-f-del');
-  const st  = $('tx-f-status');
+  const btn = $('tx-f-save'), del = $('tx-f-del'), st = $('tx-f-status');
   const say = (m,c) => { st.textContent = m; st.style.color = c || 'var(--muted2)'; };
+  const pick = id => { const a = $(id), o = a.options[a.selectedIndex]; return o && o.value !== '' ? {col:+o.value, name:o.dataset.n} : null; };
 
-  const date     = $('tx-f-date').value;
-  const txType   = $('tx-f-type').value;
-  const category = $('tx-f-cat').value.trim();
-  const details  = $('tx-f-detail').value.trim();
-  const amount   = parseFloat($('tx-f-amt').value);
-  const bankCol  = parseInt($('tx-f-acct').value, 10);
-  const bankCol2 = parseInt($('tx-f-acct2').value, 10);
+  const txType = $('tx-f-type').value, to = pick('tx-f-acct2');
+  // v77 · v85 — Debt ที่เลือกบัตร/สินเชื่อ = ธนาคาร −x · บัญชีหนี้ +x ในแถวเดียว (ว่าง = ไม่ตัดยอด)
+  const f = {date:$('tx-f-date').value, txType, category:$('tx-f-cat').value.trim(), details:$('tx-f-detail').value.trim(),
+             amount:parseFloat($('tx-f-amt').value), acct:pick('tx-f-acct'), acct2:txType === 'Transfer' || txType === 'Debt' ? to : null};
 
-  if(!date)          return say(_L('ใส่วันที่ก่อน','Enter a date first'), 'var(--expense)');
-  if(!category)      return say(_L('ใส่หมวดก่อน','Enter a category first'), 'var(--expense)');
-  if(!(amount > 0))  return say(_L('จำนวนเงินต้องมากกว่า 0','Amount must be more than 0'), 'var(--expense)');
-  if(isNaN(bankCol)) return say(_L('เลือกบัญชีก่อน','Pick an account first'), 'var(--expense)');
-  const toCard = txType === 'Debt' && !isNaN(bankCol2);   // v77 · v85 — ค่าของช่อง "ตัดยอดบัตร" (ว่าง = ไม่ตัดยอด)
-  if((txType === 'Transfer' || toCard) && bankCol === bankCol2)
+  if(!f.date)          return say(_L('ใส่วันที่ก่อน','Enter a date first'), 'var(--expense)');
+  if(!f.category)      return say(_L('ใส่หมวดก่อน','Enter a category first'), 'var(--expense)');
+  if(!(f.amount > 0))  return say(_L('จำนวนเงินต้องมากกว่า 0','Amount must be more than 0'), 'var(--expense)');
+  if(!f.acct)          return say(_L('เลือกบัญชีก่อน','Pick an account first'), 'var(--expense)');
+  if(f.acct2 && f.acct.col === f.acct2.col)
     return say(_L('บัญชีต้นทางกับปลายทางต้องคนละบัญชี','The two accounts must be different'), 'var(--expense)');
-  // v92 — รายการที่น่าจะซ้ำ (วัน · ประเภท · บัญชี · ยอดเดียวกัน): เตือนครั้งแรก · กดบันทึกอีกครั้ง = ยืนยันว่าเป็นอีกรายการ
-  if(!txEditRow){
-    const b = ((txSheetMeta && txSheetMeta.banks) || []).find(x => x.col === bankCol);
-    const sig = [date, txType, bankCol, amount].join('|');
-    const dup = b ? findDuplicateTx(txRows, {dateStr:date, type:txType, acctName:b.name, amount:Math.abs(amount) * (TX_SIGN[txType] ?? -1)}) : [];
-    if(dup.length && txDupAck !== sig){
-      txDupAck = sig;
-      const r = dup[dup.length - 1], what = [r.category, r.details, fmt(Math.abs(r.acct[b.name]))].filter(Boolean).join(' · ');
-      return say('⚠ ' + _L(`มีรายการนี้ในชีตแล้ว (แถว ${r.sheetRow} · ${what}) — ถ้าเป็นอีกรายการจริง กดบันทึกอีกครั้ง`,
-                           `This looks like row ${r.sheetRow} (${what}) — if it really is another one, press Save again`), 'var(--debt)');
-    }
-  }
 
+  const R = txRecOf(f), same = r => sameTx(r, R, true);
+  let edit = txEditRec, need = 0;
   btn.disabled = true; del.disabled = true;
-  say('กำลังบันทึก…');
+  say(_L('กำลังบันทึก…','Saving…'));
   try{
-    const f = {date, txType, category, details, bankCol, amount, bankCol2, toCard};
-    if(txEditRow){
-      await txEditRowWrite(txEditRow, f, (txRows || []).find(r => r.sheetRow === txEditRow));
-      say('แก้แถว ' + txEditRow + ' แล้ว — กำลังดึงข้อมูลใหม่', 'var(--income)');
+    await gsWriteAuth();   // v92 — ต้องเป็น await แรก · v94 — ข้อมูลในจอเก่า/รอบก่อนไม่ได้คำตอบ → อ่านชีตใหม่ให้แล้ว จึงตรวจซ้ำหลังบรรทัดนี้
+    if(!txSheetMeta) throw new Error(_L('ยังไม่รู้โครงสร้างชีต — กด Sync ก่อน 1 ครั้ง','Sheet layout unknown — press Sync once first'));
+    edit = edit || maybeRow('Transaction', txRows);
+    if(edit){
+      const row = await gsLocate('Transaction', txFindRow(edit, R), () => [txGuardSpec(edit), txGuardSpec(R, true)]);
+      await gsWriteCells('Transaction', row, txCellPlan(f));
+      ownDrop('Transaction', row);
     } else {
-      const wrote = await txAppendRow(f);
-      say('บันทึกลง Transaction แถว ' + wrote.row + ' — กำลังดึงข้อมูลใหม่', 'var(--income)');
+      const warn = txDupWarning(f, R);
+      if(warn) return say(warn, 'var(--debt)');
+      need = txRows.filter(same).length + 1;
+      const row = await txAppendRow(f);
+      ownAdd({tab:'Transaction', row, need, same, rows:() => txRows, spec:() => txGuardSpec(R, true), add:() => txAppendRow(f), label:[f.date, f.category, fmt(f.amount)].join(' · ')});
     }
-    await gsSync({light:true});
+    // v94 — ลงชีตแล้ว = ปิดฟอร์มเลย ตัวเลขในหน้าตามมาเองเมื่ออ่านชีตเสร็จ (เดิมรออ่านทั้งชีตก่อน 1–3 วิ)
     txCloseForm(); savedToast();
+    gsSync({light:true, quiet:true});
   }catch(e){
+    if(e.maybe && need) _maybe = {tab:'Transaction', same, need};
     say(e.message, 'var(--expense)');
-  }
-  btn.disabled = false; del.disabled = false;
+  }finally{ btn.disabled = false; del.disabled = false; }
 }
 
 async function txDeleteCurrent(){
-  if(!txEditRow) return;
-  const rec = (txRows || []).find(r => r.sheetRow === txEditRow);
-  const what = rec ? `${rec.dateStr} · ${rec.category}${rec.details ? ' · '+rec.details : ''} · ${Math.abs(rec.amount).toLocaleString(LOC)}`
-                   : 'แถว ' + txEditRow;
-  if(!confirm('ลบรายการนี้ออกจากชีตถาวร?\n\n' + what + '\n\nกู้คืนได้ที่ File → Version history ใน Google Sheets')) return;
-
-  const btn = $('tx-f-save');
-  const del = $('tx-f-del');
-  const st  = $('tx-f-status');
+  const rec = txEditRec; if(!rec) return;
+  const what = `${rec.dateStr} · ${rec.category}${rec.details ? ' · '+rec.details : ''} · ${Math.abs(rec.amount).toLocaleString(LOC)}`;
+  if(!confirm(_L('ลบรายการนี้ออกจากชีตถาวร?\n\n' + what + '\n\nกู้คืนได้ที่ File → Version history ใน Google Sheets',
+                 'Delete this entry from the sheet?\n\n' + what + '\n\nRecover via File → Version history in Google Sheets'))) return;
+  const btn = $('tx-f-save'), del = $('tx-f-del'), st = $('tx-f-status');
   const say = (m,c) => { st.textContent = m; st.style.color = c || 'var(--muted2)'; };
-
   btn.disabled = true; del.disabled = true;
-  say('กำลังลบ…');
+  say(_L('กำลังลบ…','Deleting…'));
   try{
-    await txDeleteRow(txEditRow, rec);
-    say('ลบแล้ว — กำลังดึงข้อมูลใหม่', 'var(--income)');
-    await gsSync({light:true});
+    await gsWriteAuth();   // v92
+    const row = await gsLocate('Transaction', txFindRow(rec), () => [txGuardSpec(rec)]);
+    await gsDeleteRow('Transaction', row);
+    ownDrop('Transaction', row);
     txCloseForm(); savedToast('del');
+    gsSync({light:true, quiet:true});
   }catch(e){
     say(e.message, 'var(--expense)');
-  }
-  btn.disabled = false; del.disabled = false;
+  }finally{ btn.disabled = false; del.disabled = false; }
 }
 
 // preview อัปเดตตามที่พิมพ์/เลือก
@@ -12782,44 +13161,27 @@ async function _atFormulas(){
   return F;
 }
 
-// ช่องที่จะเขียน — ข้ามคอลัมน์สูตร (F) และค่าที่ไม่มี
-function atCellPlan(f, F){
+// ช่องที่จะเขียน — ข้ามคอลัมน์สูตร (F) · ค่าที่ไม่มี (undefined): แก้แถวเดิม = ไม่แตะ · แถวใหม่ (full) = ว่าง
+function atCellPlan(f, F, full){
   const C = atSheetMeta.cols;
   return [
     [C.date, f.date], [C.txType, f.txType], [C.ticker, f.ticker],
     [C.assetType, f.assetType], [C.industry, f.industry], [C.platform, f.platform],
     [C.fxRate, f.fx], [C.qty, f.qty], [C.price, f.price], [C.commTHB, f.comm],
     [C.amtTHB, f.amtTHB], [C.amtUS, f.amtUS]
-  ].filter(([c, v]) => c != null && c >= 0 && !F[c] && v !== undefined && v !== null);
+  ].map(([c, v]) => [c, v == null && full ? '' : v]).filter(([c, v]) => c != null && c >= 0 && !F[c] && v != null);
 }
 
 async function atAppendRow(f){
-  if(!atSheetMeta)    throw new Error('ยังไม่รู้โครงสร้างชีต — กด Sync ก่อน 1 ครั้ง');
-  await gsWriteAuth();   // v92
   const C = atSheetMeta.cols, refRow = atSheetMeta.lastRow;
-  const rowNum = await gsFindEmptyRow('Asset_Tracker', refRow, [C.date, C.txType, C.ticker, C.qty, C.price].filter(c => c != null && c >= 0));
-  const F = await _atFormulas();
+  const F = await _atFormulas();     // ตรวจสูตรก่อนหาแถวว่าง — ช่วงระหว่าง "เห็นว่าว่าง" กับ "เขียน" ต้องสั้นที่สุด (v94)
+  const e = await gsFindEmptyRow('Asset_Tracker', refRow, [C.date, C.txType, C.ticker, C.qty, C.price].filter(c => c != null && c >= 0));
   // 1) คัดลอกสูตรรายแถวจากแถวอ้างอิงลงมาก่อน (สูตรที่กระจายทั้งคอลัมน์เติมแถวใหม่ให้เอง ไม่ต้องคัดลอก · v83)
   const fCols = Object.keys(F).map(Number).filter(c => typeof F[c] === 'string');
-  await gsCopyFormulas('Asset_Tracker', rowNum, fCols, () => refRow);
+  await gsCopyFormulas('Asset_Tracker', e.row, fCols, () => refRow);
   // 2) เขียนค่าที่กรอก — ข้ามคอลัมน์ที่เป็นสูตร
-  await gsWriteCells('Asset_Tracker', rowNum, atCellPlan(f, F));
-  return {row: rowNum, formulaCols: fCols.length};
-}
-
-// เขียนทับแถวเดิม — คอลัมน์สูตรไม่ต้องแตะ (มันอยู่ของมันอยู่แล้ว)
-async function atEditRowWrite(rowNum, f, rec){
-  if(!atSheetMeta)    throw new Error('ยังไม่รู้โครงสร้างชีต — กด Sync ก่อน 1 ครั้ง');
-  await gsWriteAuth();   // v92
-  if(rec) await sheetRowGuard('Asset_Tracker', rowNum, atGuardSpec(rec), 'รายการที่เปิดแก้อยู่');   // v72
-  await gsWriteCells('Asset_Tracker', rowNum, atCellPlan(f, await _atFormulas()));
-  return {row: rowNum};
-}
-
-async function atDeleteRowNum(rowNum, rec){
-  await gsWriteAuth();   // v92
-  if(rec) await sheetRowGuard('Asset_Tracker', rowNum, atGuardSpec(rec), 'รายการที่จะลบ');   // v72
-  await gsDeleteRow('Asset_Tracker', rowNum);
+  await gsWriteCells('Asset_Tracker', e.row, atCellPlan(f, F, true).filter(([c, v]) => v !== '' || !_isF(e.raw[c])));
+  return e.row;
 }
 
 // ── ฟอร์ม ───────────────────────────────────────────────────────────
@@ -12859,15 +13221,15 @@ function atAutofillFromTicker(){
 
 // atOpenForm()         → เพิ่มรายการใหม่
 // atOpenForm(sheetRow) → แก้รายการที่แถวนั้นในชีต Asset_Tracker
-let atEditRow = null;
+let atEditRec = null;   // v94 — ตัวรายการที่เปิดแก้ (แบบเดียวกับ txEditRec)
 let atDupAck = '';   // v92
 
 function atOpenForm(sheetRow){
   if(!atSheetMeta){ alert('กด Sync ก่อน 1 ครั้ง เพื่อให้ระบบอ่านโครงสร้างชีต'); return; }
   atFillOptions();
-  atEditRow = sheetRow || null; atDupAck = '';
-  const rec = atEditRow ? (tracker || []).find(r => r.sheetRow === atEditRow) : null;
-  if(atEditRow && !rec){ alert('หารายการนี้ไม่เจอ — กด Sync แล้วลองใหม่'); atEditRow = null; return; }
+  atDupAck = ''; _maybe = null;
+  const rec = atEditRec = sheetRow ? (tracker || []).find(r => r.sheetRow === sheetRow) || null : null;
+  if(sheetRow && !rec){ alert(_L('หารายการนี้ไม่เจอ — กด Sync แล้วลองใหม่','Entry not found — press Sync and try again')); return; }
 
   $('at-modal-title').textContent = rec ? '✎ แก้ไขรายการลงทุน' : '📈 เพิ่มรายการลงทุน';
   $('at-f-save').textContent      = rec ? 'บันทึกการแก้ไข' : 'บันทึกลงชีต';
@@ -12896,7 +13258,7 @@ function atOpenForm(sheetRow){
     const thb = $('at-f-thb'), usd = $('at-f-usd');
     if(thb){ thb.value = Math.abs(rec.amtTHB) || ''; thb.dataset.touched = '1'; }
     if(usd && rec.fx > 1){ usd.value = (Math.abs(rec.amtTHB) / rec.fx).toFixed(2); usd.dataset.touched = '1'; }
-    $('at-f-status').textContent = 'กำลังแก้แถว ' + atEditRow + ' ในชีต Asset_Tracker';
+    $('at-f-status').textContent = _L('กำลังแก้แถว ','Editing row ') + rec.sheetRow + _L(' ในชีต Asset_Tracker',' of the Asset_Tracker sheet');
   } else {
     const d = new Date();
     $('at-f-date').value = isoLocal(d);
@@ -12943,7 +13305,7 @@ function atCalc(usdIsFormula){
   const isDiv = $('at-f-type').value === 'Dividend Payout', qIn = $('at-f-qty');
   $('at-l-qty').textContent   = isDiv ? _L('จำนวนหุ้นที่ได้ปันผล','Shares paid on') : _L('จำนวน','Quantity');
   $('at-l-price').textContent = isDiv ? _L('ปันผลต่อหุ้น','Dividend per share') : _L('ราคา/หน่วย','Price/unit');
-  if(!atEditRow && (qIn.value === '' || qIn.value === qIn.dataset.auto)){
+  if(!atEditRec && (qIn.value === '' || qIn.value === qIn.dataset.auto)){
     const tk = ($('at-f-ticker').value || '').trim().toUpperCase();
     const a = isDiv && tk ? (assets || []).find(x => String(x.ticker).toUpperCase() === tk) : null;
     qIn.value = a && a.qty > 0 ? String(+a.qty.toFixed(8)) : '';
@@ -12970,7 +13332,7 @@ function atCalc(usdIsFormula){
   if(comm) s += `\nค่าธรรมเนียม ฿${money(comm)}  →  รวม ฿${money(thb + comm)}`;
   if(fx > 1) s += `\nยอด USD  $${money(gross)}`;
   // v91 — ขายมากกว่าที่ถืออยู่: เตือน (ไม่ห้าม — อาจกรอกย้อนหลัง)
-  if($('at-f-type').value === 'Sell' && !atEditRow){
+  if($('at-f-type').value === 'Sell' && !atEditRec){
     const tk = ($('at-f-ticker').value || '').trim().toUpperCase();
     const a = (assets || []).find(x => String(x.ticker).toUpperCase() === tk), held = a ? a.qty : 0;
     if(tk && qty > held + 1e-9) s += `\n⚠ ${_L('ขายมากกว่าที่ถืออยู่ (ถือ ','Selling more than you hold (holding ')}${held.toLocaleString('en-US',{maximumFractionDigits:8})})`;
@@ -12985,7 +13347,7 @@ function atCalc(usdIsFormula){
 
 function atCloseForm(){
   $('at-modal').classList.remove('show');
-  atEditRow = null;   // สำคัญ — ไม่งั้นกดเพิ่มครั้งต่อไปจะเขียนทับแถวที่เพิ่งแก้
+  atEditRec = null;   // สำคัญ — ไม่งั้นกดเพิ่มครั้งต่อไปจะเขียนทับแถวที่เพิ่งแก้
 }
 
 // ── ปุ่ม + : เมนูเพิ่มข้อมูลทุกชนิดที่แอปเขียนลงชีตได้ ───────────────
@@ -13270,22 +13632,22 @@ async function srfSave(){
   say(_L('กำลังบันทึก…','Saving…'), 'var(--muted2)');
   try{
     await gsWriteAuth();   // v92
-    const editKeys = S.rowIdx != null ? spec.key.map(k => String((S.values[S.rowIdx] || [])[S.header.indexOf(k)] == null ? '' : S.values[S.rowIdx][S.header.indexOf(k)]).trim()) : null;
-    const editIdx = S.rowIdx;
-    await _srfLoad();                                   // อ่านสดอีกรอบ — กันชีตเปลี่ยนระหว่างเปิดฟอร์ม
-    S.rowIdx = editIdx;
-    if(editIdx != null){
-      const now = spec.key.map(k => String((S.values[editIdx] || [])[S.header.indexOf(k)] == null ? '' : S.values[editIdx][S.header.indexOf(k)]).trim());
-      if(now.join('\u0001') !== editKeys.join('\u0001'))
-        throw new Error(_L(`แถว ${editIdx + 1} ในแท็บ ${spec.tab} เปลี่ยนไปแล้ว — ยกเลิกเพื่อไม่ให้เขียนทับรายการอื่น · กด Sync แล้วลองใหม่`,
-                           `Row ${editIdx + 1} of ${spec.tab} changed meanwhile — cancelled · press Sync and try again`));
-    }
+    const editIdx = await _srfReload(vals);                 // อ่านสดอีกรอบ — กันชีตเปลี่ยนระหว่างเปิดฟอร์ม
     if(spec.unique){
       const m = {}; spec.key.forEach(k => { m[k] = vals[k].raw; });
       const hit = srfFindRow(S.values, S.hdrIdx, S.header, m);
       if(hit >= 0 && hit !== editIdx)
         throw new Error(_L(`${spec.key.map(k => vals[k].raw).join(' · ')} มีอยู่แล้ว (แถว ${hit + 1}) — เลือกรายการนั้นในช่อง "รายการ" เพื่อแก้ไข`,
                            `${spec.key.map(k => vals[k].raw).join(' · ')} already exists (row ${hit + 1}) — pick it under "Entry" to edit`));
+    }
+    // v94 — คีย์ซ้ำได้ (ความคุ้มครอง): เหมือนกันทุกช่องกับแถวที่มีอยู่ = น่าจะลงไปแล้ว (อีกเครื่อง · รอบก่อนไม่ได้คำตอบ) → เตือนครั้งแรก
+    if(editIdx == null && !spec.unique){
+      const cell = (f, v) => srfCellValue(f.type, v).replace(/^'/, '').toUpperCase(), F = S.fields.filter(f => !f.formula && vals[f.name]);
+      const hit = S.values.findIndex((r, i) => i > S.hdrIdx && i <= S.last && F.every(f => cell(f, (r || [])[f.col]) === cell(f, vals[f.name].v))), sig = JSON.stringify(vals);
+      if(hit >= 0 && S.dupAck !== sig){
+        S.dupAck = sig; btn.disabled = false; $('srf-del').disabled = false;
+        return say(_L(`มีรายการนี้ในแท็บแล้ว (แถว ${hit + 1}) — ถ้าเป็นอีกรายการจริง กดบันทึกอีกครั้ง`, `This entry is already in row ${hit + 1} — if it really is another one, press Save again`), 'var(--debt)');
+      }
     }
     // แท็บ/หัวตารางยังไม่มี → สร้าง
     if(!S.exists){
@@ -13323,15 +13685,27 @@ async function srfSave(){
     });
     if(data.length) await gsApi('/values:batchUpdate', {method:'POST', body:JSON.stringify({valueInputOption:'USER_ENTERED', data})});
     console.log('[srf]', spec.tab, editIdx != null ? 'แก้แถว' : 'เพิ่มแถว', rowNum, '·', data.length, 'ช่อง');
-    say(_L(`บันทึกแถว ${rowNum} แล้ว — กำลังดึงข้อมูลใหม่`, `Saved row ${rowNum} — refreshing`), 'var(--income)');
     const cb = S.onSaved, saved = {kind:S.kind, row:rowNum, keys:spec.key.map(k => vals[k].raw)};
-    try{ await gsSync({light:true}); }catch(e){}
     srfClose(); savedToast();
     if(cb) try{ cb(saved); }catch(e){}
+    gsSync({light:true, quiet:true});
   }catch(e){
     say(e.message);
   }
   btn.disabled = false; $('srf-del').disabled = false;
+}
+/* อ่านแท็บสด แล้วคืน index ของแถวที่เปิดแก้อยู่ (null = เพิ่มใหม่) · v94 — แถวเลื่อนเพราะอีกเครื่องลบ/เพิ่ม → หาจากคีย์ถ้ามีแถวเดียว
+   ชื่อคีย์เป็นค่าใหม่ในฟอร์มแล้ว = รอบก่อนลงชีตแต่ไม่ได้คำตอบ → ใช้แถวนั้น · ไม่แน่ใจ = ไม่เขียน */
+async function _srfReload(vals){
+  const S = _srf, spec = S.spec, idx = S.rowIdx, before = idx == null ? '' : _srfKeyLbl(S, S.values[idx]);
+  const next = vals ? spec.key.map(k => (vals[k] || {}).raw).filter(Boolean).join(' · ') : null;
+  await _srfLoad(); S.rowIdx = idx;
+  if(idx == null) return null;
+  const now = _srfKeyLbl(S, S.values[idx]);
+  if(now === before || now === next) return idx;
+  const hits = S.values.map((r, i) => i).filter(i => i > S.hdrIdx && _srfKeyLbl(S, S.values[i]) === before);
+  if(hits.length === 1) return S.rowIdx = hits[0];
+  throw new Error(_L(`"${before}" ในแท็บ ${spec.tab} เปลี่ยนไปแล้ว — ยังไม่ได้เขียนอะไร ปิดฟอร์มแล้วเปิดใหม่`, `"${before}" in ${spec.tab} changed meanwhile — nothing was written; close the form and open it again`));
 }
 async function srfDelete(){
   const S = _srf; if(!S || S.rowIdx == null || !S.spec.del) return;
@@ -13343,12 +13717,10 @@ async function srfDelete(){
   $('srf-save').disabled = true; $('srf-del').disabled = true;
   try{
     await gsWriteAuth();   // v92
-    const idx = S.rowIdx, before = keys;
-    await _srfLoad(); S.rowIdx = idx;
-    if(_srfKeyLbl(S, S.values[idx]) !== before) throw new Error(_L('แถวเปลี่ยนไปแล้ว — กด Sync แล้วลองใหม่','The row changed — press Sync and try again'));
+    const idx = await _srfReload();
     await gsDeleteRow(spec.tab, idx + 1);
-    try{ await gsSync({light:true}); }catch(e){}
     srfClose(); savedToast('del');
+    gsSync({light:true, quiet:true});
   }catch(e){ say(e.message); }
   $('srf-save').disabled = false; $('srf-del').disabled = false;
 }
@@ -13417,6 +13789,9 @@ async function rcSave(){
   $('rc-save').disabled = true; say(_L('กำลังบันทึก…','Saving…'), 'var(--muted2)');
   try{
     await gsWriteAuth();   // v92
+    // v94 — รอบก่อนลงชีตแล้วแต่ไม่ได้คำตอบ → ยอดชุดเดิมของวันเดิมอยู่ในชีตแล้ว ไม่ต้องลงซ้ำ
+    if(rcSave.retry) plan.rows = plan.rows.filter(r => { const x = reconMap && reconMap[r.account]; return !(x && x.date === date && Math.abs(x.actual - r.actual) < 0.005); });
+    if(!plan.rows.length){ rcSave.retry = false; rcClose(); savedToast(); $('rc-save').disabled = false; return; }
     let header = null;
     try{ header = ((await gsApi('/values/' + encodeURIComponent('Reconcile!A1:Z1'))).values || [])[0] || []; }
     catch(e){
@@ -13433,10 +13808,10 @@ async function rcSave(){
     if(values.some(v => !v)) throw new Error(_L('แท็บ Reconcile ไม่มีคอลัมน์ Account / Actual_Balance ที่แถว 1','The Reconcile tab has no Account / Actual_Balance header in row 1'));
     await gsApi('/values/' + encodeURIComponent('Reconcile!A1') + ':append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS',
       {method:'POST', body:JSON.stringify({values})});
-    say(_L(`บันทึก ${values.length} บัญชีแล้ว — กำลังดึงข้อมูลใหม่`, `Saved ${values.length} account(s) — refreshing`), 'var(--income)');
-    try{ await gsSync({light:true}); }catch(e){}
+    rcSave.retry = false;
     rcClose(); savedToast();
-  }catch(e){ say(e.message); }
+    gsSync({light:true, quiet:true});
+  }catch(e){ rcSave.retry = e.status === 0 || e.status >= 500; say(e.message); }
   $('rc-save').disabled = false;
 }
 
@@ -13466,16 +13841,17 @@ document.addEventListener('keydown', e => { if(e.key === 'Escape') fabClose(); }
 /* v73 — Esc ปิดฟอร์มเพิ่ม/แก้รายการ (ธุรกรรม · ลงทุน) เหมือนฟอร์มเอกสาร
    ไม่ปิดระหว่างกำลังบันทึก (ปุ่มบันทึกถูก disable) — กันผู้ใช้เข้าใจว่ายกเลิกแล้วแต่ชีตยังถูกเขียน */
 /* v91 — บันทึกสำเร็จแล้วฟอร์มปิดเงียบ ๆ ผู้ใช้ไม่รู้ว่าลงชีตหรือยัง → ข้อความยืนยันสั้น ๆ 2.5 วินาที */
-function savedToast(kind){
+function appToast(msg, ms){
   let el = $('saved-toast');
   if(!el){ el = document.createElement('div'); el.id = 'saved-toast'; el.setAttribute('role','status'); document.body.appendChild(el); }
-  el.textContent = kind === 'del' ? _L('🗑 ลบออกจากชีตแล้ว','🗑 Deleted from the sheet') : _L('✓ บันทึกลงชีตแล้ว','✓ Saved to the sheet');
-  el.classList.add('show'); clearTimeout(savedToast._t); savedToast._t = setTimeout(() => el.classList.remove('show'), 2500);
+  el.textContent = msg;
+  el.classList.add('show'); clearTimeout(appToast._t); appToast._t = setTimeout(() => el.classList.remove('show'), ms || 2500);
 }
+const savedToast = kind => appToast(kind === 'del' ? _L('🗑 ลบออกจากชีตแล้ว','🗑 Deleted from the sheet') : _L('✓ บันทึกลงชีตแล้ว','✓ Saved to the sheet'));
 document.addEventListener('keydown', e => {
   if(e.key !== 'Escape') return;
   // v91 — ฟอร์มใหม่ (รายการราคา/ประกัน · ยอดจริง · หนี้) ปิดด้วย Esc ได้เหมือนฟอร์มอื่น · ฟอร์มที่ซ้อนอยู่บนสุดปิดก่อน · ไม่ปิดระหว่างบันทึก
-  for(const [id, save, close] of [['srf-modal','srf-save',srfClose], ['rc-modal','rc-save',rcClose], ['dbf-modal','dbf-save',dbfClose]]){
+  for(const [id, save, close] of [['srf-modal','srf-save',srfClose], ['rc-modal','rc-save',rcClose], ['dbf-modal','dbf-save',dbfClose], ['st-modal','st-cancel',stateClose]]){
     const m = $(id);
     if(m && m.classList.contains('show')){
       const b = $(save), busy = b && b.disabled && !!document.querySelector('#' + id + ' .gs-input');
@@ -13514,60 +13890,61 @@ async function atSubmitForm(){
   if(!(f.qty > 0))     return say('จำนวนต้องมากกว่า 0', 'var(--expense)');
   if(f.txType === 'Dividend Payout' && !(f.price > 0)) return say(_L('ใส่ปันผลต่อหุ้น','Enter the dividend per share'), 'var(--expense)');   // v93
   if(!(f.price >= 0))  return say(_L('ใส่ราคาต่อหน่วย','Enter the price per unit'), 'var(--expense)');
-  // v92 — รายการที่น่าจะซ้ำ (วัน · ticker · ประเภท · จำนวน · ราคาเดียวกัน): เตือนครั้งแรก · กดบันทึกอีกครั้ง = ยืนยัน
-  if(!atEditRow){
-    const sig = [f.date, f.txType, f.ticker, f.qty, f.price].join('|');
-    const dup = findDuplicateAt(tracker, {date:f.date, ticker:f.ticker, txType:f.txType, qty:f.qty, price:f.price});
-    if(dup.length && atDupAck !== sig){
-      atDupAck = sig;
-      const r = dup[dup.length - 1];
-      return say('⚠ ' + _L(`มีรายการนี้ในชีตแล้ว (แถว ${r.sheetRow} · ${r.txType} ${r.ticker} ${r.qty}) — ถ้าเป็นอีกรายการจริง กดบันทึกอีกครั้ง`,
-                           `This looks like row ${r.sheetRow} (${r.txType} ${r.ticker} ${r.qty}) — if it really is another one, press Save again`), 'var(--debt)');
-    }
-  }
 
+  let edit = atEditRec, need = 0, same = null;
   btn.disabled = true; del.disabled = true;
-  say('กำลังบันทึก…');
+  say(_L('กำลังบันทึก…','Saving…'));
   try{
-    if(atEditRow){
-      await atEditRowWrite(atEditRow, f, (tracker || []).find(r => r.sheetRow === atEditRow));
-      say('แก้แถว ' + atEditRow + ' แล้ว — กำลังดึงข้อมูลใหม่', 'var(--income)');
+    await gsWriteAuth();   // v92 · v94 — ข้อมูลในจอเก่า/รอบก่อนไม่ได้คำตอบ → อ่านชีตใหม่ให้แล้ว จึงตรวจซ้ำหลังบรรทัดนี้
+    if(!atSheetMeta) throw new Error(_L('ยังไม่รู้โครงสร้างชีต — กด Sync ก่อน 1 ครั้ง','Sheet layout unknown — press Sync once first'));
+    const F = await _atFormulas();
+    const R = {date:f.date, txType:f.txType, ticker:f.ticker, qty:f.qty, price:F[atSheetMeta.cols.price] ? null : f.price};
+    same = r => sameAt(r, R); edit = edit || maybeRow('Asset_Tracker', tracker);
+    if(edit){
+      const row = await gsLocate('Asset_Tracker', atFindRow(edit, R), () => [atGuardSpec(edit), atGuardSpec(R)]);
+      await gsWriteCells('Asset_Tracker', row, atCellPlan(f, F));   // คอลัมน์สูตรไม่ต้องแตะ (มันอยู่ของมันอยู่แล้ว)
+      ownDrop('Asset_Tracker', row);
     } else {
-      const w = await atAppendRow(f);
-      say('บันทึกลง Asset_Tracker แถว ' + w.row
-          + (w.formulaCols ? ` (คัดลอกสูตร ${w.formulaCols} คอลัมน์)` : '')
-          + ' — กำลังดึงข้อมูลใหม่', 'var(--income)');
+      // v92 — รายการที่น่าจะซ้ำ (วัน · ticker · ประเภท · จำนวน · ราคาเดียวกัน): เตือนครั้งแรก · กดบันทึกอีกครั้ง = ยืนยัน
+      const sig = [f.date, f.txType, f.ticker, f.qty, f.price].join('|');
+      const dup = findDuplicateAt(tracker, {date:f.date, ticker:f.ticker, txType:f.txType, qty:f.qty, price:f.price});
+      if(dup.length && atDupAck !== sig){
+        atDupAck = sig;
+        const r = dup[dup.length - 1];
+        return say('⚠ ' + _L(`มีรายการนี้ในชีตแล้ว (แถว ${r.sheetRow} · ${r.txType} ${r.ticker} ${r.qty}) — ถ้าเป็นอีกรายการจริง กดบันทึกอีกครั้ง`,
+                             `This looks like row ${r.sheetRow} (${r.txType} ${r.ticker} ${r.qty}) — if it really is another one, press Save again`), 'var(--debt)');
+      }
+      need = tracker.filter(same).length + 1;
+      const row = await atAppendRow(f);
+      ownAdd({tab:'Asset_Tracker', row, need, same, rows:() => tracker, spec:() => atGuardSpec(R), add:() => atAppendRow(f), label:[f.date, f.txType, f.ticker, f.qty].join(' · ')});
     }
-    await gsSync({light:true});
     atCloseForm(); savedToast();
+    gsSync({light:true, quiet:true});
   }catch(e){
+    if(e.maybe && need) _maybe = {tab:'Asset_Tracker', same, need};
     say(e.message, 'var(--expense)');
-  }
-  btn.disabled = false; del.disabled = false;
+  }finally{ btn.disabled = false; del.disabled = false; }
 }
 
 async function atDeleteCurrent(){
-  if(!atEditRow) return;
-  const rec  = (tracker || []).find(r => r.sheetRow === atEditRow);
-  const what = rec ? `${rec.txType} ${rec.ticker} · ${rec.qty} หน่วย · ${fmt(Math.abs(rec.amtTHB))}`
-                   : 'แถว ' + atEditRow;
-  if(!confirm('ลบรายการลงทุนนี้ออกจากชีตถาวร?\n\n' + what
-      + '\n\nกู้คืนได้ที่ File → Version history ใน Google Sheets')) return;
-
+  const rec = atEditRec; if(!rec) return;
+  const what = `${rec.txType} ${rec.ticker} · ${rec.qty} ${_L('หน่วย','units')} · ${fmt(Math.abs(rec.amtTHB))}`;
+  if(!confirm(_L('ลบรายการลงทุนนี้ออกจากชีตถาวร?\n\n' + what + '\n\nกู้คืนได้ที่ File → Version history ใน Google Sheets',
+                 'Delete this investment entry from the sheet?\n\n' + what + '\n\nRecover via File → Version history in Google Sheets'))) return;
   const btn = $('at-f-save'), del = $('at-f-del'), st = $('at-f-status');
   const say = (m,c) => { st.textContent = m; st.style.color = c || 'var(--muted2)'; };
-
   btn.disabled = true; del.disabled = true;
-  say('กำลังลบ…');
+  say(_L('กำลังลบ…','Deleting…'));
   try{
-    await atDeleteRowNum(atEditRow, rec);
-    say('ลบแล้ว — กำลังดึงข้อมูลใหม่', 'var(--income)');
-    await gsSync({light:true});
+    await gsWriteAuth();   // v92
+    const row = await gsLocate('Asset_Tracker', atFindRow(rec), () => [atGuardSpec(rec)]);
+    await gsDeleteRow('Asset_Tracker', row);
+    ownDrop('Asset_Tracker', row);
     atCloseForm(); savedToast('del');
+    gsSync({light:true, quiet:true});
   }catch(e){
     say(e.message, 'var(--expense)');
-  }
-  btn.disabled = false; del.disabled = false;
+  }finally{ btn.disabled = false; del.disabled = false; }
 }
 
 // จำว่าผู้ใช้พิมพ์ยอดรวมเองหรือยัง — ถ้าพิมพ์แล้วห้ามคำนวณทับ
@@ -14077,6 +14454,19 @@ document.addEventListener('DOMContentLoaded', () => {
   </div>
 </div>
 
+<!-- v94 — ค่าที่ตั้งไว้ไม่ตรงกันระหว่างเครื่อง: เลือกค่าที่จะใช้ (stateOpen) -->
+<div id="st-modal" class="gs-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="st-title">
+  <div class="gs-modal acct-modal">
+    <div class="gs-modal-close" onclick="stateClose()" role="button" aria-label="Close">✕</div>
+    <div class="gs-modal-title" id="st-title"></div>
+    <div class="dbf-help" id="st-help"></div>
+    <div id="st-body"></div>
+    <div class="gs-modal-actions">
+      <button class="gs-save-btn" id="st-save" onclick="stateResolve()"></button>
+      <button class="gs-cancel-btn" id="st-cancel" onclick="stateClose()"></button>
+    </div>
+  </div>
+</div>
 <!-- v87 — จดยอดจริงจากแอปธนาคาร (แท็บ Reconcile) -->
 <div id="rc-modal" class="gs-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="rc-title">
   <div class="gs-modal acct-modal rc-modal">

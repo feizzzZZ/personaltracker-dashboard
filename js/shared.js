@@ -16,23 +16,30 @@ window.LOC = window.LOC || 'th-TH-u-ca-gregory';
 //   • XIRR engine
 // กติกา: ไฟล์นี้ห้ามแตะ DOM ของหน้าใดหน้าหนึ่ง — pure data layer เท่านั้น
 // ═══════════════════════════════════════════════════════════════════
-const APP_BUILD = 'v93';
+const APP_BUILD = 'v94';
 console.log('[FinanceTracker shared] build', APP_BUILD);
 window.SHARED_BUILD = APP_BUILD;   // v45 — ให้ index.html ตรวจได้ว่าเวอร์ชันตรงกัน
  
+/* v94 — fetch + อ่าน JSON พร้อมเวลาสูงสุด: เน็ตมือถือค้าง (มีสัญญาณแต่ไม่มีข้อมูล) เดิมรอเป็นนาที และ gsSync รอตามไปด้วย
+   ไม่ ok → throw ที่มี .status ให้ผู้เรียกแยก 404 (ยังไม่มีไฟล์) ออกจากปัญหาจริง */
+async function fetchJson(url, opt, ms){
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms || 10000);
+  try{
+    const r = await fetch(url, Object.assign({}, opt, {signal: ac.signal}));
+    if(!r.ok) throw Object.assign(new Error('HTTP ' + r.status), {status: r.status});
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+
 // ═══ Method 3 — pipeline JSON layer + loadMarketData (merge chain) ═══
 // ── METHOD 3: GitHub Actions pipeline (market-data.json ใน repo เดียวกัน) ──
 function loadActions(){ try{ return JSON.parse(localStorage.getItem('finOS_actions')||'null'); }catch(e){ return null; } }
 async function fetchActionsData(){
   try{
-    /* BUGFIX v48 #20 — cache-bust เดิมใช้ "วันที่" อย่างเดียว
-       แต่ pipeline รัน 2 ครั้ง/วัน (06:30 และ 18:30) รอบบ่ายจึงถูก
-       HTTP cache ของเบราว์เซอร์/CDN กลืนหายทั้งรอบ เพราะ URL ไม่เปลี่ยน
-       เปลี่ยนเป็นถังละ 1 ชม. + cache:'no-store' ให้ชัดเจนไปเลย */
-    const bucket = Math.floor(Date.now()/36e5);        // เปลี่ยนทุกชั่วโมง
-    const r = await fetch('data/market-data.json?t='+bucket, {cache:'no-store'});
-    if(!r.ok){ console.warn('[Actions] market-data.json HTTP '+r.status); return null; }
-    const j = await r.json();
+    /* v48 #20 — ห้ามใช้ของใน HTTP cache โดยไม่ถาม server (pipeline รันวันละ 2 รอบ URL เดิม)
+       v94 — 'no-cache' = ถามทุกครั้งว่าเปลี่ยนไหม ไม่เปลี่ยนได้ 304 ไม่ต้องโหลดซ้ำ
+             (เดิม no-store: ทุก 5 นาทีโหลดใหม่ทั้ง 320 KB ทั้งที่ไฟล์เปลี่ยนวันละ 2 ครั้ง) */
+    const j = await fetchJson('data/market-data.json', {cache:'no-cache'});
     if(j && j.error){ console.warn('[Actions] offline — ไม่มีข้อมูลใน cache'); return null; }
     if(j && j.data){
       localStorage.setItem('finOS_actions', JSON.stringify(j));
@@ -642,21 +649,21 @@ async function fetchExternalData(force){
      แก้: savedAt = เวลาที่ "พยายามดึง" (ใช้คุม TTL อย่างเดียว)
           แต่ละราคามี t = เวลาที่ดึงได้จริง ซึ่งเปลี่ยนเฉพาะเมื่อดึงสำเร็จ */
   const out = { savedAt: Date.now(), fng: cached?.fng||null, prices: cached?.prices||null };
-  try{
-    const r = await fetch('https://api.alternative.me/fng/?limit=365');
-    const j = await r.json();
-    if(j && j.data && j.data.length){
-      out.fng = { value:+j.data[0].value, cls:j.data[0].value_classification,
-                  history: j.data.map(d=>({t:+d.timestamp*1000, v:+d.value})).reverse() };
-    }
-  }catch(e){ console.warn('[Ext] alternative.me:', e.message); }
-  try{
-    const r = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd,thb&include_24hr_change=true');
-    const j = await r.json();
+  // v94 — สองบริการนี้ไม่เกี่ยวกัน: ดึงพร้อมกันและรอไม่เกิน 6 วินาที (เดิมต่อคิวกันและรอไม่จำกัด → sync ทั้งรอบช้าตามเว็บนอก)
+  const get = (name, url) => fetchJson(url, null, 6000).catch(e => { console.warn('[Ext] '+name+':', e.message); return null; });
+  const [f, p] = await Promise.all([
+    get('alternative.me', 'https://api.alternative.me/fng/?limit=365'),
+    get('coingecko', 'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd,thb&include_24hr_change=true'),
+  ]);
+  if(f && f.data && f.data.length){
+    out.fng = { value:+f.data[0].value, cls:f.data[0].value_classification,
+                history: f.data.map(d=>({t:+d.timestamp*1000, v:+d.value})).reverse() };
+  }
+  if(p && p.bitcoin){
     const tNow = Date.now();
-    if(j && j.bitcoin) out.prices = { BTCUSD:{v:j.bitcoin.usd, chg:j.bitcoin.usd_24h_change, thb:j.bitcoin.thb, t:tNow},
-                                      ETHUSD:{v:j.ethereum?.usd, chg:j.ethereum?.usd_24h_change, thb:j.ethereum?.thb, t:tNow} };
-  }catch(e){ console.warn('[Ext] coingecko:', e.message); }
+    out.prices = { BTCUSD:{v:p.bitcoin.usd, chg:p.bitcoin.usd_24h_change, thb:p.bitcoin.thb, t:tNow},
+                   ETHUSD:{v:p.ethereum?.usd, chg:p.ethereum?.usd_24h_change, thb:p.ethereum?.thb, t:tNow} };
+  }
   localStorage.setItem('finOS_ext', JSON.stringify(out));
   return out;
 }
@@ -840,16 +847,13 @@ function loadFundamentals(){
 }
 async function fetchFundamentals(){
   try{
-    const bucket = Math.floor(Date.now()/36e5);
-    const r = await fetch('data/fundamentals.json?t='+bucket, {cache:'no-store'});
-    if(!r.ok){ if(r.status !== 404) console.warn('[fund] fundamentals.json HTTP '+r.status); return null; }
-    const j = await r.json();
+    const j = await fetchJson('data/fundamentals.json', {cache:'no-cache'});
     if(j && j.tickers){
       _fundCache = j;
       try{ localStorage.setItem(FUND_KEY, JSON.stringify(j)); }catch(e){ console.warn('[fund] เก็บ cache ไม่ได้ (quota?)'); }
       return j;
     }
-  }catch(e){ console.warn('[fund] ดึง fundamentals.json ไม่สำเร็จ:', e.message); }
+  }catch(e){ if(e.status !== 404) console.warn('[fund] ดึง fundamentals.json ไม่สำเร็จ:', e.message); }
   return null;
 }
 function fundOf(ticker){
@@ -1765,18 +1769,10 @@ function loadBotPaper(){
 }
 async function fetchBotPaper(){
   try{
-    // cache-bust ถังละชั่วโมง + no-store — เหตุผลเดียวกับ fetchActionsData()
-    const bucket = Math.floor(Date.now()/36e5);
-    const r = await fetch('data/bot-paper.json?t='+bucket, {cache:'no-store'});
-    if(!r.ok){
-      // 404 = ยังไม่เคยรัน bot เลย ไม่ใช่ error ที่ต้องตะโกน
-      if(r.status !== 404) console.warn('[bot] bot-paper.json HTTP '+r.status);
-      return null;
-    }
-    const j = await r.json();
+    const j = await fetchJson('data/bot-paper.json', {cache:'no-cache'});   // เหตุผลเดียวกับ fetchActionsData()
     if(j && j.stats){ localStorage.setItem('finOS_bot', JSON.stringify(j)); return j; }
     console.warn('[bot] bot-paper.json ไม่มีคีย์ stats — รูปแบบไฟล์เปลี่ยน?');
-  }catch(e){ console.warn('[bot] ดึง bot-paper.json ไม่สำเร็จ:', e.message); }
+  }catch(e){ if(e.status !== 404) console.warn('[bot] ดึง bot-paper.json ไม่สำเร็จ:', e.message); }   // 404 = ยังไม่เคยรัน bot
   return null;
 }
 // คืน {state, age, stale} หรือ null — ต้องตรวจอายุเสมอ ด้วยเหตุผลเดียวกับ
@@ -3081,13 +3077,21 @@ function docDriveIds(docs){
 // ฟอร์มแก้/ลบอ้างเลขแถวจากรอบ sync ล่าสุด (หรือจาก cache อายุถึง 24 ชม.)
 // ถ้าระหว่างนั้นมีการแทรก/ลบแถวในชีต (อีกเครื่อง · แก้ในชีตตรง ๆ) เลขแถวเดิมชี้ไปที่รายการอื่นแล้ว
 // → เดิมเขียนทับ/ลบรายการผิดตัวเงียบ ๆ · ตอนนี้อ่านแถวสดมาเทียบก่อนทุกครั้ง
-// spec: [{col, expect, kind:'date'|'text'|'upper', blank}] · blank = ค่าที่ parser ใช้แทนช่องว่าง
+// spec: [{col, expect, kind:'date'|'text'|'upper'|'num', blank, tol, abs}] · blank = ค่าที่ parser ใช้แทนช่องว่าง
+// v94 — 'num' = ยอด/จำนวน/ราคา: เดิมตรวจแค่ วัน+ประเภท+หมวด → แถวข้าง ๆ ที่เป็นวัน/หมวดเดียวกันแต่คนละยอดผ่านการตรวจ แล้วโดนเขียนทับ
+//       อ่านตัวเลขแบบเดียวกับ parser ของแอป (parseFloat · ช่องว่าง/อ่านไม่ออก = 0) ไม่งั้นแถวที่แอปอ่านเพี้ยนอยู่แล้วจะแก้ไม่ได้เลย
 function sheetRowMatches(row, spec){
   const r = row || [];
   const diff = [];
   (spec || []).forEach(s => {
     if(s == null || s.col == null || s.col < 0) return;
     const raw = r[s.col];
+    if(s.kind === 'num'){
+      let a = parseFloat(raw) || 0, b = Number(s.expect) || 0;
+      if(s.abs){ a = Math.abs(a); b = Math.abs(b); }
+      if(Math.abs(a - b) > (s.tol || 0) + Math.abs(b) * 1e-9) diff.push({col: s.col, want: String(b), got: String(a)});
+      return;
+    }
     let got, want = s.expect == null ? '' : String(s.expect);
     if(s.kind === 'date') got = docDateIso(raw);
     else {
@@ -3099,6 +3103,27 @@ function sheetRowMatches(row, spec){
     if(got !== want) diff.push({col: s.col, want, got});
   });
   return { ok: diff.length === 0, diff };
+}
+
+/* v94 — หา "รายการเดิม" ในข้อมูลชุดใหม่: อีกเครื่องลบ/แทรกแถวข้างบน เลขแถวเลื่อน แต่รายการยังอยู่
+   sameTx / sameAt = ตรงทุกช่องที่คนกรอก · loose = ไม่ดูข้อความ (Sheets แปลงข้อความอย่าง "1-2" เป็นวันที่เองได้ → เทียบข้อความแล้วจะนึกว่ารายการหาย) */
+function sameTx(a, b, loose){
+  if(!a || !b || a.dateStr !== b.dateStr || a.type !== b.type) return false;
+  if(!loose && ((a.category || 'Other') !== (b.category || 'Other') || (a.details || '') !== (b.details || ''))) return false;
+  const A = a.acct || {}, B = b.acct || {};
+  return Object.keys({...A, ...B}).every(k => Math.abs((Number(A[k]) || 0) - (Number(B[k]) || 0)) < 0.005);
+}
+function sameAt(a, b){
+  if(!a || !b) return false;
+  const iso = d => d instanceof Date ? isoLocal(d) : String(d || '').slice(0, 10);
+  const near = (x, y) => Math.abs((Number(x) || 0) - (Number(y) || 0)) <= Math.abs(Number(y) || 0) * 1e-9;
+  return iso(a.date) === iso(b.date) && String(a.ticker || '').toUpperCase() === String(b.ticker || '').toUpperCase()
+    && a.txType === b.txType && near(a.qty, b.qty) && (b.price == null || near(a.price, b.price));   // b.price = null → ช่องราคาเป็นสูตรในชีต ไม่ได้มาจากฟอร์ม
+}
+// แถวที่ตรงและใกล้เลขแถวเดิมที่สุด (รายการเหมือนกันเป๊ะสองแถว = แก้แถวไหนก็ได้ผลเท่ากัน) · ไม่มี → null
+function nearestRow(rows, same, near, key){
+  const k = key || 'sheetRow';
+  return (rows || []).filter(same).sort((a, b) => Math.abs(a[k] - near) - Math.abs(b[k] - near))[0] || null;
 }
 
 // ═══ v77 — หนี้สิน: แท็บ Debts (หนี้ 1 ก้อน = 1 แถว) ═══════════════════════════════
@@ -3512,4 +3537,191 @@ function reconStaleList(bals, reconMap, maxAgeDays, now){
     if(age > maxAge) out.push({ name: b.name, date: rec.date, ageDays: age });
   });
   return out.sort((a, b) => b.ageDays - a.ageDays);
+}
+
+/* ══ v94 — ใช้หลายเครื่องพร้อมกัน: ค่าที่ตั้งในแอปเก็บในชีต ══════════════════════════════════════════
+   เดิมงบ · เป้าหมาย · ดอกเบี้ยหนี้ · เป้าปรับสมดุล อยู่ใน localStorage ของแต่ละเครื่อง → ตั้งบนเว็บ มือถือไม่เห็นเลย
+   ตอนนี้อยู่ในแท็บ App_State (Key | Value | Updated | Device) "ค่าละแถว" ไม่ใช่ก้อนเดียว:
+   เว็บแก้งบอาหาร พร้อมกับมือถือเพิ่มเป้าหมาย = ได้ทั้งคู่ ไม่มีใครทับใคร
+   แถว 2 = rev — เปลี่ยนทุกครั้งที่มีเครื่องไหนเขียนชีต → เครื่องอื่นอ่านช่องเดียวก็รู้ว่าต้องดึงใหม่ไหม
+
+   รวมสามทาง: base (ค่าที่ตรงกันครั้งล่าสุด) · เครื่องนี้ · ในชีต
+     ฝั่งเดียวเปลี่ยน → เอาฝั่งนั้น · เปลี่ยนทั้งคู่ไม่เหมือนกัน → conflicts (ให้คนเลือก ไม่เดา)
+     ลบ = เขียน Value ว่าง (ไม่ใช่ลบแถว) · "ไม่มีแถว" ไม่ได้แปลว่าลบ — เผลอลบแท็บนี้ทิ้ง ค่าในเครื่องต้องไม่หายตาม
+     ไม่มี key ใน localStorage เลย = เครื่องใหม่/ล้างเบราว์เซอร์ ไม่ใช่ "ลบทุกอย่าง"
+   ห้ามใส่ที่นี่: Client ID · กุญแจแจ้งเตือน · token บอท (ความลับ/ค่าเฉพาะเครื่อง)
+   ตัวคำนวณล้วน — อ่าน/เขียนชีตอยู่ใน index.html (stateTake / statePush) · ทดสอบ: tests/test_state.cjs */
+const STATE_TAB = 'App_State';
+const STATE_HEADER = ['Key', 'Value', 'Updated', 'Device',
+  'Finance OS เก็บงบ · เป้าหมาย · ดอกเบี้ยหนี้ไว้ที่นี่ให้ทุกเครื่องเห็นตรงกัน — แก้ในแอป ไม่ต้องแก้ที่นี่ (managed by the app)'];
+const STATE_GROUPS = [
+  { id:'budget',   ls:'finOS_budget_v1' },                 // {exp_Food: 5000}
+  { id:'goal',     ls:'finance_os_goals_v1', list:true },  // [{id, name, …}] — เป้าละแถว
+  { id:'debtApr',  ls:'finOS_debtCfg', path:'apr' },       // {'Card C': 16}
+  { id:'debtFree', ls:'finOS_debtCfg', path:'free' },
+  { id:'debt',     ls:'finOS_debtCfg', omit:['apr', 'free'] },
+  { id:'goalCfg',  ls:'finOS_goalCfg' },
+  { id:'set',      whole:{ targets:'finOS_targets', rebalTargets:'finOS_rebalTargets', rebalOpts:'finOS_rebalOpts', holdingTags:'finOS_holdingTags' } },
+  { id:'vlog',     ls:'finOS_valueLog',   union:true },    // มูลค่าพอร์ตรายวันที่แต่ละเครื่องจดไว้ — เดือนละแถว รวมกันตามวันที่
+  { id:'read',     ls:'finOS_notifRead',  union:true },    // แจ้งเตือนที่อ่านแล้ว
+];
+const _stGroup = k => STATE_GROUPS.find(g => g.id === String(k).split(':')[0]);
+const _stName  = k => String(k).slice(String(k).indexOf(':') + 1);
+const _stObj   = s => { try{ const v = JSON.parse(s); return v && typeof v === 'object' ? v : null; }catch(e){ return null; } };
+// ลำดับ key ไม่มีผล — ค่าเดียวกันจากสองเครื่องต้องได้ข้อความเดียวกัน
+function stableJson(v){
+  if(v === undefined) return 'null';
+  if(v === null || typeof v !== 'object') return JSON.stringify(v);
+  if(Array.isArray(v)) return '[' + v.map(stableJson).join(',') + ']';
+  return '{' + Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + stableJson(v[k])).join(',') + '}';
+}
+// มูลค่าพอร์ต: เก็บย้อนหลัง 23 เดือน (ในเครื่องเก็บ 730 วันล่าสุด — ถ้าชีตมีเก่ากว่านั้น จะเติมกลับแล้วโดนตัดวนไป)
+const _stCut = today => { const n = (+today.slice(0, 4)) * 12 + (+today.slice(5, 7)) - 1 - 23; return Math.floor(n / 12) + '-' + String(n % 12 + 1).padStart(2, '0'); };
+
+// localStorage → {items: {key: json}, known: {กลุ่ม/คีย์ที่เครื่องนี้มีข้อมูล: true}}
+// get(key) → string|null · opt = {today:'YYYY-MM-DD', union:true (รวมกลุ่ม vlog/read), readIds:[id แจ้งเตือนที่ยังอยู่ในรายการ]}
+function stateFlatten(get, opt){
+  opt = opt || {};
+  const items = {}, known = {};
+  const num = v => typeof v === 'string' && v.trim() !== '' && isFinite(v) ? Number(v) : v;   // "5000" กับ 5000 = ค่าเดียวกัน
+  const put = (k, v) => { if(v !== null && v !== undefined) items[k] = stableJson(v); };
+  STATE_GROUPS.forEach(g => {
+    if(g.whole){
+      Object.entries(g.whole).forEach(([n, ls]) => { const v = _stObj(get(ls)); if(v){ known[g.id + ':' + n] = true; put(g.id + ':' + n, v); } });
+      return;
+    }
+    if(g.union && !opt.union) return;
+    const raw = _stObj(get(g.ls));
+    if(!raw) return;
+    known[g.id] = true;
+    if(g.id === 'vlog'){
+      const cut = _stCut(opt.today), by = {};
+      raw.forEach(e => { if(e && e.d && e.d < opt.today && e.d.slice(0, 7) >= cut) (by[e.d.slice(0, 7)] = by[e.d.slice(0, 7)] || []).push(e); });   // วันนี้ยังเปลี่ยนได้ทั้งวัน → ส่งเมื่อจบวัน
+      Object.keys(by).forEach(m => put('vlog:' + m, by[m].sort((a, b) => a.d < b.d ? -1 : 1)));
+    } else if(g.id === 'read'){
+      const live = new Set(opt.readIds || []);
+      put('read:ids', raw.filter(id => live.has(id)));
+    } else if(g.list) raw.forEach(x => { if(x && x.id) put(g.id + ':' + x.id, x); });
+    else {
+      const o = g.path ? raw[g.path] || {} : raw;
+      Object.keys(o).forEach(n => { if(!(g.omit || []).includes(n)) put(g.id + ':' + n, num(o[n])); });
+    }
+  });
+  return { items, known };
+}
+
+// แถวของแท็บ App_State (รวมหัวตาราง) → {rev, revRow, items: {key: {v: json|null (ลบแล้ว), t, dev, row, bad}}, rows}
+function stateParse(rows){
+  const out = { rev: null, revRow: null, items: {}, rows: (rows || []).length };
+  (rows || []).forEach((r, i) => {
+    const k = r && r[0] != null ? String(r[0]).trim() : '';
+    if(!i || !k) return;
+    const raw = r[1] == null ? '' : String(r[1]);
+    if(k === 'rev'){ if(!out.revRow){ out.rev = raw || null; out.revRow = i + 1; } return; }   // แถวแรกเท่านั้น
+    const x = { v: null, t: Date.parse(r[2]) || 0, dev: r[3] == null ? '' : String(r[3]), row: i + 1 };
+    if(raw !== ''){ try{ x.v = stableJson(JSON.parse(raw)); }catch(e){ x.bad = true; } }   // มีคนแก้ในชีตจนอ่านไม่ออก
+    // สองเครื่องเพิ่มคีย์เดียวกันพร้อมกัน = สองแถว → ใช้แถวที่ใหม่กว่า
+    if(!out.items[k] || x.t >= out.items[k].t) out.items[k] = x;
+  });
+  return out;
+}
+
+// กลุ่มที่ "รวมกันได้เสมอ" · L, R = json หรือ null
+function stateUnion(id, L, R){
+  const a = L ? JSON.parse(L) : [], b = R ? JSON.parse(R) : [];
+  if(id === 'read') return stableJson([...new Set(b.concat(a))].slice(-800));   // ต่อท้ายเสมอ (ลำดับในชีตเป็นหลัก) → สองเครื่องได้ผลเดียวกัน
+  const score = e => (e.nw != null ? 2 : 0) + (e.partial ? 0 : 1), by = {};      // วันซ้ำ: แถวที่ข้อมูลครบกว่า · เท่ากัน = ในชีต
+  b.forEach(e => { if(e && e.d) by[e.d] = e; });
+  a.forEach(e => { if(e && e.d && (!by[e.d] || score(e) > score(by[e.d]))) by[e.d] = e; });
+  return stableJson(Object.keys(by).sort().map(d => by[d]));
+}
+
+// base = {key: json|null} · local = stateFlatten() · remote = stateParse()
+// → {apply: เขียนลงเครื่อง, push: เขียนลงชีต, conflicts: [{key, local, remote, dev}], base: ใหม่}
+function stateMerge(base, local, remote, opt){
+  opt = opt || {};
+  const B = base || {}, R = (remote && remote.items) || {}, has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const out = { apply: {}, push: {}, conflicts: [], base: {} };
+  const cut = opt.today ? _stCut(opt.today) : '';
+  Object.keys({ ...B, ...local.items, ...R }).forEach(k => {
+    const g = _stGroup(k);
+    if(!g) return;                                        // คีย์จากแอปรุ่นใหม่กว่า → ไม่แตะ
+    const l = has(local.items, k) ? local.items[k] : null, x = R[k], r = x && !x.bad ? x.v : null;
+    if(g.union){
+      if(!opt.union || (g.id === 'vlog' && _stName(k) < cut)) return;
+      const m = stateUnion(g.id, l, r);
+      if(m !== (l || '[]')) out.apply[k] = m;
+      if(m !== (r || '[]')) out.push[k] = m;
+      return;
+    }
+    if(!(local.known[g.id] || local.known[k])){           // เครื่องนี้ไม่มีข้อมูลกลุ่มนี้เลย → รับจากชีต
+      if(r != null) out.apply[k] = r;
+      if(x && !x.bad) out.base[k] = r;
+      return;
+    }
+    const known = has(B, k), b = known ? B[k] : null;
+    if(!x || x.bad){                                      // ในชีตไม่มีแถวนี้ (ไม่ใช่ "ถูกลบ") → เติมจากเครื่องนี้
+      if(l != null) out.push[k] = l;
+      return;
+    }
+    if(l === r){ out.base[k] = r; return; }
+    if(known ? l === b : l == null){ out.apply[k] = r; out.base[k] = r; return; }     // เปลี่ยนจากเครื่องอื่นฝั่งเดียว
+    if(known && r === b){ out.push[k] = l; out.base[k] = b; return; }                  // เปลี่ยนจากเครื่องนี้ฝั่งเดียว
+    out.conflicts.push({ key: k, local: l, remote: r, dev: x.dev });
+    if(known) out.base[k] = b;
+  });
+  return out;
+}
+
+// เขียนผลลงเครื่อง — get/set(key, string) · คืนรายชื่อ key ของ localStorage ที่เปลี่ยนจริง
+function stateApply(get, set, changes, opt){
+  const docs = {}, touched = new Set();
+  const load = (ls, def) => { if(!(ls in docs)) docs[ls] = _stObj(get(ls)) || def; touched.add(ls); return docs[ls]; };
+  Object.entries(changes || {}).forEach(([k, json]) => {
+    const g = _stGroup(k), n = _stName(k); if(!g) return;
+    const v = json == null ? null : JSON.parse(json);
+    if(g.whole){ if(g.whole[n]){ docs[g.whole[n]] = v || {}; touched.add(g.whole[n]); } return; }
+    if(g.id === 'vlog'){
+      const by = {}; load(g.ls, []).forEach(e => { if(e && e.d) by[e.d] = e; });
+      (v || []).forEach(e => { if(e.d < opt.today) by[e.d] = e; });
+      docs[g.ls] = Object.keys(by).sort().map(d => by[d]).slice(-730);
+    } else if(g.id === 'read') docs[g.ls] = [...new Set((v || []).concat(load(g.ls, [])))].slice(-800);
+    else if(g.list){
+      const a = load(g.ls, []), i = a.findIndex(x => x && x.id === n);
+      if(v == null){ if(i >= 0) a.splice(i, 1); }
+      else if(i >= 0) a[i] = v;
+      else { a.push(v); a.sort((p, q) => (Number(p.createdAt) || Date.parse(p.createdAt) || 0) - (Number(q.createdAt) || Date.parse(q.createdAt) || 0)); }   // ลำดับเดียวกันทุกเครื่อง
+    } else {
+      const root = load(g.ls, {}), o = g.path ? (root[g.path] = root[g.path] || {}) : root;
+      if(v == null) delete o[n]; else o[n] = v;
+    }
+  });
+  return [...touched].filter(ls => { const s = JSON.stringify(docs[ls]); if(s === get(ls)) return false; set(ls, s); return true; });
+}
+
+// rev = r<เวลา ms>-<เครื่อง> (ขึ้นต้นด้วยตัวอักษร Sheets จึงเก็บเป็นข้อความเสมอ)
+function stateRev(dev, now){ return 'r' + (now || Date.now()) + '-' + dev; }
+function stateRevInfo(rev){ const m = /^r(\d+)-(.*)$/.exec(String(rev || '')); return m ? { t: +m[1], dev: m[2] } : null; }
+
+// ข้อความให้คนอ่านตอนค่าไม่ตรงกัน: {th, en} ของชื่อค่า และของค่านั้น
+function stateTitle(k, json){
+  const g = _stGroup(k), n = _stName(k), v = json ? _stObj(json) : null;
+  if(!g) return { th: k, en: k };
+  if(g.id === 'budget'){ const s = n.replace(/^(exp|sav)_/, ''); return n.startsWith('sav_') ? { th: 'เป้าออม ' + s, en: 'Savings target ' + s } : { th: 'งบ ' + s, en: 'Budget ' + s }; }
+  if(g.id === 'goal') return { th: 'เป้าหมาย ' + ((v && v.name) || n), en: 'Goal ' + ((v && v.name) || n) };
+  if(g.id === 'debtApr') return { th: 'ดอกเบี้ย ' + n, en: 'Interest ' + n };
+  if(g.id === 'debtFree') return { th: 'ยอดปลอดดอก ' + n, en: 'Interest-free balance ' + n };
+  const T = { 'debt:minPct': ['ขั้นต่ำบัตร %', 'Minimum payment %'], 'debt:minFloor': ['ขั้นต่ำบัตร ฿', 'Minimum payment ฿'],
+    'goalCfg:expectedReturn': ['ผลตอบแทนคาดหวัง %', 'Expected return %'], 'goalCfg:final': ['เป้าความมั่งคั่ง', 'Wealth target'],
+    'set:targets': ['เป้าสัดส่วนพอร์ต', 'Allocation targets'], 'set:rebalTargets': ['เป้าปรับสมดุล', 'Rebalance targets'],
+    'set:rebalOpts': ['หน่วยซื้อขายขั้นต่ำ', 'Trading lots'], 'set:holdingTags': ['แท็กสินทรัพย์', 'Holding tags'] }[k];
+  return T ? { th: T[0], en: T[1] } : { th: 'ค่าตั้ง ' + n, en: 'Setting ' + n };
+}
+function stateText(k, json){
+  if(json == null) return { th: 'ไม่ได้ตั้ง', en: 'not set' };
+  const v = JSON.parse(json), f = x => Number(x).toLocaleString('en-US', { maximumFractionDigits: 2 });
+  if(typeof v === 'number') return k.startsWith('budget:') && v === 0 ? { th: 'ปิดงบ', en: 'off' } : { th: f(v), en: f(v) };
+  if(k.startsWith('goal:') && v && Number(v.target) > 0) return { th: f(v.target), en: f(v.target) };
+  if(v && typeof v === 'object'){ const n = Object.keys(v).length; return { th: n + ' ค่า', en: n + ' values' }; }
+  return { th: String(v), en: String(v) };
 }

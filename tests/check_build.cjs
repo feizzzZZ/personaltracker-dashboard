@@ -45,6 +45,9 @@ console.log('\n═══ ไฟล์ที่หน้าเว็บ / service
   const shell = [...block.matchAll(/BASE \+ '\/([^']+)'/g)].map(m => m[1]);
   const gone = [...new Set(srcs.concat(shell))].filter(f => !fs.existsSync(path.join(ROOT, f)));
   chk(`<script src> ${srcs.length} ไฟล์ + SHELL_FILES ${shell.length} ไฟล์ มีอยู่จริง`, !gone.length, gone.join(', '));
+  // v94 — แอปเปิดจากไฟล์ในเครื่องเสมอ: สคริปต์ที่ไม่อยู่ในชุด = เปิดตอนไม่มีเน็ตแล้วพัง และได้คนละเวอร์ชันกับ index.html
+  const out = srcs.concat('index.html').filter(f => !shell.includes(f));
+  chk('index.html และทุก <script src> อยู่ใน SHELL_FILES', !out.length, out.join(', '));
 }
 
 console.log(FAIL ? `\n✗ ${FAIL} ข้อไม่ผ่าน` : '\n✓ ผ่านทั้งหมด');
