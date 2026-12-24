@@ -1,0 +1,8 @@
+{
+  "name": "finance-os-native",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ส่วน native ของแอปที่ไม่มี plugin ทางการ: แผ่นล็อกอินของ iOS · ส่งออก PDF",
+  "main": "index.js",
+  "capacitor": { "ios": { "src": "ios" }, "android": { "src": "android" } }
+}

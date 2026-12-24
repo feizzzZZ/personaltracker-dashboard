@@ -1,0 +1,30 @@
+{
+  "name": "finance-os-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Finance OS — แอป iOS / Android จากโค้ดเว็บชุดเดียวกัน (Capacitor)",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "node build-www.mjs",
+    "ios": "node build-www.mjs && cap sync ios && cap open ios",
+    "android": "node build-www.mjs && cap sync android && cap open android",
+    "test": "node test/run.mjs"
+  },
+  "dependencies": {
+    "@aparajita/capacitor-biometric-auth": "10.0.0",
+    "@aparajita/capacitor-secure-storage": "8.0.1",
+    "@capacitor/android": "8.7.2",
+    "@capacitor/app": "8.1.3",
+    "@capacitor/browser": "8.0.6",
+    "@capacitor/core": "8.7.2",
+    "@capacitor/filesystem": "8.1.7",
+    "@capacitor/ios": "8.7.2",
+    "@capacitor/share": "8.0.4",
+    "finance-os-native": "file:plugin"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.7.2",
+    "esbuild": "0.28.2"
+  }
+}

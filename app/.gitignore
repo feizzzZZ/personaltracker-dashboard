@@ -1,0 +1,5 @@
+node_modules/
+www/
+# Client ID / Spreadsheet ID ของผู้ใช้ — ห้าม commit (repo เป็น public)
+config.local.json
+test/out/

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- รูปเดียวกับ icon/ ของเว็บ (scripts/make_icons.py) วาดในกรอบกลางที่ระบบไม่ครอป -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#4cc9f0" android:pathData="M34.28,63.56h4.78a1.88,1.88 0 0 1 1.88,1.88v8.29a1.88,1.88 0 0 1 -1.88,1.88h-4.78a1.88,1.88 0 0 1 -1.88,-1.88v-8.29a1.88,1.88 0 0 1 1.88,-1.88z" />
+    <path android:fillColor="#4cc9f0" android:pathData="M45.83,57.18h4.78a1.88,1.88 0 0 1 1.88,1.88v14.67a1.88,1.88 0 0 1 -1.88,1.88h-4.78a1.88,1.88 0 0 1 -1.88,-1.88v-14.67a1.88,1.88 0 0 1 1.88,-1.88z" />
+    <path android:fillColor="#00d4a0" android:pathData="M57.39,50.09h4.78a1.88,1.88 0 0 1 1.88,1.88v21.75a1.88,1.88 0 0 1 -1.88,1.88h-4.78a1.88,1.88 0 0 1 -1.88,-1.88v-21.75a1.88,1.88 0 0 1 1.88,-1.88z" />
+    <path android:fillColor="#00d4a0" android:pathData="M68.95,40.18h4.78a1.88,1.88 0 0 1 1.88,1.88v31.67a1.88,1.88 0 0 1 -1.88,1.88h-4.78a1.88,1.88 0 0 1 -1.88,-1.88v-31.67a1.88,1.88 0 0 1 1.88,-1.88z" />
+    <path android:strokeColor="#ffd166" android:strokeWidth="1.58" android:strokeLineJoin="round" android:pathData="M36.67,63.56L48.22,57.18L59.78,50.09L71.33,40.18" />
+    <path android:fillColor="#ffd166" android:pathData="M69.17,40.18a2.16,2.16 0 1 0 4.32,0a2.16,2.16 0 1 0 -4.32,0z" />
+</vector>

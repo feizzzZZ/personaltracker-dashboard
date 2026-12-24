@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ไม่ให้ข้อมูลการเงินติดไปกับการสำรองขึ้นคลาวด์หรือการย้ายเครื่อง (เครื่องใหม่ล็อกอินแล้วอ่านจากชีตได้เอง) -->
+<data-extraction-rules>
+    <cloud-backup><exclude domain="root" /></cloud-backup>
+    <device-transfer><exclude domain="root" /></device-transfer>
+</data-extraction-rules>
