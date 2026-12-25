@@ -116,6 +116,8 @@ const PW = 'correct-horse';
       chk('กด "ล็อกตอนนี้": ล็อกจริง ไม่สแกนกลับเข้าเอง มีปุ่ม Face ID ให้กด', await a.view() === 'unlock' && scans() === k && /Face ID/.test(await a.txt('#au-bio')), await a.view());
       await shot(a, 'locked'); n.scan = 'cancel'; await P().click('#au-bio'); await P().waitForTimeout(300);
       chk('ยกเลิกสแกน: ยังล็อกอยู่ ใส่รหัสผ่านได้', await a.view() === 'unlock' && !await a.txt('#au-msg'));
+      const says = []; for(n.scan of ['lockout', 'odd']){ await P().click('#au-bio'); await P().waitForTimeout(300); says.push(await a.txt('#au-msg')); }
+      chk('สแกนไม่ผ่าน: ยังล็อกอยู่ บอกเป็นภาษาไทยว่าทำอะไรต่อได้', await a.view() === 'unlock' && /หลายครั้ง/.test(says[0]) && /ลองใหม่/.test(says[1]) && says.every(s => /รหัสผ่าน/.test(s) && !/[a-z]{4}/i.test(s)), says);
       await P().fill('#au-pw', PW); await P().click('#au-go'); chk('ใส่รหัสผ่านแทน: เข้าได้', await a.data());
       // ล็อกเองเพราะไม่ได้ใช้ → สแกนให้
       n.scan = 'ok'; k = scans(); await a.reloads(() => P().evaluate(() => { sessionStorage.setItem('finOS_lastActive', '1'); authCheckIdle(); }));

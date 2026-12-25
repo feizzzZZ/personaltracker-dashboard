@@ -31,7 +31,7 @@ function newPhone(platform, o = {}){
       case 'FinanceNative.signIn': n.fresh = a[0].fresh; if(n.signin === 'cancel') return err('canceled', 'CANCELED'); return { url: back(a[0].url) };
       case 'FinanceNative.exportPdf': n.pdfs.push(a[0]); return platform === 'ios' ? { uri: 'file:///tmp/' + a[0].name + '.pdf', pages: 1 } : {};
       case 'BiometricAuth.checkBiometry': return n.bio;
-      case 'BiometricAuth.authenticate': return n.scan === 'ok' ? null : err(n.scan === 'cancel' ? 'User canceled' : 'Too many attempts', n.scan === 'cancel' ? 'userCancel' : 'biometryLockout');
+      case 'BiometricAuth.authenticate': return n.scan === 'ok' ? null : err(...({ cancel: ['User canceled', 'userCancel'], lockout: ['Too many attempts', 'biometryLockout'] }[n.scan] || ['Authentication failure.', '']));
       case 'Filesystem.writeFile': n.files[a[0].path] = Buffer.from(a[0].data, 'base64').toString('utf8'); return { uri: 'file:///cache/' + a[0].path };
       case 'Share.share': n.shared.push(a[0]); return n.share === 'cancel' ? err('Share canceled') : {};
       case 'CapacitorHttp.post': n.revoked.push(new URLSearchParams(a[0].data).get('token')); return { status: 200 };

@@ -21,12 +21,16 @@ export function installUnlock(win, { Bio, secrets, wipe, ready, L }){
     reason, cancelTitle: L('ใช้รหัสผ่าน', 'Use password'), iosFallbackTitle: credential ? undefined : '', allowDeviceCredential: !!credential,
     androidTitle: 'Finance OS', androidSubtitle: reason, androidConfirmationRequired: false, androidBiometryStrength: 1 });
   const cancelled = e => /cancel|fallback/i.test(String(e && e.code));
+  // ข้อความของระบบเป็นอังกฤษล้วน ("Authentication failure.") → บอกว่าทำอะไรต่อได้
+  const why = e => /lockout/i.test(String(e && e.code)) ? L('สแกนไม่ผ่านหลายครั้ง — ใช้รหัสผ่านแทน', 'Too many attempts — use your password instead')
+    : /NotAvailable|NotEnrolled|NotSet/i.test(String(e && e.code)) ? L('เครื่องนี้ยังไม่เปิดให้แอปใช้ ' + label() + ' — ดูในการตั้งค่าของเครื่อง', label() + ' is not available to this app — check the device settings')
+    : L('สแกนไม่สำเร็จ — ลองใหม่ หรือใช้รหัสผ่าน', 'The scan did not work — try again or use your password');
 
   const keep = async () => { const k = ss.getItem(SESSION); if(k) await secrets.set(KEY, k); };
   async function turnOn(){
     if(!V.isUnlocked()) return false;
     try{ await ask(L('เปิดใช้การปลดล็อกแบบนี้', 'Turn on this way of unlocking')); await keep(); has = true; return true; }
-    catch(e){ if(!cancelled(e)) win.alert(e.message); return false; }
+    catch(e){ if(!cancelled(e)) win.alert(why(e)); return false; }
   }
   async function turnOff(){ has = false; await secrets.remove(KEY); }
 
@@ -41,7 +45,7 @@ export function installUnlock(win, { Bio, secrets, wipe, ready, L }){
       if(k && await V.resume()) return win.authOnUnlocked(false);
       await turnOff(); paint();                          // กุญแจไม่ตรงกับรหัสผ่านปัจจุบัน
       say(L('ใช้ ' + label() + ' ไม่ได้แล้ว — ใส่รหัสผ่าน แล้วเปิดใช้ใหม่ได้ที่ บัญชีและความปลอดภัย', label() + ' no longer works — enter your password, then turn it on again in Account & security'));
-    }catch(e){ if(!cancelled(e)) say(e.message); }
+    }catch(e){ if(!cancelled(e)) say(why(e)); }
     finally{ busy = false; }
   }
 
