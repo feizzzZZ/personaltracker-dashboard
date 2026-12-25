@@ -145,8 +145,11 @@ const phases = {
     // ── บันทึกรายการ ──
     switchPage('overview'); fabPick('tx'); await sleep(ios ? 1500 : 400);
     if(ios){                                                                            // iPhone เปิดแป้นพิมพ์ให้ทันทีที่โฟกัส (Android รอให้แตะช่องก่อน)
-      const a = document.activeElement, r = a.getBoundingClientRect(), v = visualViewport, see = [a.id, ...[r.top, r.bottom, v.offsetTop, v.height, innerHeight].map(Math.round)];
-      info('แป้นพิมพ์ · ช่อง บน/ล่าง · ส่วนที่เห็น เริ่ม/สูง · หน้า', see); ok('ช่องที่กำลังพิมพ์ไม่โดนแป้นพิมพ์บัง', a.id === 'tx-f-amt' && r.top >= v.offsetTop && r.bottom <= v.offsetTop + v.height, see);
+      /* ตำแหน่งบนจอ = ระยะจากขอบกรอบฟอร์ม (กรอบเต็มหน้า ยึดกับหน้า) ลบส่วนที่ iOS เลื่อนหน้าขึ้นหลบแป้นพิมพ์
+         ใช้ r.top ตรง ๆ ไม่ได้: ตอนแป้นพิมพ์เปิด WebKit นับพิกัดจากขอบบนของส่วนที่มองเห็น ไม่ใช่ของหน้า */
+      const a = document.activeElement, r = a.getBoundingClientRect(), v = visualViewport, box = (a.closest('.gs-modal-overlay') || document.body).getBoundingClientRect();
+      const top = r.top - box.top - v.offsetTop, see = [a.id, ...[top, top + r.height, v.height, v.offsetTop, box.top, innerHeight].map(Math.round)];
+      info('แป้นพิมพ์ · ช่องบนจอ บน/ล่าง · ส่วนที่เห็นสูง · เลื่อนขึ้น · ขอบฟอร์ม · หน้า', see); ok('ช่องที่กำลังพิมพ์ไม่โดนแป้นพิมพ์บัง', a.id === 'tx-f-amt' && top >= 0 && top + r.height <= v.height, see);
     }
     await shot('6-form');
     const row = ['tx-f-date', 'tx-f-type', 'tx-f-acct', 'tx-f-amt'].filter($).map(i => { const r = $(i).getBoundingClientRect(); return { i, l: r.left, r: r.right, t: r.top, b: r.bottom }; });
