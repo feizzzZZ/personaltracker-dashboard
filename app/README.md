@@ -63,6 +63,7 @@ npm run ios                                  # ประกอบหน้าแ
   SHA-1 ของกุญแจนั้น: `keytool -list -v -keystore ~/.android/debug.keystore -storepass android | grep SHA1`
 
 ต้องใช้ Android 8 ขึ้นไป และ Android System WebView / Chrome รุ่น 90 ขึ้นไป (อัปเดตผ่าน Play Store อยู่แล้ว)
+ระหว่างล็อกอิน Google ถ้าสลับไปแอปอื่น (เช่นไปดูรหัสยืนยัน) ให้กลับมาทางหน้าสลับแอป — ถ้าแตะไอคอนแอป หน้า Google จะปิดและต้องเริ่มใหม่
 
 ## 4. ใช้ครั้งแรก
 
