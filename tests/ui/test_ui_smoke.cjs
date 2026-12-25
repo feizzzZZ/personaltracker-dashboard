@@ -245,6 +245,22 @@ const sheets = T.createSheets(T.makeStore([
     chk('ทั้งรอบไม่มี page error / dialog', errs.length === 0, errs);
     chk('ทั้งรอบไม่มีคำเตือน render', warns.length === 0, warns);
 
+    // เครื่องช้า: ผู้ใช้แตะช่องอื่นไปก่อนที่ฟอร์มจะโฟกัสช่องแรกให้ → ต้องไม่เด้งกลับ (ที่พิมพ์จะลงผิดช่อง)
+    const foc = await p.evaluate(async () => { const out = {}, wait = () => new Promise(r => setTimeout(r, 150)), id = () => document.activeElement.id;
+      for (const [k, first, other] of [['tx', 'tx-f-amt', 'tx-f-detail'], ['at', 'at-f-ticker', 'at-f-qty'], ['debt', 'dbf-name', 'dbf-inst'], ['doc', 'doc-f-cat', 'doc-f-title']]) {
+        fabPick(k); await wait(); const a = id(); document.activeElement.blur(); document.querySelectorAll('.gs-modal-overlay.show').forEach(m => m.classList.remove('show'));
+        fabPick(k); $(other).focus(); await wait(); const b = id(); document.querySelectorAll('.gs-modal-overlay.show').forEach(m => m.classList.remove('show'));
+        if (a !== first || b !== other) out[k] = [a, b]; }
+      try { txCloseForm(); atCloseForm(); dbfClose(); } catch (e) {} return out; });
+    chk('เปิดฟอร์มแล้วโฟกัสช่องแรก · ถ้าแตะช่องอื่นไปแล้วไม่ดึงกลับ', !Object.keys(foc).length, foc);
+
+    console.log('\n═══ รายงาน PDF ═══');
+    const rpt = await p.evaluate(() => { let h = ''; const open = window.open; window.open = () => ({ document: { write: x => { h += x; }, close() {} } });
+      const r = txRows.find(x => x.type === 'Expense'), c = r.category; r.category = 'Food <b>&'; curMonthIdx = availableMonths.indexOf(r.month);
+      try { generateMonthlyPDF(); } finally { window.open = open; r.category = c; } return h; });
+    chk('รายงานเดือนสร้างได้ · ชื่อหมวดที่มี < & แสดงตามที่พิมพ์', /Monthly Report — /.test(rpt) && rpt.includes('Food &lt;b&gt;&amp;') && !rpt.includes('Food <b>&'), rpt.slice(0, 200));
+    chk('พิมพ์ด้วยสีจริง (ไม่งั้น iPhone ปรับตัวอักษรสีเทาจางจนอ่านไม่ออก)', /[^-]print-color-adjust:exact/.test(rpt) && /-webkit-print-color-adjust:exact/.test(rpt));
+
     console.log('\n═══ ออกจากระบบ ═══');
     // หน้าเพิ่งวาดเสร็จ = มีรอบเก็บข้อมูลลงเครื่องรออยู่ → ต้องไม่ถูกเขียนกลับตอนหน้ารีโหลด
     p._acceptConfirm = 1; await Promise.all([p.waitForEvent('load'), p.evaluate(() => { saveDataCacheSoon(); authSignOut(); })]); await p.waitForTimeout(600);
@@ -252,10 +268,25 @@ const sheets = T.createSheets(T.makeStore([
     chk('ออกจากระบบ: ไม่มีรายการเงิน/พอร์ต/token ค้างในเครื่อง · กลับไปหน้าเข้าสู่ระบบ', !left.length && await p.evaluate(() => document.getElementById('app').style.display) !== 'flex', left);
     await close();
 
-    console.log('\n═══ iPhone: ช่องวันที่ไม่ทับช่องข้าง ๆ ═══');
+    console.log('\n═══ iPhone: ช่องวันที่ไม่ทับช่องข้าง ๆ · ไม่มีอะไรมุดใต้แถบสถานะ ═══');
     const mob = await T.openDevice(browser, web, sheets, 'phone', { ctx: Object.assign({}, T.PHONE, { viewport: { width: 375, height: 812 } }) });
     // iOS ให้ input วันที่กว้างอย่างน้อยเท่าข้อความ ("12 Nov BE 2569") และไม่สน width:100% — Chromium ไม่ทำแบบนั้น จึงจำลองด้วย min-width
     await mob.p.addStyleTag({ content: 'input[type="date"]{min-width:236px}' });
+    // แถบสถานะ (นาฬิกา · แบตเตอรี่) 59px และแถบล่าง 34px ของ iPhone — Chromium ไม่มี จึงแทนค่าใน CSS
+    const BAR = 59, HOME = 34;
+    const notch = q => q.evaluate(([t, b]) => document.querySelectorAll('style').forEach(s => { if (/safe-area/.test(s.textContent))
+      s.textContent = s.textContent.replace(/env\(safe-area-inset-top(,0px)?\)/g, t + 'px').replace(/env\(safe-area-inset-bottom(,0px)?\)/g, b + 'px'); }), [BAR, HOME]);
+    await notch(mob.p);
+    for (const k of ['tx', 'card', 'xfer', 'rc', 'at', 'feed', 'rule', 'debt', 'pol', 'cov', 'doc', 'docimp']) {
+      await mob.p.evaluate(x => fabPick(x), k); await mob.p.waitForSelector('.gs-modal-overlay.show .gs-modal', { timeout: 5000 }).catch(() => {}); await mob.p.waitForTimeout(250);
+      const f = await mob.p.evaluate(() => { const m = document.querySelector('.gs-modal-overlay.show .gs-modal'); if (!m) return null;
+        const at = e => e.getBoundingClientRect(), x = at(m.querySelector('.gs-modal-close')), t = at(m.querySelector('.gs-modal-title') || m);
+        m.scrollTop = 1e6; const b = Math.max(...[...m.querySelectorAll('button')].filter(e => e.offsetParent).map(e => at(e).bottom)); m.scrollTop = 0;
+        return { top: Math.min(x.top, t.top), bottom: b, wide: m.scrollWidth - m.clientWidth, h: innerHeight }; });
+      chk(`+ ${k}: หัวฟอร์มกับ ✕ อยู่ใต้แถบสถานะ · เลื่อนถึงปุ่มล่างสุด`, !!f && f.top >= BAR && f.bottom <= f.h - HOME && f.wide <= 1, f);
+      await mob.p.evaluate(() => document.querySelectorAll('.gs-modal-overlay.show').forEach(x => x.classList.remove('show')));
+    }
+    await mob.p.evaluate(() => { try { txCloseForm(); atCloseForm(); dbfClose(); } catch (e) {} switchPage('overview'); });
     for (const [k, modal] of [['tx', 'tx-modal'], ['at', 'at-modal'], ['debt', 'dbf-modal']]) {
       await mob.p.evaluate(x => fabPick(x), k); await mob.p.waitForTimeout(300);
       const o = await mob.p.evaluate(id => {
@@ -272,6 +303,9 @@ const sheets = T.createSheets(T.makeStore([
       await mob.p.evaluate(() => { document.querySelectorAll('.gs-modal-overlay.show').forEach(x => x.classList.remove('show')); try { txCloseForm(); atCloseForm(); dbfClose(); } catch (e) {} });
     }
     chk('มือถือ: ไม่มี page error', mob.errs.length === 0, mob.errs);
+    const tools = await mob.p.evaluate(() => { $('app').style.display = 'none'; const u = $('up'); u.style.display = ''; u.dataset.view = 'welcome'; return Math.min(...[...u.querySelectorAll('.auth-tools button')].map(b => b.getBoundingClientRect().top)); });
+    chk('หน้าเข้าสู่ระบบ: ปุ่มภาษา/ธีมอยู่ใต้แถบสถานะ', tools >= BAR, tools);
+    await shot(mob.p, 'iphone-login');
     await mob.close();
   } catch (e) { T.crash(e); } finally { await browser.close(); web.close(); }
   T.finish();
