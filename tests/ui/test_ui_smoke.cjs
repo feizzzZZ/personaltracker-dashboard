@@ -260,6 +260,9 @@ const sheets = T.createSheets(T.makeStore([
       try { generateMonthlyPDF(); } finally { window.open = open; r.category = c; } return h; });
     chk('รายงานเดือนสร้างได้ · ชื่อหมวดที่มี < & แสดงตามที่พิมพ์', /Monthly Report — /.test(rpt) && rpt.includes('Food &lt;b&gt;&amp;') && !rpt.includes('Food <b>&'), rpt.slice(0, 200));
     chk('พิมพ์ด้วยสีจริง (ไม่งั้น iPhone ปรับตัวอักษรสีเทาจางจนอ่านไม่ออก)', /[^-]print-color-adjust:exact/.test(rpt) && /-webkit-print-color-adjust:exact/.test(rpt));
+    const paper = await browser.newPage(); await paper.setContent(rpt.replace(/<script[\s\S]*?<\/script>|<link[^>]*>/g, ''));
+    const bars = await paper.$$eval('.cat-bar', l => l.map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })); await paper.close();
+    chk('แถบสัดส่วนรายหมวดในรายงานมีสี (หมวดแรกเต็มแถบ)', bars.length > 0 && bars[0][0] === 120 && bars.every(b => b[1] === 6), bars);
 
     console.log('\n═══ ออกจากระบบ ═══');
     // หน้าเพิ่งวาดเสร็จ = มีรอบเก็บข้อมูลลงเครื่องรออยู่ → ต้องไม่ถูกเขียนกลับตอนหน้ารีโหลด
