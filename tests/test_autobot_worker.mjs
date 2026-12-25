@@ -39,6 +39,12 @@ chk('token ถูก → 200', ok.status === 200);
 chk('origin ที่อนุญาต → มี CORS header', ok.headers.get('access-control-allow-origin') === 'https://me.github.io');
 const bad = await call('GET', '/state', null, { origin: 'https://evil.example' });
 chk('origin อื่น → ไม่มี CORS header', !bad.headers.get('access-control-allow-origin'));
+// ค่าที่ deploy จริง: ถ้าต้นทางของแอปหายไป หน้าพอร์ตสด/บอทในแอปจะโหลดไม่ได้ทั้งที่เว็บยังปกติ
+const real = { ...env, ALLOWED_ORIGIN: fs.readFileSync('cloudflare-worker/autobot/wrangler.toml', 'utf8').match(/^ALLOWED_ORIGIN = "(.+)"$/m)[1] };
+for(const o of ['https://feizzzzz.github.io', 'capacitor://localhost', 'https://localhost']){
+  const pre = await W.fetch(new Request('https://w/state', { method: 'OPTIONS', headers: { origin: o } }), real);
+  chk('wrangler.toml อนุญาต ' + o, pre.status === 204 && pre.headers.get('access-control-allow-origin') === o);
+}
 chk('token สั้นเกิน → ไม่ยอมทำงาน', (await W.fetch(new Request('https://w/state', { headers: { authorization: 'Bearer abc' } }), { ...env, BOT_TOKEN: 'abc' })).status === 500);
 const st0 = await ok.json();
 chk('state เริ่มต้นใช้ START_THB', st0.state.cash === 50000 && st0.mode === 'paper');
