@@ -2,4 +2,5 @@
 <resources>
     <color name="icon_background">#09090f</color>
     <color name="launch">#ffffff</color>
+    <bool name="light_bars">true</bool>
 </resources>
