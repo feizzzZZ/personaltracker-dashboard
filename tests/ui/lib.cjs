@@ -1,7 +1,7 @@
 /* ส่วนที่เทสต์หน้าจอใช้ร่วมกัน (v94 แยกจาก test_ui_smoke.cjs): Google Sheets จำลองในหน่วยความจำ + เว็บเซิร์ฟเวอร์ของไฟล์ใน repo
  * ชีตเดียวเปิดได้หลาย "เครื่อง" (หลาย browser context) — ใช้ทดสอบเว็บกับมือถือพร้อมกัน
  * ข้อมูลทั้งหมดเป็นตัวเลขสมมติ — repo เป็น public ห้ามใส่ข้อมูลจริงจากชีต */
-const http = require('http'), fs = require('fs'), os = require('os'), path = require('path'), { pathToFileURL } = require('url');
+const http = require('http'), fs = require('fs'), path = require('path');      // แอปมือถือรวมไฟล์นี้เข้าชุดตรวจของมัน (app/test) — อย่าเพิ่มโมดูลของ Node
 
 const ROOT = path.join(__dirname, '..', '..');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -159,8 +159,7 @@ function fakeGis() {
 async function startWorker(web) {
   for (const f of ['autobot', 'liveport']) new Function(fs.readFileSync(path.join(ROOT, 'js', f + '.js'), 'utf8'))();
   const src = fs.readFileSync(path.join(ROOT, 'cloudflare-worker/autobot/worker.js'), 'utf8').replace(/^import '\.\.\/\.\.\/js\/(autobot|liveport)\.js';$/mg, '');
-  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'uiw-')), 'worker.mjs'); fs.writeFileSync(f, src);
-  const W = (await import(pathToFileURL(f).href)).default, kv = new Map(), origin = new URL(web.url).origin;
+  const W = (await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'))).default, kv = new Map(), origin = new URL(web.url).origin;
   const w = { url: 'https://bot.test.workers.dev', token: 'x'.repeat(32), log: [], bodies: [], down: false, n: 0,
     env: { BOT_TOKEN: 'x'.repeat(32), GOOGLE_CLIENT_SECRET: 'GOCSPX-test', ALLOWED_ORIGIN: origin, MARKET_URL: 'https://md.test/m.json', START_THB: '100000',
       BOT: { get: async (k, t) => kv.has(k) ? (t === 'json' ? JSON.parse(kv.get(k)) : kv.get(k)) : null, put: async (k, v) => { kv.set(k, v); }, delete: async k => { kv.delete(k); } } } };

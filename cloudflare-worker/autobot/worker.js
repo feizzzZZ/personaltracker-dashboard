@@ -272,9 +272,10 @@ async function resolveTokens(cfg){
 const utf8 = s => new TextEncoder().encode(s);
 const b64u = u8 => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const gSecret = env => String(env.GOOGLE_CLIENT_SECRET || '').trim();         // วางจากหน้าเว็บมักมีช่องว่าง/ขึ้นบรรทัดใหม่ติดมา
 const fail = (msg, status, code) => Object.assign(new Error(msg), { status, code });
 async function sealKey(env){
-  const ikm = await crypto.subtle.importKey('raw', utf8(env.BOT_TOKEN + '\n' + env.GOOGLE_CLIENT_SECRET), 'HKDF', false, ['deriveKey']);
+  const ikm = await crypto.subtle.importKey('raw', utf8(env.BOT_TOKEN + '\n' + gSecret(env)), 'HKDF', false, ['deriveKey']);
   return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: utf8('finance-os'), info: utf8('google-session-v1') },
     ikm, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
 }
@@ -293,7 +294,7 @@ async function gToken(env, params){
   let r, j = {};
   try{
     r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ client_secret: env.GOOGLE_CLIENT_SECRET, ...params }).toString() });
+      body: new URLSearchParams({ client_secret: gSecret(env), ...params }).toString() });
     j = await r.json();
   }catch(e){ throw fail('ติดต่อ Google ไม่ได้ชั่วคราว', 502, 'google'); }
   if(r.ok && j.access_token) return j;
@@ -371,9 +372,9 @@ export default {
         await env.BOT.put('state', JSON.stringify(st));
         return json({ ok: true, state: st }, 200, cors);
       }
-      if(req.method === 'GET' && path === '/google') return json({ ready: !!env.GOOGLE_CLIENT_SECRET }, 200, cors);
+      if(req.method === 'GET' && path === '/google') return json({ ready: !!gSecret(env) }, 200, cors);
       if(req.method === 'POST' && (path === '/google/login' || path === '/google/token')){
-        if(!env.GOOGLE_CLIENT_SECRET) throw fail('Worker ยังไม่ได้ตั้ง secret GOOGLE_CLIENT_SECRET', 503, 'setup');
+        if(!gSecret(env)) throw fail('Worker ยังไม่ได้ตั้ง secret GOOGLE_CLIENT_SECRET', 503, 'setup');
         if(!allowed.includes(origin)) throw fail('ต้นทางนี้ไม่ได้รับอนุญาต', 403);
         const body = await req.json().catch(() => null) || {};
         return json(path === '/google/login' ? await googleLogin(env, body, origin) : await googleToken(env, body), 200, cors);

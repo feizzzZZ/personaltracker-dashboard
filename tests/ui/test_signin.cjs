@@ -62,6 +62,9 @@ const OUT = process.argv.includes('--out') ? process.argv[process.argv.indexOf('
     await a.p.waitForFunction(() => gsConnected && (txRows || []).length > 0, null, { timeout: 15000 }); await a.p.synced();
 
     console.log('\n═══ Worker ล้ม ═══');
+    await a.p.evaluate(() => gsShowReauth(_L('ล็อกอินครั้งเดียวไม่สำเร็จ: ','') + gwWhy('client') + _L(' — กดเข้าสู่ระบบอีกครั้งเพื่อใช้แบบเดิม',''))); await a.p.waitForTimeout(150); await shot(a, 'phone-long-message');
+    const box = await a.p.$eval('#reauth-bar', e => { const r = e.getBoundingClientRect(), b = e.querySelector('button').getBoundingClientRect(); return { l: r.left, r: r.right, bh: b.height, vis: b.right <= innerWidth && b.bottom <= innerHeight }; });
+    chk('ข้อความยาวบนมือถือไม่ล้นจอ ปุ่มกดได้', box.l >= 0 && box.r <= 390 && box.vis && box.bh >= 32, box); await a.p.evaluate(() => gsHideReauth());
     W.down = true; await expire(a); await addTx(a, 'worker is down', 10);
     await a.p.waitForSelector('#reauth-bar.show', { timeout: 8000 });
     chk('บันทึกยังไม่ลง ฟอร์มเปิดค้างพร้อมค่าที่กรอก + ปุ่มเข้าสู่ระบบ', await a.p.isOpen('tx-modal') && inSheet('worker is down') === 0 && await a.p.$eval('#tx-f-detail', e => e.value) === 'worker is down');
@@ -106,7 +109,13 @@ const OUT = process.argv.includes('--out') ? process.argv[process.argv.indexOf('
     await acct(c); t = await c.p.txt('#acct-gw'); chk('ใส่ secret แล้วเปิดหน้าต่างบัญชีใหม่ → พร้อมใช้', /พร้อมใช้/.test(t), t);
     W.google = () => ({ error: 'invalid_client' }); await c.p.evaluate(() => { acctClose(); gsConnect(); }); await c.p.waitForSelector('#reauth-bar.show'); await c.p.waitForTimeout(200); W.google = W.ok;
     chk('ใส่ secret ของ Client ID อื่น → บอกตรง ๆ แล้วปุ่มถัดไปใช้ทางเดิม', /ไม่ใช่ของ Client ID/.test(await c.p.txt('#reauth-bar')) && await c.p.evaluate(() => !gwCanLogin()), await c.p.txt('#reauth-bar'));
-    await c.p.evaluate(() => { gsHideReauth(); _gw.downAt = 0; });
+    await shot(c, 'web-wrong-secret'); await c.p.click('#reauth-bar button'); await c.p.waitForTimeout(400); await c.p.synced(); g = await gis(c); const n3 = g.code;
+    await c.p.evaluate(() => { _gw.downAt = 0; gsTokenExpiry = 0; gsConnect(); }); await c.p.waitForTimeout(400); await c.p.synced(); g = await gis(c);
+    t = await acct(c); chk('ครั้งต่อ ๆ ไปไม่ลองทางที่ Google ปฏิเสธซ้ำ · หน้าบัญชีบอกสาเหตุ + ปุ่มลองใหม่', g.code === n3 && /ไม่ใช่ของ Client ID/.test(t) && /ลองล็อกอินอีกครั้ง/.test(t), { g, t });
+    await c.p.click('#acct-gw button'); await c.p.waitForFunction(() => !!_gw.session, null, { timeout: 8000 }); await c.p.synced(); chk('แก้ secret แล้วกดลองใหม่ → ใช้ได้', (g = await gis(c), g.code === n3 + 1), g);
+    W.down = true; await expire(c); await c.p.evaluate(() => { _gsSilentFail = 0; }); await c.p.waitForFunction(() => _gw.why === 'down', null, { timeout: 9000 }); t = await acct(c); W.down = false;
+    chk('ต่ออายุไม่ได้ชั่วคราว → หน้าบัญชีบอกสาเหตุ ไม่ใช่ "เปิดอยู่" เฉย ๆ', /ต่ออายุไม่ได้ตอนนี้: ติดต่อ Worker ไม่ได้/.test(t), t);
+    await c.p.evaluate(async () => { acctClose(); await gwKeep(''); _gw.downAt = 0; _gw.why = ''; }); await c.p.evaluate(() => gsConnect()); await c.p.waitForFunction(() => gsTokenValid(), null, { timeout: 8000 }); await c.p.synced(); await c.p.evaluate(() => gwKeep(''));
     W.env.BOT_TOKEN = 'y'.repeat(32); t = await acct(c); chk('รหัส Worker ไม่ตรง → บอกตรง ๆ', /BOT_TOKEN/.test(t), t); W.env.BOT_TOKEN = 'x'.repeat(32); await acct(c);
     await c.p.evaluate(() => { __gis.scope = 'email'; acctClose(); gsConnect(); }); await c.p.waitForTimeout(800);
     // Google ปลอมฝั่ง Worker ให้สิทธิ์ครบเสมอ → จำลอง "ไม่ได้ติ๊ก Sheets" ที่คำตอบของการแลก code

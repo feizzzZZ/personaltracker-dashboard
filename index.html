@@ -6637,20 +6637,22 @@ async function gwKeep(session){ _gw.session = session || ''; await secretSet('gS
 async function gwCheck(){
   const c = _abCfg(); if(!c.url){ _gw.why = ''; return false; }
   let ok = false;
-  try{ ok = (await _abApi('GET', '/google', null, 8000)).ready === true; _gw.why = ok ? '' : 'setup'; }
+  try{ ok = (await _abApi('GET', '/google', null, 8000)).ready === true; _gw.why = ok ? '' : 'setup';
+       if(ok && c.bad){ ok = false; _gw.why = 'client'; } }      // Google เพิ่งปฏิเสธ secret นี้ → อยู่ทางเดิมจนกว่าผู้ใช้กดลองใหม่
   catch(e){ _gw.why = gwCode(e); ok = _gw.why === 'down' && c.google === true; }
-  if((c.google === true) !== ok) localStorage.setItem(AB_CFG, JSON.stringify(Object.assign(_abCfg(), {google:ok})));
+  if((c.google === true) !== ok) gwNote({google:ok});
   return ok;
 }
+const gwNote = o => localStorage.setItem(AB_CFG, JSON.stringify(Object.assign(_abCfg(), o)));
 async function gwRefresh(){
   const used = _gw.session;
   try{
     const j = await _abApi('POST', '/google/token', {session:used}, 12000);
     if(j.session) await gwKeep(j.session);
     gwDone(j);
-    return gsTokenCallback(j);                // เก็บ token + จบรอบต่ออายุให้ (gsSilentEnd)
+    return gsTokenCallback(Object.assign({scope:GS_CONFIG.scope}, j));   // เก็บ token + จบรอบต่ออายุให้ (gsSilentEnd)
   }catch(e){
-    if(e.code !== 'signin') _gw.downAt = Date.now();
+    if(e.code !== 'signin'){ _gw.downAt = Date.now(); _gw.why = gwCode(e); }
     else if(_gw.session === used) await gwKeep('');   // Google/Worker ไม่รับ session นี้แล้ว (ถอนสิทธิ์ · เปลี่ยนรหัส Worker) → ล็อกอินใหม่
     console.warn('[GS] renew via Worker:', e.message);
   }
@@ -6677,6 +6679,7 @@ function gwLogin(){
         gsTokenCallback(j);
       }catch(e){
         _gw.downAt = Date.now(); console.warn('[GS] sign in via Worker:', e.message);
+        if(e.code === 'client'){ _gw.why = 'client'; gwNote({google:false, bad:true}); }
         const m = _L('ล็อกอินครั้งเดียวไม่สำเร็จ: ','One-time sign-in failed: ') + gwWhy(gwCode(e))
                 + _L(' — กดเข้าสู่ระบบอีกครั้งเพื่อใช้แบบเดิม',' — sign in again to use the normal way');
         gsSetStatus('❌ ' + m, 'err'); authGoogleMsg(m); gsUpdateSyncBtn(false);
@@ -11239,12 +11242,12 @@ function authSignOut(all){
 
 // แท็บอื่นของเบราว์เซอร์เดียวกันต้องออกด้วย (เดิมใช้ต่อได้จาก token ในหน่วยความจำ และเขียนข้อมูลที่เพิ่งล้างกลับลงเครื่อง)
 window.addEventListener('storage', e => { if(e.key===GS_EVER && e.newValue==='0'){ gsAccessToken=null; _gw.session=''; dropDataCache(); location.reload(); } });
-function authSignOutAll(){
+async function authSignOutAll(){
   if(!confirm(_L('ออกจากระบบ Google ทุกเครื่อง?\n\nทุกเครื่องที่เคยล็อกอินแอปนี้ต้องล็อกอินใหม่ (ใช้เมื่อมือถือหายหรือเลิกใช้เครื่อง) · ข้อมูลจริงยังอยู่ใน Google Sheets',
                  'Sign out of Google on every device?\n\nEvery device that signed in to this app has to sign in again (for a lost phone or an old computer) · your real data stays in Google Sheets.'))) return;
   const fail=()=>alert(_L('ถอนสิทธิ์จากตรงนี้ไม่สำเร็จ — เปิด myaccount.google.com/connections แล้วลบแอปนี้ออก ได้ผลเหมือนกัน',
                           'Could not remove the permission from here — open myaccount.google.com/connections and remove this app, the effect is the same'));
-  if(!gsTokenValid() || !gsLibReady()) return fail();
+  if(!(await gsEnsureToken()) || !gsLibReady()) return fail();
   try{ google.accounts.oauth2.revoke(gsAccessToken, r => r && r.successful===false ? fail() : authSignOut(true)); }catch(e){ fail(); }
 }
 
@@ -11349,19 +11352,23 @@ function acctOpen(){
 }
 // v95 — ส่วน "ล็อกอินครั้งเดียว" วาดแยก (ผลตรวจ Worker มาทีหลัง ต้องไม่ล้างรหัสผ่านที่กำลังพิมพ์ในหน้าต่างเดียวกัน)
 function gwPaint(){ const el=$('acct-gw'); if(el) el.innerHTML=gwHtml(); }
-function gwLink(){ acctClose(); _gw.back=true; abOpenWorker(); }
+function gwLink(){ acctClose(); abOpenWorker(); _gw.back=true; }
+function gwRetry(){ gwNote({google:true, bad:false}); _gw.downAt=0; acctClose(); gsConnect(); }      // แก้ secret ที่ Cloudflare แล้ว
 function gwBack(){ if(_gw.back){ _gw.back=false; acctOpen(); } }
 function gwHtml(){
   const on=!!_gw.session, linked=!!_abCfg().url, ready=_abCfg().google===true, days=_gw.endAt ? Math.max(1, Math.ceil((_gw.endAt-Date.now())/864e5)) : 0;
+  if(_hasVault() && !Vault.isUnlocked()) return `<div class="acct-kv"><span>${_L('ล็อกอินครั้งเดียว','One-time sign-in')}</span><b>${_L('ปลดล็อกด้วยรหัสผ่านก่อน','Unlock with your password first')}</b></div>`;
   const btn=(fn,ic,txt)=>`<div class="acct-row"><button type="button" class="auth-link" onclick="${fn}"><svg class="ic" aria-hidden="true"><use href="#i-${ic}"/></svg>${txt}</button></div>`;
   return `<div class="acct-kv"><span>${_L('ล็อกอินครั้งเดียว','One-time sign-in')}</span><b>${on ? _L('เปิดอยู่','On') : ready ? _L('พร้อมใช้','Ready') : linked ? _L('ยังไม่พร้อม','Not ready') : _L('ยังไม่ได้เปิดใช้','Off')}</b></div>
-    <p class="acct-p">${on ? _L('แอปต่ออายุสิทธิ์ Google ให้เองทุกชั่วโมง ไม่ต้องล็อกอินซ้ำในเครื่องนี้','The app renews the Google permission by itself every hour — no repeated sign-in on this device')
+    <p class="acct-p">${on ? (_gw.why ? '⚠ '+_L('ต่ออายุไม่ได้ตอนนี้: ','Cannot renew right now: ')+gwWhy(_gw.why)+_L(' — แอปจะลองใหม่เอง',' — the app will try again')
+          : _L('แอปต่ออายุสิทธิ์ Google ให้เองทุกชั่วโมง ไม่ต้องล็อกอินซ้ำในเครื่องนี้','The app renews the Google permission by itself every hour — no repeated sign-in on this device'))
         + (days ? '<br>⚠ '+_L(`Google จะให้ล็อกอินใหม่ใน ${days} วัน เพราะโปรเจกต์ใน Google Cloud ยังเป็น Testing — กด Publish app ที่ Google Auth Platform → Audience แล้วล็อกอินอีกครั้งเดียว`,
                                `Google will ask you to sign in again in ${days} days because the Google Cloud project is still in Testing — press Publish app under Google Auth Platform → Audience, then sign in once more`) : '')
       : ready ? _L('ตอนนี้ Google ให้สิทธิ์เครื่องนี้ครั้งละ 1 ชั่วโมง — ล็อกอินผ่าน Worker อีกครั้งเดียว แล้วไม่ต้องล็อกอินซ้ำ','Google currently gives this device one hour at a time — sign in through the Worker once and you are done')
       : linked ? _L('ใช้ไม่ได้ตอนนี้: ','Not available now: ')+gwWhy(_gw.why)
       : _L('ปกติ Google ให้ล็อกอินใหม่ทุก 1 ชั่วโมง — เชื่อม Cloudflare Worker ของคุณ แล้วล็อกอินครั้งเดียวพอ','Google normally asks again every hour — connect your Cloudflare Worker and sign in just once')}</p>`
-    + (on ? '' : ready ? btn('acctClose();gsConnect()','google',_L('ล็อกอินครั้งเดียว','Sign in once')) : btn('gwLink()','settings',linked?_L('ตั้งค่า Worker','Worker settings'):_L('เชื่อม Worker','Connect Worker')));
+    + (on ? '' : ready ? btn('acctClose();gsConnect()','google',_L('ล็อกอินครั้งเดียว','Sign in once'))
+      : _gw.why==='client' ? btn('gwRetry()','google',_L('แก้แล้ว ลองล็อกอินอีกครั้ง','Fixed it — sign in again')) : btn('gwLink()','settings',linked?_L('ตั้งค่า Worker','Worker settings'):_L('เชื่อม Worker','Connect Worker')));
 }
 function acctClose(){ $('acct-modal')?.classList.remove('show'); }
 function _esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -11813,6 +11820,7 @@ function abCloseForm(){ $('ab-modal')?.classList.remove('show'); _ab.editId=null
 
 // ── ตั้งค่า Worker ──
 async function abOpenWorker(){
+  _gw.back=false;
   const c=_abCfg(), tok=await secretGet('botToken');
   $('abw-url').value=c.url||'';
   $('abw-token').value=tok?'••••••••':'';

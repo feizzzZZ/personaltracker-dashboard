@@ -216,6 +216,8 @@ chk('แลก code: ส่งค่าครบ · redirect_uri = ต้นท�
 chk('ได้ token 1 ชม. + session ที่เข้ารหัส · ไม่ให้ cache', g1.access_token === 'at-1' && g1.expires_in === 3599 && /^v1\.[\w-]+\.[\w-]+$/.test(g1.session) && g1.h.get('cache-control') === 'no-store', JSON.stringify(g1));
 const g2 = await callG('POST', '/google/token', { session: g1.session });
 chk('ต่ออายุ: ใช้ refresh token + Client ID ตัวเดิม', g2.status === 200 && g2.access_token === 'at-2' && hits[1].refresh_token === RT && hits[1].client_id === CID && hits[1].grant_type === 'refresh_token' && !g2.session);
+const g2b = await callG('POST', '/google/token', { session: g1.session }, { ...envG, GOOGLE_CLIENT_SECRET: ' ' + SECRET + '\n' });
+chk('วาง secret ติดช่องว่างมา → ใช้ได้เหมือนกัน', g2b.status === 200 && hits.at(-1).client_secret === SECRET, JSON.stringify(g2b));
 const flip = g1.session.slice(0, -2) + (g1.session.slice(-2) === 'AA' ? 'BB' : 'AA'), n0 = hits.length;
 for (const [name, body, e] of [['session ถูกแก้', { session: flip }, envG], ['ไม่ส่ง session', {}, envG], ['เปลี่ยน BOT_TOKEN แล้ว', { session: g1.session }, { ...envG, BOT_TOKEN: 'z'.repeat(32) }],
   ['เปลี่ยน client secret แล้ว', { session: g1.session }, { ...envG, GOOGLE_CLIENT_SECRET: 'GOCSPX-new' }]]) {
