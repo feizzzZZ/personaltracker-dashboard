@@ -1,176 +1,136 @@
-// FinanceTracker — Service Worker v2
-// Cache strategy: Cache-first for shell, Network-first for CDN
-
-// ══════════════════════════════════════════════════════════════════════
-// v45 — bug ที่ทำให้ Sync ล้มและหน้า Debt โชว์ ฿0
-// ══════════════════════════════════════════════════════════════════════
-// อาการ: index.html เวอร์ชันใหม่ + shared.js เวอร์ชันเก่า ทำงานคู่กัน
-//   → resolvePrices / parseReconcileRows is not defined  (Sync ล้ม)
-//   → r.intBal เป็น undefined → fmt(NaN) = ฿0  (ดอกเบี้ยไม่ขยับเวลาแก้ APR)
-//
-// ต้นเหตุ: `.html`/`.json` เป็น network-first (เห็นของใหม่ทันที) แต่ `.js`
-// ตกไปเข้า cache-first ด้านล่าง ถ้า CACHE_NAME ไม่เปลี่ยน shared.js เก่า
-// จะถูกเสิร์ฟจาก cache ตลอดไป — และมันเงียบ ไม่มี error ตอนโหลด
-//
-// แก้ 2 ชั้น:
-//   1. bump CACHE_NAME (แก้เฉพาะหน้า)
-//   2. ย้าย shared.js ไป network-first เหมือน HTML (แก้ถาวร)
-//      เหตุผล: shared.js คือ data layer ที่ index.html เรียกใช้โดยตรง
-//      สองไฟล์นี้ต้องมาจาก deploy เดียวกันเสมอ ไม่มีข้อยกเว้น
-//
-// v50 — ลบ investment-analysis.html ออกจาก SHELL_FILES
-// หน้านั้นถูกยุบเข้า index.html และลบออกจาก repo แล้ว ถ้ายังอยู่ในลิสต์
-// ทุกครั้งที่ install จะ log "ข้ามไฟล์ที่หาไม่เจอ" ซึ่งเป็น noise ที่จะกลบ
-// warning จริงในอนาคต (กลไกข้ามไฟล์หายทำงานถูกแล้ว — แต่ต้องไม่มีของหายตั้งแต่แรก)
-const CACHE_NAME = 'finance-os-v93';  // bump version so old cache is cleared on deploy
+/* Finance OS — service worker (v94 เขียนใหม่)
+ *
+ * แอปเปิดจากไฟล์ในเครื่องทันที แล้วค่อยเช็คของใหม่เบื้องหลัง
+ *   ตัวแอป (index.html + js)  เก็บเป็น "ชุด" ต่อหนึ่งเวอร์ชัน · เปิดจากชุดนี้เสมอ
+ *   data/*.json              ถามเน็ตก่อน รอไม่เกิน 4 วิ แล้วใช้ชุดล่าสุดที่เก็บไว้
+ *   Google Fonts             เก็บถาวรหลังใช้ครั้งแรก
+ *   ที่เหลือ (Google Sheets · Binance · docs/)  ไม่ยุ่ง
+ *
+ * เวอร์ชันใหม่มาอย่างไร
+ *   เบราว์เซอร์เช็คไฟล์นี้ทุกครั้งที่เปิดแอป (ลงทะเบียนด้วย updateViaCache:'none') → CACHE_NAME เปลี่ยน = ติดตั้งชุดใหม่ทั้งชุด
+ *   → บอกหน้าที่เปิดอยู่ให้ขึ้นแถบ "มีเวอร์ชันใหม่ · โหลดใหม่" · ไม่กดก็ได้ เปิดครั้งหน้าเป็นชุดใหม่เอง
+ *
+ * บทเรียนที่ห้ามพลาดซ้ำ
+ *   v45 — index.html ใหม่ + shared.js เก่า ทำงานคู่กัน = Sync ล้ม หน้าหนี้ขึ้น ฿0 โดยไม่มี error
+ *         → เก็บทั้งชุดพร้อมกัน และตรวจเลขเวอร์ชันของสองไฟล์ให้ตรงกับไฟล์นี้ก่อนเสมอ (loadShell) ไม่ตรง = ไม่ติดตั้ง ใช้ชุดเดิมต่อ
+ *   v40 — ไฟล์รูปหายไฟล์เดียวแล้ว install ล้มทั้งชุด = ออฟไลน์พังเงียบ ๆ → ไฟล์ที่ไม่ใช่โค้ดหายได้ แค่ข้าม
+ *   v41 — ห้ามคืน index.html ให้คำขอที่รอ JSON (SyntaxError "Unexpected token <") → คืน 504 ตรง ๆ
+ *   v94 — แก้ไฟล์โดยลืมเปลี่ยนเลขเวอร์ชัน = ผู้ใช้ไม่มีวันเห็น → refreshShell เทียบทั้งชุดกับของจริงหลังเปิดแอปทุกครั้ง
+ */
+const CACHE_NAME = 'finance-os-v94';     // = APP_BUILD ใน js/shared.js — เปลี่ยนทุกครั้งที่ออกเวอร์ชัน (tests/check_build.cjs ตรวจ)
+const BUILD      = CACHE_NAME.replace('finance-os-', '');
+const DATA_CACHE = 'finance-os-data';    // ราคา/แจ้งเตือนล่าสุด — ไม่ผูกกับเวอร์ชัน: เพิ่งอัปเดตแอปก็ยังเปิดแบบไม่มีเน็ตได้
+const FONT_CACHE = 'finance-os-fonts';
 const BASE = '/personaltracker-dashboard';
+const HOME = BASE + '/index.html';
 
-// App shell — files to pre-cache on install
-//
-// หมายเหตุ: splash/*.png ไม่อยู่ในนี้โดยตั้งใจ — iOS อ่านภาพ splash ตอนเปิดแอป
-// ซึ่งเกิดก่อน service worker จะทำงาน การ precache จึงไม่ช่วยอะไร
-// และมี 15 ไฟล์ (~430 KB) ที่เครื่องหนึ่งใช้จริงแค่ไฟล์เดียว
+// ไฟล์ของแอป — ทุก <script src> ใน index.html ต้องอยู่ในนี้ (tests/check_build.cjs ตรวจ)
+// splash/*.png ไม่อยู่ในนี้โดยตั้งใจ: iOS อ่านก่อน service worker ทำงาน และเครื่องหนึ่งใช้จริงไฟล์เดียวจาก 30
 const SHELL_FILES = [
-  BASE + '/',
   BASE + '/index.html',
-  BASE + '/js/i18n.js',                   // v65 — สลับภาษา TH/EN
-  BASE + '/js/shared.js',                 // data layer กลาง — ต้อง precache ให้ offline ทำงาน
-  BASE + '/js/vault.js',                  // v74 — ล็อกด้วยรหัสผ่าน + เข้ารหัส cache (ไม่มีไฟล์นี้ = หน้าเข้าสู่ระบบใช้ไม่ได้ตอนออฟไลน์)
-  BASE + '/js/autobot.js',                // v75 — ตัวประเมินกฎของบอทเทรด (ไฟล์เดียวกับใน Worker)
-  BASE + '/js/liveport.js',               // v78 — พอร์ตสด (ไฟล์เดียวกับใน Worker)
+  BASE + '/js/i18n.js',
+  BASE + '/js/shared.js',
+  BASE + '/js/vault.js',
+  BASE + '/js/autobot.js',
+  BASE + '/js/liveport.js',
+  BASE + '/js/vendor/chart-4.4.1.umd.js',
   BASE + '/manifest.json',
   BASE + '/icon/icon-192x192.png',
   BASE + '/icon/icon-512x512.png',
 ];
 
-// CDN assets — cache on first use
-// Font URL must match the exact href used in <link> tags so cache hits work
-const CDN_ASSETS = [
-  // v64 — ลบ xlsx.full.min.js: เส้นทางอัปโหลด Excel ถูกถอดใน v61 ไม่มีหน้าไหนโหลดไฟล์นี้แล้ว
-  'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js',
-  // Google Fonts: cache the CSS endpoint; actual font files are cached on first use below.
-  // #1/#9 — MUST stay byte-identical to the href in both HTML files or the cache
-  // never hits. The old entry pointed at Google Sans / Google Sans Mono, which are
-  // Google-internal fonts that fonts.googleapis.com does not serve: the request
-  // 400'd, so this was caching a failure and Thai text had no font offline.
-  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap',
-  // v74 — หัวเรื่อง serif + ชิป mono (ต้องตรงกับ <link> ตัวที่สองใน index.html)
-  'https://fonts.googleapis.com/css2?family=Hedvig+Letters+Serif:opsz@12..24&family=Geist+Mono:wght@400;500&display=swap',
-];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const tell = msg => self.clients.matchAll({ type: 'window' }).then(cs => cs.forEach(c => c.postMessage(msg)));
 
-// ── Install: pre-cache app shell ──────────────────────────────────────
-// v40 FIX: เดิมใช้ cache.addAll() ซึ่งเป็น all-or-nothing —
-// ถ้าไฟล์ใดไฟล์หนึ่งหาย (เช่น icon-192 ยังไม่ได้ commit) install จะ reject ทั้งชุด
-// ผลคือ SW ไม่ติดตั้งเลย → offline พังทั้งแอปแบบเงียบๆ หาสาเหตุไม่เจอ
-// เปลี่ยนเป็น cache ทีละไฟล์ ไฟล์ที่หายแค่ข้ามไป พร้อม log บอกว่าไฟล์ไหนหาย
+// ดึงแอปทั้งชุด · โค้ดต้องครบและเป็นเวอร์ชันเดียวกับไฟล์นี้ ไม่งั้น throw (หลัง deploy ใหม่ ๆ GitHub Pages อาจยังส่งไฟล์เก่าปนใหม่ → ลองใหม่ครั้งหน้า)
+async function loadShell(mode) {
+  const got = await Promise.all(SHELL_FILES.map(async url => {
+    try { const res = await fetch(url, { cache: mode }); return { url, res: res.ok ? res : null, why: 'HTTP ' + res.status }; }
+    catch (e) { return { url, res: null, why: e.message }; }
+  }));
+  const gone = got.filter(x => !x.res);
+  if (gone.some(x => /\.(html|js)$/.test(x.url))) throw new Error('โหลดโค้ดไม่ครบ: ' + gone.map(x => x.url + ' ' + x.why).join(', '));
+  if (gone.length) console.warn('[SW] ข้ามไฟล์ที่หาไม่เจอ:', gone.map(x => x.url + ' ' + x.why));
+  const build = async (url, re) => ((await got.find(x => x.url === url).res.clone().text()).match(re) || [])[1];
+  const html = await build(HOME, /EXPECTED_SHARED_BUILD = '(v\d+)'/), shared = await build(BASE + '/js/shared.js', /APP_BUILD = '(v\d+)'/);
+  if (html !== BUILD || shared !== BUILD) throw new Error(`คนละเวอร์ชัน: index.html ${html} · shared.js ${shared} · service worker ${BUILD}`);
+  return got.filter(x => x.res);
+}
+async function saveShell(got) {
+  const cache = await caches.open(CACHE_NAME);
+  await Promise.all(got.map(x => cache.put(x.url, x.res)));
+}
+
 self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(async cache => {
-      const missing = [];
-      await Promise.all(SHELL_FILES.map(async url => {
-        try {
-          const res = await fetch(url, { cache: 'reload' });
-          if (res.ok) await cache.put(url, res);
-          else missing.push(url + ' (HTTP ' + res.status + ')');
-        } catch (e) { missing.push(url + ' (' + e.message + ')'); }
-      }));
-      if (missing.length) console.warn('[SW] ข้ามไฟล์ที่หาไม่เจอ:', missing);
-      else console.log('[SW] Pre-cached shell ครบ', SHELL_FILES.length, 'ไฟล์');
-    }).then(() => self.skipWaiting())
-  );
+  event.waitUntil(loadShell('reload').then(saveShell).then(() => self.skipWaiting()));
 });
 
-// ── Activate: clean old caches ────────────────────────────────────────
 self.addEventListener('activate', event => {
-  event.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
-    ).then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    const keep = [CACHE_NAME, DATA_CACHE, FONT_CACHE];
+    await Promise.all((await caches.keys()).filter(k => k.startsWith('finance-os-') && !keep.includes(k)).map(k => caches.delete(k)));
+    await self.clients.claim();
+    await tell({ type: 'app-updated', build: BUILD });      // หน้าที่เป็นเวอร์ชันนี้อยู่แล้วไม่ขึ้นแถบ (เทียบ APP_BUILD)
+  })());
 });
 
-// ── Fetch: serve from cache or network ───────────────────────────────
 self.addEventListener('fetch', event => {
-  const url = event.request.url;
-
-  // Skip non-GET and cross-origin except CDN
   if (event.request.method !== 'GET') return;
-
-  // CDN assets: cache-first (they rarely change)
-  if (CDN_ASSETS.some(cdn => url.startsWith(cdn)) || url.includes('fonts.g')) {
-    event.respondWith(
-      caches.match(event.request).then(cached => {
-        if (cached) return cached;
-        return fetch(event.request).then(response => {
-          if (response.ok) {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
-          }
-          return response;
-        }).catch(() => cached);
-      })
-    );
-    return;
-  }
-
-  // HTML/navigation: NETWORK-FIRST — deploy แล้วเห็นเวอร์ชันใหม่ทันที
-  // (cache ใช้เฉพาะตอน offline) แก้ปัญหา "hard reload ทุกครั้งหลัง deploy" ถาวร
-  const cleanUrl = url.split('?')[0];
-  const isHTML = event.request.mode === 'navigate' || cleanUrl.endsWith('.html')
-              || cleanUrl.endsWith('.json')    // market-data.json เปลี่ยนทุกวัน — ห้ามติด cache
-              || cleanUrl.endsWith('.js');     // v45: shared.js ต้องเวอร์ชันเดียวกับ index.html เสมอ
-  if (isHTML && (url.includes(BASE) || url.includes(self.location.origin))) {
-    const isJSON = cleanUrl.endsWith('.json');
-    event.respondWith(
-      fetch(event.request).then(response => {
-        if (response.ok) {
-          const clone = response.clone();
-          // v41 #21: market-data.json ถูกเรียกด้วย ?t=<วันที่> กัน cache
-          // ถ้าเก็บด้วย Request เต็ม (รวม query) จะได้ entry ใหม่ทุกวันและไม่มีวันถูกลบ
-          // → เก็บด้วย URL ที่ตัด query ทิ้ง ให้ทับ entry เดิมเสมอ
-          caches.open(CACHE_NAME).then(cache => cache.put(isJSON ? cleanUrl : event.request, clone));
-        }
-        return response;
-      }).catch(() =>
-        caches.match(isJSON ? cleanUrl : event.request).then(c => {
-          if (c) return c;
-          // v41 #20: ห้ามคืน index.html ให้ request ที่คาดหวัง JSON —
-          // ผู้เรียกทำ r.json() แล้วจะได้ SyntaxError "Unexpected token <" ซึ่งหาสาเหตุยาก
-          // คืน 504 ให้ตรงไปตรงมาว่าออฟไลน์และไม่มีข้อมูลใน cache
-          if (isJSON) {
-            return new Response(
-              JSON.stringify({ error: 'offline', message: 'ไม่มีข้อมูลใน cache และเชื่อมต่อไม่ได้' }),
-              { status: 504, statusText: 'Gateway Timeout',
-                headers: { 'Content-Type': 'application/json' } }
-            );
-          }
-          return caches.match(BASE + '/index.html');
-        })
-      )
-    );
-    return;
-  }
-
-  // Static assets อื่นๆ: cache-first (เร็ว, เปลี่ยนไม่บ่อย)
-  if (url.includes(BASE) || url.includes(self.location.origin)) {
-    event.respondWith(
-      caches.match(event.request).then(cached => {
-        if (cached) return cached;
-        return fetch(event.request).then(response => {
-          if (response.ok) {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
-          }
-          return response;
-        }).catch(() => caches.match(BASE + '/index.html'));
-      })
-    );
-  }
+  const url = new URL(event.request.url);
+  if (/^fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) { event.respondWith(font(event)); return; }
+  if (url.origin !== self.location.origin || !url.pathname.startsWith(BASE + '/')) return;
+  const path = url.pathname === BASE + '/' ? HOME : url.pathname;     // ไม่สน ?query — ลิงก์ตั้งค่า/แจ้งเตือนเปิดหน้าเดียวกัน
+  if (path.startsWith(BASE + '/data/')) event.respondWith(freshJson(event, path));
+  else if (SHELL_FILES.includes(path)) event.respondWith(shell(event, path));
 });
 
-// ── Message: force refresh ────────────────────────────────────────────
+// ตัวแอป: จากเครื่องทันที · หายไปจากเครื่อง (ระบบล้างที่เก็บ) → เน็ต แล้วเก็บชุดใหม่
+async function shell(event, path) {
+  const hit = await (await caches.open(CACHE_NAME)).match(path);
+  // รอ 5 วิ: หน้านี้ขอไฟล์ js ครบจากชุดเดิมก่อนแล้วค่อยเปลี่ยนชุด (ไม่งั้นได้ html เก่า + js ใหม่)
+  if (path === HOME) event.waitUntil(sleep(5000).then(() => refreshShell(!hit)).catch(e => console.log('[SW] refresh:', e.message)));
+  return hit || fetch(event.request);
+}
+// เลขเวอร์ชันเดิมแต่เนื้อไฟล์เปลี่ยน (แก้ด่วนโดยไม่ได้เปลี่ยนเลข) → เปลี่ยนทั้งชุด · ไม่มีอะไรเปลี่ยน = เซิร์ฟเวอร์ตอบ 304 ไม่กี่ร้อยไบต์
+async function refreshShell(refill) {
+  if (!refill && !(await caches.has(CACHE_NAME))) return;             // มี service worker เวอร์ชันใหม่ทำงานแทนแล้ว
+  const got = await loadShell('no-cache'), cache = await caches.open(CACHE_NAME);
+  const diff = await Promise.all(got.map(async x => { const old = await cache.match(x.url); return !old || (await old.text()) !== (await x.res.clone().text()); }));
+  if (!diff.includes(true)) return;
+  await saveShell(got);
+  if (!refill) await tell({ type: 'app-updated', build: BUILD, changed: true });
+}
+
+// ไฟล์ราคา/แจ้งเตือน: ของใหม่ก่อน แต่เน็ตช้าไม่ทำให้หน้าค้าง (มาช้ากว่า 4 วิ → ใช้ชุดเดิม ของใหม่เก็บไว้รอบหน้า)
+async function freshJson(event, path) {
+  const cache = await caches.open(DATA_CACHE), tag = r => r.headers.get('etag') || r.headers.get('last-modified');
+  let saved = null;
+  const net = fetch(event.request).then(res => {
+    if (res.ok) { const copy = res.clone(); saved = cache.match(path).then(old => (old && tag(old) && tag(old) === tag(copy)) || cache.put(path, copy)); }
+    return res;
+  });
+  event.waitUntil(net.then(() => saved).catch(() => {}));
+  const res = await Promise.race([net, sleep(4000)]).catch(() => null);
+  if (res && (res.ok || res.status === 404)) return res;               // 404 = ยังไม่มีไฟล์นี้จริง ๆ
+  return (await cache.match(path)) || res || net.catch(() => new Response(
+    JSON.stringify({ error: 'offline', message: 'ไม่มีข้อมูลใน cache และเชื่อมต่อไม่ได้' }),
+    { status: 504, statusText: 'Gateway Timeout', headers: { 'Content-Type': 'application/json' } }));
+}
+
+// <link> ธรรมดาเป็นคำขอแบบ no-cors → คำตอบ "opaque" ที่เก็บไม่ได้ (v93 ฟอนต์จึงไม่เคยถูกเก็บเลย) · Google Fonts เปิด CORS → ขอแบบ cors
+async function font(event) {
+  const cache = await caches.open(FONT_CACHE), url = event.request.url, hit = await cache.match(url);
+  if (hit) return hit;
+  const res = await fetch(url, { mode: 'cors', credentials: 'omit' });
+  if (res.ok) event.waitUntil(cache.put(url, res.clone()));
+  return res;
+}
+
+// หน้าแอปถามหาของใหม่เอง (เปิดค้างไว้เกินชั่วโมง) · 'SKIP_WAITING' = หน้ารุ่นเก่ากว่า v94
 self.addEventListener('message', event => {
-  if (event.data === 'SKIP_WAITING') self.skipWaiting();
+  const d = event.data;
+  if (d === 'SKIP_WAITING') self.skipWaiting();
+  if (d && d.type === 'refresh') event.waitUntil(refreshShell(false).catch(e => console.log('[SW] refresh:', e.message)));
 });
 
 // ══ v67 — Web Push (แทน LINE) ═════════════════════════════════════════

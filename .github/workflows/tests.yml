@@ -4,7 +4,8 @@
 # (เคยมีเทสต์ที่พังเองตามวันที่อยู่หลายวัน — test_calc_v68 ก่อน v91)
 #
 # - unit: เทสต์ตัวเลข/โค้ดทั้งหมด (JS + Python) + ตรวจเลขเวอร์ชัน 3 ที่ตรงกัน — ไฟล์เดียวกับที่ใช้ในเครื่อง: tests/run_all.sh
-# - ui:   เปิดแอปจริงใน Chromium กับ Google Sheets จำลอง (tests/ui/test_ui_smoke.cjs) — ไม่ใช้ข้อมูลจริง ไม่ใช้ secret
+# - ui:   เปิดแอปจริงใน Chromium กับ Google Sheets จำลอง (tests/ui/) — ไม่ใช้ข้อมูลจริง ไม่ใช้ secret
+#         test_ui_smoke = ทุกหน้า/ทุกฟอร์ม · test_two_devices = เว็บกับมือถือพร้อมกัน · test_sw = เปิดจากไฟล์ในเครื่อง + อัปเดตเวอร์ชัน (v94)
 #
 # ไม่รันกับ commit ข้อมูลรายวันของบอท (data/** อย่างเดียว) — วันละหลายครั้ง และไม่ได้แตะโค้ด
 name: tests
@@ -65,6 +66,15 @@ jobs:
 
       - name: เทสต์หน้าจอ (Google Sheets จำลอง)
         run: node tests/ui/test_ui_smoke.cjs --out tests/ui/out
+
+      # แต่ละชุดรันแม้ชุดก่อนหน้าไม่ผ่าน — รู้ครบในรอบเดียวว่าอะไรพัง
+      - name: เทสต์สองเครื่องพร้อมกัน
+        if: ${{ !cancelled() }}
+        run: node tests/ui/test_two_devices.cjs
+
+      - name: เทสต์ service worker (ออฟไลน์ · อัปเดตเวอร์ชัน)
+        if: ${{ !cancelled() }}
+        run: node tests/ui/test_sw.cjs
 
       - name: เก็บภาพหน้าจอเมื่อไม่ผ่าน
         if: failure()

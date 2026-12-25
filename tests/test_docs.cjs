@@ -88,6 +88,8 @@ const cl = docCategoryList(docs);
 chk('นับต่อหมวด', cl.find(c => c.id === 'tax').n === 1 && cl.find(c => c.id === 'trade').n === 0);
 const out = docRowValues(meta, { cat: 'Tax', title: 'T', amount: '100', tags: 'a, b,', url: 'https://x.com' });
 chk('เขียนตามตำแหน่งคอลัมน์', out[0] === 'Tax' && out[1] === 'T' && out[4] === 100 && out[5] === 'a, b' && out[6] === 'https://x.com');
+const outT = docRowValues(meta, { cat: 'Tax', title: '2025-12-01', date: '2025-12-01', issuer: '7-11', tags: '1/2' });
+chk('ชื่อเอกสารที่หน้าตาเหมือนวันที่ → เก็บเป็นข้อความ · ช่องวันที่ยังเป็นวันที่', outT[1] === "'2025-12-01" && outT[2] === '2025-12-01' && outT[3] === "'7-11" && outT[5] === "'1/2", outT);
 const meta2 = parseDocumentRows([['Title', 'Note', 'Link']]).meta;
 const out2 = docRowValues(meta2, { cat: 'Tax', title: 'T', url: 'https://x.com', note: 'n' });
 chk('ชีตเรียงคอลัมน์ต่างไปก็เขียนถูกช่อง', out2.length === 3 && out2[0] === 'T' && out2[1] === 'n' && out2[2] === 'https://x.com');

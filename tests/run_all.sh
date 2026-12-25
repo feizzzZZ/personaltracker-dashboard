@@ -25,7 +25,7 @@ echo "═══ เวอร์ชัน + ไฟล์ที่อ้างถ�
 run check_build node tests/check_build.cjs
 
 echo "═══ JavaScript ═══"
-for t in shared budget calc_v68 dividends rebalance regime guard docs debts perf invest_tx at_formula sheet_forms notify entry_checks; do
+for t in shared budget calc_v68 dividends rebalance regime guard docs debts perf invest_tx at_formula sheet_forms notify entry_checks state; do
   run "test_$t" node "tests/test_$t.cjs" js/shared.js
 done
 run test_i18n     node tests/test_i18n.cjs js/i18n.js
@@ -45,8 +45,14 @@ else skip test_token.py 'pip install google-auth'; fi
 
 if [ "${1:-}" = "--ui" ]; then
   echo "═══ หน้าจอ (Playwright) ═══"
-  if node -e "require('playwright')" 2>/dev/null; then run ui_smoke node tests/ui/test_ui_smoke.cjs
-  else skip ui_smoke 'npm i playwright && npx playwright install chromium'; fi
+  UI="ui_smoke two_devices sw"
+  if node -e "require('playwright')" 2>/dev/null; then
+    # v94 — รันพร้อมกัน (แต่ละชุดมีเบราว์เซอร์ เซิร์ฟเวอร์ และชีตจำลองของตัวเอง) — ใช้เวลาเท่าชุดที่ช้าที่สุด
+    TMP="$(mktemp -d)"
+    for t in $UI; do ( node "tests/ui/test_$t.cjs" >"$TMP/$t" 2>&1; echo $? >"$TMP/$t.rc" ) & done; wait
+    for t in $UI; do run "$t" bash -c 'cat "$1"; exit "$(cat "$1.rc")"' _ "$TMP/$t"; done
+    rm -rf "$TMP"
+  else for t in $UI; do skip "$t" 'npm i playwright && npx playwright install chromium'; done; fi
 fi
 
 echo

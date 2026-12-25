@@ -62,6 +62,8 @@ const rv = debtRowValues(meta, {name:'x', type:'Loan', inst:100, status:'Active'
 chk('เขียนกลับตามตำแหน่งคอลัมน์', rv.length === 18 && rv[0] === 'x' && rv[1] === 'Loan' && rv[7] === 100 && rv[16] === 'Active');
 chk('ช่องที่ไม่ได้ส่งมา (ฟอร์มซ่อน) = null ไม่ล้างค่าในชีต', rv[5] === null && rv[15] === null);
 chk('ช่องว่างที่ตั้งใจ = ""', debtRowValues(meta, {name:'x', note:''})[17] === '');
+const rt = debtRowValues(meta, {name:'7-11', inst:100, note:null});
+chk('ชื่อหนี้ "7-11" → เก็บเป็นข้อความ · ตัวเลขยังเป็นตัวเลข · null ยังไม่แตะช่อง', rt[0] === "'7-11" && rt[7] === 100 && rt[17] === null, rt);
 
 console.log('ผ่อนมอเตอร์ไซต์ (ข้อมูลจริง)');
 const opts = {today: '2026-10-24', balances: {'SCB Up2ME Credit Card': -23323.11, 'KBank Line Point': -236}};

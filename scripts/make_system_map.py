@@ -15,7 +15,7 @@ bot = ''.join(f'<line class="bot" x1="{round(X0 + i * (X1 - X0) / 96, 1)}" y1="1
 def ev(h, y, label, cls):
     return (f'<circle class="ev {cls}" cx="{x(h)}" cy="{y}" r="6.5"/>'
             f'<text class="el" x="{x(h) + 12}" y="{y + 4}">{label}</text>')
-timeline = f'''<svg viewBox="0 0 1000 256" role="img" aria-label="Over 24 hours: market data runs at 06:30 and 18:30, the portfolio summary at 08:00, the price-anomaly check at 20:00, the paper bot every 15 minutes, and the app syncs whenever it is opened">
+timeline = f'''<svg viewBox="0 0 1000 256" role="img" aria-label="Over 24 hours: market data runs at 06:30 and 18:30, the portfolio summary at 08:00, the price-anomaly check at 20:00, the paper bot every 15 minutes, and the app keeps itself up to date whenever it is open">
   {grid}
   <line class="axis" x1="{X0}" y1="226" x2="{X1}" y2="226"/>
   {ticks}
@@ -32,7 +32,7 @@ timeline = f'''<svg viewBox="0 0 1000 256" role="img" aria-label="Over 24 hours:
   {bot}
   <text class="lt" x="8" y="198">Your app</text><text class="ls" x="8" y="214">any time</text>
   <rect class="band" x="{X0}" y="186" width="{X1 - X0}" height="20" rx="4"/>
-  <text class="el" x="{X0 + 10}" y="200">open the app, or come back after 15 min → it syncs the latest sheet data by itself</text>
+  <text class="el" x="{X0 + 10}" y="200">while the app is open it checks the sheet every 20 s, so an entry from your other device shows up by itself</text>
 </svg>'''
 
 # ── architecture diagram ───────────────────────────────────────
@@ -55,13 +55,13 @@ arch = f'''<svg viewBox="0 -36 1000 522" role="img" aria-label="The phone app re
     <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
   </defs>
-  {node('k-google', 20, 140, 230, 132, 'Google Sheets', ('Your source of truth', 't2'), ('Transaction · Asset_Tracker', 't3'), ('Reconcile · Debts · Insurance · …', 't3'))}
+  {node('k-google', 20, 140, 230, 132, 'Google Sheets', ('Your source of truth', 't2'), ('Transaction · Asset_Tracker', 't3'), ('Reconcile · Debts · App_State · …', 't3'))}
   {node('k-google', 20, 300, 230, 64, 'Google Drive', ('Document files (read-only)', 't2'))}
   {node('k-google', 20, 398, 230, 64, 'Google Login', ('Read/write access to sheets', 't2'))}
   {node('k-gh', 385, 18, 240, 82, 'GitHub Pages', ('Serves the app + data/*.json', 't2'), ('…/personaltracker-dashboard/', 't3'))}
   <g class="node k-app app"><rect x="385" y="150" width="240" height="326" rx="12"/>
     <text class="t1" x="505" y="178" text-anchor="middle">Finance OS app</text>
-    <text class="t2" x="505" y="198" text-anchor="middle">iPhone / browser (PWA)</text></g>
+    <text class="t2" x="505" y="198" text-anchor="middle">iPhone + computer, together</text></g>
   {item(214, 'Pages · + button', 'index.html')}
   {item(264, 'Calculations', 'shared.js · balances · cost')}
   {item(314, 'Password lock', 'vault.js · encrypts on device')}

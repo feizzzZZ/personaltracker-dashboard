@@ -121,7 +121,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
 <body>
 <div class="wrap">
 <header>
-  <div class="eyebrow">Finance OS · v92 · updated 22 Nov 2026</div>
+  <div class="eyebrow">Finance OS · v94 · updated 24 Dec 2026</div>
   <h1>Finance OS System Map</h1>
   <p class="lede">How the parts of the finance app talk to each other, where the data travels, what runs on a schedule, and what happens when you press Save.</p>
   <nav aria-label="Contents">
@@ -142,13 +142,13 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
     <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
   </defs>
-  <g class="node k-google"><rect x="20" y="140" width="230" height="132" rx="10"/><text class="t1" x="135.0" y="166" text-anchor="middle">Google Sheets</text><text class="t2" x="135.0" y="186" text-anchor="middle">Your source of truth</text><text class="t3" x="135.0" y="204" text-anchor="middle">Transaction · Asset_Tracker</text><text class="t3" x="135.0" y="222" text-anchor="middle">Reconcile · Debts · Insurance · …</text></g>
+  <g class="node k-google"><rect x="20" y="140" width="230" height="132" rx="10"/><text class="t1" x="135.0" y="166" text-anchor="middle">Google Sheets</text><text class="t2" x="135.0" y="186" text-anchor="middle">Your source of truth</text><text class="t3" x="135.0" y="204" text-anchor="middle">Transaction · Asset_Tracker</text><text class="t3" x="135.0" y="222" text-anchor="middle">Reconcile · Debts · App_State · …</text></g>
   <g class="node k-google"><rect x="20" y="300" width="230" height="64" rx="10"/><text class="t1" x="135.0" y="326" text-anchor="middle">Google Drive</text><text class="t2" x="135.0" y="346" text-anchor="middle">Document files (read-only)</text></g>
   <g class="node k-google"><rect x="20" y="398" width="230" height="64" rx="10"/><text class="t1" x="135.0" y="424" text-anchor="middle">Google Login</text><text class="t2" x="135.0" y="444" text-anchor="middle">Read/write access to sheets</text></g>
   <g class="node k-gh"><rect x="385" y="18" width="240" height="82" rx="10"/><text class="t1" x="505.0" y="44" text-anchor="middle">GitHub Pages</text><text class="t2" x="505.0" y="64" text-anchor="middle">Serves the app + data/*.json</text><text class="t3" x="505.0" y="82" text-anchor="middle">…/personaltracker-dashboard/</text></g>
   <g class="node k-app app"><rect x="385" y="150" width="240" height="326" rx="12"/>
     <text class="t1" x="505" y="178" text-anchor="middle">Finance OS app</text>
-    <text class="t2" x="505" y="198" text-anchor="middle">iPhone / browser (PWA)</text></g>
+    <text class="t2" x="505" y="198" text-anchor="middle">iPhone + computer, together</text></g>
   <g class="item"><rect x="405" y="214" width="200" height="42" rx="7"/><text class="t4" x="417" y="232">Pages · + button</text><text class="t3" x="417" y="248">index.html</text></g>
   <g class="item"><rect x="405" y="264" width="200" height="42" rx="7"/><text class="t4" x="417" y="282">Calculations</text><text class="t3" x="417" y="298">shared.js · balances · cost</text></g>
   <g class="item"><rect x="405" y="314" width="200" height="42" rx="7"/><text class="t4" x="417" y="332">Password lock</text><text class="t3" x="417" y="348">vault.js · encrypts on device</text></g>
@@ -208,8 +208,9 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
     <table>
       <thead><tr><th>From → to</th><th>What</th><th>When</th></tr></thead>
       <tbody>
-        <tr><td class="path">Google Sheets <span class="arrow">→</span> app</td><td>3 main tabs (Transaction · Asset_Tracker · Asset_Live_Price_Feed) and 7 optional tabs (Reconcile · Debts · 2 insurance tabs · Documents · Market_Data · Value_Log)</td><td class="when">Opening the app · Sync · after saving a form</td></tr>
+        <tr><td class="path">Google Sheets <span class="arrow">→</span> app</td><td>3 main tabs (Transaction · Asset_Tracker · Asset_Live_Price_Feed) and 8 optional tabs (Reconcile · Debts · 2 insurance tabs · Documents · Market_Data · Value_Log · App_State)</td><td class="when">Opening the app · Sync · after saving · when another device has written something</td></tr>
         <tr><td class="path">App <span class="arrow">→</span> Google Sheets</td><td>New, edited or deleted rows from the + menu forms and from tapping a row to edit it</td><td class="when">When you press Save</td></tr>
+        <tr><td class="path">Phone <span class="arrow">⇄</span> computer</td><td>Through your sheet, not directly: every write also changes one “revision” cell in the App_State tab. The other device reads that single cell, and downloads the sheet again only when it changed. Budgets, goals and debt settings travel the same way.</td><td class="when">Every 20 s while the app is open and signed in to Google</td></tr>
         <tr><td class="path">Google Drive <span class="arrow">→</span> app</td><td>The file list of a chosen folder, used to build document entries (stored as links; files are not copied)</td><td class="when">When importing documents</td></tr>
         <tr><td class="path">GitHub Pages <span class="arrow">→</span> app</td><td>The app files and <code>data/</code> market-data · fundamentals · bot-paper · the encrypted notification inbox</td><td class="when">Opening the app (kept on the device so it opens offline)</td></tr>
         <tr><td class="path">Yahoo · SEC · World Bank · BLS <span class="arrow">→</span> GitHub Actions</td><td>Prices of stocks and funds, indices and FX rates (Yahoo) · US company financials (SEC, refreshed weekly) · macro figures such as inflation (World Bank · BLS)</td><td class="when">06:30 · 18:30</td></tr>
@@ -234,7 +235,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
   </div>
   <figure>
     <div class="swipe">← scroll sideways →</div>
-    <div class="scroll"><svg viewBox="0 0 1000 256" role="img" aria-label="Over 24 hours: market data runs at 06:30 and 18:30, the portfolio summary at 08:00, the price-anomaly check at 20:00, the paper bot every 15 minutes, and the app syncs whenever it is opened">
+    <div class="scroll"><svg viewBox="0 0 1000 256" role="img" aria-label="Over 24 hours: market data runs at 06:30 and 18:30, the portfolio summary at 08:00, the price-anomaly check at 20:00, the paper bot every 15 minutes, and the app keeps itself up to date whenever it is open">
   <line class="grid" x1="180.0" y1="18" x2="180.0" y2="226"/><line class="grid" x1="278.8" y1="18" x2="278.8" y2="226"/><line class="grid" x1="377.5" y1="18" x2="377.5" y2="226"/><line class="grid" x1="476.2" y1="18" x2="476.2" y2="226"/><line class="grid" x1="575.0" y1="18" x2="575.0" y2="226"/><line class="grid" x1="673.8" y1="18" x2="673.8" y2="226"/><line class="grid" x1="772.5" y1="18" x2="772.5" y2="226"/><line class="grid" x1="871.2" y1="18" x2="871.2" y2="226"/><line class="grid" x1="970.0" y1="18" x2="970.0" y2="226"/>
   <line class="axis" x1="180" y1="226" x2="970" y2="226"/>
   <text class="tick" x="180.0" y="246" text-anchor="middle">00:00</text><text class="tick" x="278.8" y="246" text-anchor="middle">03:00</text><text class="tick" x="377.5" y="246" text-anchor="middle">06:00</text><text class="tick" x="476.2" y="246" text-anchor="middle">09:00</text><text class="tick" x="575.0" y="246" text-anchor="middle">12:00</text><text class="tick" x="673.8" y="246" text-anchor="middle">15:00</text><text class="tick" x="772.5" y="246" text-anchor="middle">18:00</text><text class="tick" x="871.2" y="246" text-anchor="middle">21:00</text><text class="tick" x="970.0" y="246" text-anchor="middle">24:00</text>
@@ -251,7 +252,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
   <line class="bot" x1="180.0" y1="145" x2="180.0" y2="157"/><line class="bot" x1="188.2" y1="145" x2="188.2" y2="157"/><line class="bot" x1="196.5" y1="145" x2="196.5" y2="157"/><line class="bot" x1="204.7" y1="145" x2="204.7" y2="157"/><line class="bot" x1="212.9" y1="145" x2="212.9" y2="157"/><line class="bot" x1="221.1" y1="145" x2="221.1" y2="157"/><line class="bot" x1="229.4" y1="145" x2="229.4" y2="157"/><line class="bot" x1="237.6" y1="145" x2="237.6" y2="157"/><line class="bot" x1="245.8" y1="145" x2="245.8" y2="157"/><line class="bot" x1="254.1" y1="145" x2="254.1" y2="157"/><line class="bot" x1="262.3" y1="145" x2="262.3" y2="157"/><line class="bot" x1="270.5" y1="145" x2="270.5" y2="157"/><line class="bot" x1="278.8" y1="145" x2="278.8" y2="157"/><line class="bot" x1="287.0" y1="145" x2="287.0" y2="157"/><line class="bot" x1="295.2" y1="145" x2="295.2" y2="157"/><line class="bot" x1="303.4" y1="145" x2="303.4" y2="157"/><line class="bot" x1="311.7" y1="145" x2="311.7" y2="157"/><line class="bot" x1="319.9" y1="145" x2="319.9" y2="157"/><line class="bot" x1="328.1" y1="145" x2="328.1" y2="157"/><line class="bot" x1="336.4" y1="145" x2="336.4" y2="157"/><line class="bot" x1="344.6" y1="145" x2="344.6" y2="157"/><line class="bot" x1="352.8" y1="145" x2="352.8" y2="157"/><line class="bot" x1="361.0" y1="145" x2="361.0" y2="157"/><line class="bot" x1="369.3" y1="145" x2="369.3" y2="157"/><line class="bot" x1="377.5" y1="145" x2="377.5" y2="157"/><line class="bot" x1="385.7" y1="145" x2="385.7" y2="157"/><line class="bot" x1="394.0" y1="145" x2="394.0" y2="157"/><line class="bot" x1="402.2" y1="145" x2="402.2" y2="157"/><line class="bot" x1="410.4" y1="145" x2="410.4" y2="157"/><line class="bot" x1="418.6" y1="145" x2="418.6" y2="157"/><line class="bot" x1="426.9" y1="145" x2="426.9" y2="157"/><line class="bot" x1="435.1" y1="145" x2="435.1" y2="157"/><line class="bot" x1="443.3" y1="145" x2="443.3" y2="157"/><line class="bot" x1="451.6" y1="145" x2="451.6" y2="157"/><line class="bot" x1="459.8" y1="145" x2="459.8" y2="157"/><line class="bot" x1="468.0" y1="145" x2="468.0" y2="157"/><line class="bot" x1="476.2" y1="145" x2="476.2" y2="157"/><line class="bot" x1="484.5" y1="145" x2="484.5" y2="157"/><line class="bot" x1="492.7" y1="145" x2="492.7" y2="157"/><line class="bot" x1="500.9" y1="145" x2="500.9" y2="157"/><line class="bot" x1="509.2" y1="145" x2="509.2" y2="157"/><line class="bot" x1="517.4" y1="145" x2="517.4" y2="157"/><line class="bot" x1="525.6" y1="145" x2="525.6" y2="157"/><line class="bot" x1="533.9" y1="145" x2="533.9" y2="157"/><line class="bot" x1="542.1" y1="145" x2="542.1" y2="157"/><line class="bot" x1="550.3" y1="145" x2="550.3" y2="157"/><line class="bot" x1="558.5" y1="145" x2="558.5" y2="157"/><line class="bot" x1="566.8" y1="145" x2="566.8" y2="157"/><line class="bot" x1="575.0" y1="145" x2="575.0" y2="157"/><line class="bot" x1="583.2" y1="145" x2="583.2" y2="157"/><line class="bot" x1="591.5" y1="145" x2="591.5" y2="157"/><line class="bot" x1="599.7" y1="145" x2="599.7" y2="157"/><line class="bot" x1="607.9" y1="145" x2="607.9" y2="157"/><line class="bot" x1="616.1" y1="145" x2="616.1" y2="157"/><line class="bot" x1="624.4" y1="145" x2="624.4" y2="157"/><line class="bot" x1="632.6" y1="145" x2="632.6" y2="157"/><line class="bot" x1="640.8" y1="145" x2="640.8" y2="157"/><line class="bot" x1="649.1" y1="145" x2="649.1" y2="157"/><line class="bot" x1="657.3" y1="145" x2="657.3" y2="157"/><line class="bot" x1="665.5" y1="145" x2="665.5" y2="157"/><line class="bot" x1="673.8" y1="145" x2="673.8" y2="157"/><line class="bot" x1="682.0" y1="145" x2="682.0" y2="157"/><line class="bot" x1="690.2" y1="145" x2="690.2" y2="157"/><line class="bot" x1="698.4" y1="145" x2="698.4" y2="157"/><line class="bot" x1="706.7" y1="145" x2="706.7" y2="157"/><line class="bot" x1="714.9" y1="145" x2="714.9" y2="157"/><line class="bot" x1="723.1" y1="145" x2="723.1" y2="157"/><line class="bot" x1="731.4" y1="145" x2="731.4" y2="157"/><line class="bot" x1="739.6" y1="145" x2="739.6" y2="157"/><line class="bot" x1="747.8" y1="145" x2="747.8" y2="157"/><line class="bot" x1="756.0" y1="145" x2="756.0" y2="157"/><line class="bot" x1="764.3" y1="145" x2="764.3" y2="157"/><line class="bot" x1="772.5" y1="145" x2="772.5" y2="157"/><line class="bot" x1="780.7" y1="145" x2="780.7" y2="157"/><line class="bot" x1="789.0" y1="145" x2="789.0" y2="157"/><line class="bot" x1="797.2" y1="145" x2="797.2" y2="157"/><line class="bot" x1="805.4" y1="145" x2="805.4" y2="157"/><line class="bot" x1="813.6" y1="145" x2="813.6" y2="157"/><line class="bot" x1="821.9" y1="145" x2="821.9" y2="157"/><line class="bot" x1="830.1" y1="145" x2="830.1" y2="157"/><line class="bot" x1="838.3" y1="145" x2="838.3" y2="157"/><line class="bot" x1="846.6" y1="145" x2="846.6" y2="157"/><line class="bot" x1="854.8" y1="145" x2="854.8" y2="157"/><line class="bot" x1="863.0" y1="145" x2="863.0" y2="157"/><line class="bot" x1="871.2" y1="145" x2="871.2" y2="157"/><line class="bot" x1="879.5" y1="145" x2="879.5" y2="157"/><line class="bot" x1="887.7" y1="145" x2="887.7" y2="157"/><line class="bot" x1="895.9" y1="145" x2="895.9" y2="157"/><line class="bot" x1="904.2" y1="145" x2="904.2" y2="157"/><line class="bot" x1="912.4" y1="145" x2="912.4" y2="157"/><line class="bot" x1="920.6" y1="145" x2="920.6" y2="157"/><line class="bot" x1="928.9" y1="145" x2="928.9" y2="157"/><line class="bot" x1="937.1" y1="145" x2="937.1" y2="157"/><line class="bot" x1="945.3" y1="145" x2="945.3" y2="157"/><line class="bot" x1="953.5" y1="145" x2="953.5" y2="157"/><line class="bot" x1="961.8" y1="145" x2="961.8" y2="157"/>
   <text class="lt" x="8" y="198">Your app</text><text class="ls" x="8" y="214">any time</text>
   <rect class="band" x="180" y="186" width="790" height="20" rx="4"/>
-  <text class="el" x="190" y="200">open the app, or come back after 15 min → it syncs the latest sheet data by itself</text>
+  <text class="el" x="190" y="200">while the app is open it checks the sheet every 20 s, so an entry from your other device shows up by itself</text>
 </svg></div>
     <figcaption>Each market-data run has 4 steps in order: fetch prices and macro data → compute trading signals → refresh company financials (weekly) → step the paper bot, then commit to GitHub. Every Monday at 08:30 there is also a weekly summary, and on the 1st of each month at 08:00 a monthly report. If you installed the backup script, your sheet is copied to Drive every Sunday at about 03:00.</figcaption>
   </figure>
@@ -263,13 +264,13 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
     <p>What happens between tapping the app icon and a new row appearing in your sheet.</p>
   </div>
   <ol class="steps">
-    <li><h3>Open the app</h3><p>The app files load instantly from the copy on your device, then a new version is checked on GitHub Pages in the background.</p></li>
+    <li><h3>Open the app</h3><p>The app and your last figures appear at once from the copy on this device. A new version is checked in the background; when there is one, a “Reload” bar appears.</p></li>
     <li><h3>Unlock</h3><p>Enter this device's password to decrypt the stored data and your Google token.</p></li>
-    <li><h3>Sync</h3><p>Reads 10 tabs from your sheet at the same time, and the market-data files from GitHub.</p></li>
+    <li><h3>Sync</h3><p>Reads every tab of your sheet in one request, and the market-data files from GitHub. If nothing changed since the last visit, one cell is enough.</p></li>
     <li><h3>Calculate</h3><p>Account balances (checked against Reconcile) · average cost and profit · dividends · debts · goals.</p></li>
     <li><h3>Press +</h3><p>Pick one of 13 forms grouped Money · Invest · Other and fill it in. The form suggests values you use often.</p></li>
-    <li><h3>Save</h3><p>If the same entry is already in the sheet you are asked to press Save again. An expiring Google session is renewed first, and your entries stay in the form. The tab is read again right before writing, so no other row or formula column is touched.</p></li>
-    <li><h3>Confirm</h3><p>The app re-reads your sheet (market data is left as is) and shows “✓ Saved to the sheet”.</p></li>
+    <li><h3>Save</h3><p>If the same entry is already in the sheet you are asked to press Save again. An expiring Google session is renewed first, and your entries stay in the form. The tab is read again right before writing and the entry is found by its contents, so a row moved by your other device is never overwritten.</p></li>
+    <li><h3>Confirm</h3><p>The form closes with “✓ Saved to the sheet” and the sheet is re-read in the background. New rows are checked twice more; one overwritten by another device at the same moment is added again.</p></li>
   </ol>
 </section>
 
@@ -289,14 +290,14 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
         <tr><td>📈 Buy / sell / dividend</td><td><span class="pill">Asset_Tracker</span></td><td>New row, with per-row formulas copied down (ARRAYFORMULA columns are never touched)</td></tr>
         <tr><td>🏷 New ticker / price</td><td><span class="pill">Asset_Live_Price_Feed</span></td><td>A new ticker, or edits to an existing one (e.g. set it Inactive)</td></tr>
         <tr><td>🤖 Bot rule</td><td><span class="pill dev">This device / Worker</span></td><td>Rules for the paper bot (no real-money trading)</td></tr>
-        <tr><td>🎯 Financial goal</td><td><span class="pill dev">This device</span></td><td>An amount target or a savings-rate goal</td></tr>
+        <tr><td>🎯 Financial goal</td><td><span class="pill">App_State</span></td><td>An amount target or a savings-rate goal, shared by all your devices</td></tr>
         <tr><td>🧾 Debt / installment</td><td><span class="pill">Debts</span></td><td>The terms of each debt (installment · number of payments · due day). Actual payments are counted from Transaction.</td></tr>
         <tr><td>🛡 Policy · 🩺 Coverage</td><td><span class="pill">Insurance_Policies</span> <span class="pill">Insurance_Coverage</span></td><td>One row per policy, and the coverage lines of each policy</td></tr>
         <tr><td>📄 Document · ⇪ Import from Drive</td><td><span class="pill">Documents</span></td><td>Title, category, date and a link to the file in Drive</td></tr>
       </tbody>
     </table>
   </div>
-  <div class="note"><b>One thing still has to be done in the sheet</b><span>Adding a new bank account or card and its opening balance (header rows 1–5 of the Transaction tab). Settings kept on the device, such as category budgets, goals and debt interest rates, don't go to the sheet; if you use both a phone and a computer, set them on each.</span></div>
+  <div class="note"><b>One thing still has to be done in the sheet</b><span>Adding a new bank account or card and its opening balance (header rows 1–5 of the Transaction tab). Category budgets, goals, debt interest rates and rebalancing targets are saved to the App_State tab, which the app creates and looks after; if two devices set the same thing differently, the app asks which one to keep.</span></div>
 </section>
 
 <section id="release">
@@ -309,7 +310,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
     <li><h3>Fix and test</h3><p>Claude changes the code, runs the tests, tries it in a browser against a mock sheet, then opens a pull request. GitHub runs every test again on the pull request.</p></li>
     <li><h3>You merge</h3><p>Press Merge on the pull request once its checks are green.</p></li>
     <li><h3>Site updates</h3><p>GitHub Pages serves the new code within about 1–2 minutes.</p></li>
-    <li><h3>Reopen the app</h3><p>Close and reopen the app. It sees the new version (e.g. v92) and loads the new files.</p></li>
+    <li><h3>Reload the app</h3><p>An open app shows “New version · Reload”. If you ignore it, the next start uses the new version.</p></li>
   </ol>
   <div class="note"><b>Two exceptions</b>
     <span>Worker changes (<code>cloudflare-worker/autobot/</code>, <code>js/autobot.js</code>, <code>js/liveport.js</code>): deployed by GitHub after the merge once the <code>CLOUDFLARE_API_TOKEN</code> secret is set. Until then, deploy them yourself with <code>npx wrangler deploy</code> in that folder.</span>
@@ -323,9 +324,9 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
   </div>
   <div class="cards">
     <div class="card" style="--k:var(--c-google)"><div class="who">YOUR GOOGLE SHEETS</div><h3>The original financial data</h3>
-      <ul><li>Income and expenses · portfolio · prices</li><li>Debts · insurance · bank balances</li><li>Document list (links to Drive)</li><li>Weekly backup copies in your Drive (optional)</li></ul></div>
+      <ul><li>Income and expenses · portfolio · prices</li><li>Debts · insurance · bank balances</li><li>Budgets · goals · debt settings (App_State tab)</li><li>Document list (links to Drive)</li><li>Weekly backup copies in your Drive (optional)</li></ul></div>
     <div class="card" style="--k:var(--c-app)"><div class="who">THIS DEVICE (PHONE / COMPUTER)</div><h3>Settings and a local copy</h3>
-      <ul><li>Client ID · Spreadsheet ID</li><li>Google token and data copy (encrypted with your password)</li><li>Budgets · goals · theme · language</li></ul></div>
+      <ul><li>Client ID · Spreadsheet ID</li><li>Google token and data copy (encrypted with your password)</li><li>Theme · language · copy of the shared settings</li></ul></div>
     <div class="card" style="--k:var(--c-gh)"><div class="who">GITHUB (PUBLIC REPO)</div><h3>Code and market data</h3>
       <ul><li>App and pipeline code</li><li>Market prices (none of your balances)</li><li>Notification inbox, encrypted with NOTIFY_KEY</li><li>Secrets: GOOGLE_SA_KEY · GS_SHEET_ID · NOTIFY_KEY · VAPID · PUSH_SUBSCRIPTIONS · LINE · SEC_USER_AGENT · CLOUDFLARE_API_TOKEN (Worker deploy)</li></ul></div>
     <div class="card" style="--k:var(--c-cf)"><div class="who">CLOUDFLARE WORKER</div><h3>Bot and live portfolio</h3>
@@ -333,7 +334,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
   </div>
 </section>
 
-<footer>Built from v92 of the personaltracker-dashboard repo by <code>scripts/make_system_map.py</code>. When the system changes, ask Claude to update this page.</footer>
+<footer>Built from v94 of the personaltracker-dashboard repo by <code>scripts/make_system_map.py</code>. When the system changes, ask Claude to update this page.</footer>
 </div>
 </body>
 </html>
