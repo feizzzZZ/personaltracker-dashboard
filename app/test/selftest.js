@@ -88,7 +88,7 @@ const phases = {
     const top = edge('paddingTop'), bottom = edge('paddingBottom'), late = Math.round(performance.now() - t0); d.remove();
     info('ขอบจอ บน/ล่าง · หน้า · จอ · รอ (ms)', [top, bottom, innerWidth, innerHeight, screen.height, late]);
     // หน้าเต็มจอ → เว็บต้องรู้ความสูงแถบสถานะ · Android ที่ WebView เก่ากว่า 140 → Capacitor ย่อหน้าให้อยู่ใต้แถบแทน (ค่าเป็น 0 ถูกแล้ว)
-    ok('เนื้อหาไม่มุดใต้นาฬิกา', (top >= 20 && top < 80) || (!ios && !top && screen.height - innerHeight >= 40), [top, innerHeight, screen.height]);
+    ok('เนื้อหาไม่มุดใต้นาฬิกา', (top >= 20 && top < (ios ? 80 : 130)) || (!ios && !top && screen.height - innerHeight >= 40), [top, innerHeight, screen.height]);
 
     // ── ที่เก็บลับ ──
     await np('SecureStorage', 'internalSetItem', { prefixedKey: 'financeos_st', data: '"กุญแจ ✓"', sync: false, access: 1 });

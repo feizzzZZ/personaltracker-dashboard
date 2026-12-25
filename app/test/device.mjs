@@ -76,6 +76,11 @@ const devices = {
     async shoot(name){ const png = path.join(OUT, name + '.png'); writeFileSync(png, await sh('adb', 'exec-out', 'screencap', '-p')); return png; },
     back: () => sh('adb', 'shell', 'input', 'keyevent', '4'),
     crash: () => '',
+    async why(){
+      const stack = await text('adb', 'shell', 'dumpsys activity activities | grep -E "ResumedActivity|\\* Hist|\\* Task"; pm list packages | grep -iE "chrome|browser|webview"; cmd package query-activities --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d http://localhost:8080/');
+      const log = (await text('adb', 'logcat', '-d', '-v', 'time')).split('\n').filter(l => /ActivityTaskManager|ActivityManager|F\/(libc|DEBUG)|chrom|CustomTab|loopback|BackgroundActivity/i.test(l) && !/Capacitor|WebViewFactory|cr_Child|SplitCompat/.test(l));
+      return stack + '\n' + log.slice(-220).join('\n');
+    },
   },
 };
 // ภาพเล็กพอจะพิมพ์ลงบันทึก · PDF = หน้าแรก (sips มากับ macOS)
@@ -94,7 +99,7 @@ const show = f => { const b = readFileSync(f).toString('base64');
 
 export async function drive(d, file, { quiet = QUIET, total = TOTAL, pause = 1800, out = DIR, images = !!process.env.CI } = {}){
   OUT = out; rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true });
-  const n = { ok: 0, fail: 0 }, began = Date.now(); let last = Date.now(), finish; const over = new Promise(r => { finish = r; });
+  const n = { ok: 0, fail: 0 }; let began, last, finish; const over = new Promise(r => { finish = r; });
   const problem = why => { n.fail++; console.log('  ✗ ' + why); finish(why); };
   const act = {
     ok: m => { n.ok++; console.log('  ✓ ' + m.name); }, fail: m => { n.fail++; console.log(`  ✗ ${m.name}${m.detail ? '  ' + m.detail : ''}`); },
@@ -113,10 +118,11 @@ export async function drive(d, file, { quiet = QUIET, total = TOTAL, pause = 180
     },
     exit: () => problem('แอปปิดไปเอง'),
   };
-  const watch = setInterval(() => { if(Date.now() - last > quiet) problem('แอปเงียบไปนานเกิน'); else if(Date.now() - began > total) problem('ใช้เวลานานเกิน'); }, 1000);
-  await d.prepare(file); last = Date.now(); await d.start(on); await over; clearInterval(watch); await chain;
+  await d.prepare(file); began = last = Date.now(); await d.start(on);          // นับเวลาหลังเตรียมเครื่องเสร็จ — iPhone จำลองที่เพิ่งบูตใช้เวลาเตรียมหลายนาทีได้
+  const watch = setInterval(() => { const why = Date.now() - last > quiet ? 'แอปเงียบไปนานเกิน' : Date.now() - began > total ? 'ใช้เวลานานเกิน' : ''; if(why){ clearInterval(watch); problem(why); } }, 1000);
+  await over; clearInterval(watch); await chain;
   if(n.fail){ await d.shoot('last').then(f => images && show(f)).catch(() => {}); console.log('::group::บันทึกช่วงท้ายของแอป\n' + tail.join('\n') + '\n' + d.crash() + '\n::endgroup::');
-    if(d.why) console.log('::group::บันทึกของระบบสแกนหน้า\n' + (await d.why().catch(e => e.message)).split('\n').slice(-260).map(x => x.slice(0, 420)).join('\n') + '\n::endgroup::'); }
+    if(d.why) console.log('::group::บันทึกของระบบ\n' + (await d.why().catch(e => e.message)).split('\n').slice(-260).map(x => x.slice(0, 420)).join('\n') + '\n::endgroup::'); }
   await d.stop().catch?.(() => {});
   console.log(`\n${n.fail ? '✗' : '✓'} ผ่าน ${n.ok} ข้อ · ไม่ผ่าน ${n.fail} ข้อ · ${Math.round((Date.now() - began) / 1000)} วินาที`); return n;
 }
