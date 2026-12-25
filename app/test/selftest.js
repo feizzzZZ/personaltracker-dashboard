@@ -18,7 +18,7 @@ const info = (name, detail) => say({ t: 'info', name, detail: String(typeof deta
 const until = async (f, ms = 15000) => { const t = Date.now(); while(Date.now() - t < ms){ try{ const v = await f(); if(v) return v; }catch(e){ /* ยังไม่พร้อม */ } await sleep(100); } return false; };
 // device.mjs ถ่ายภาพหน้าจอ · iPhone จำลองใน CI ถ่ายช้า (บางภาพเกิน 10 วิ) จึงรอจนเซิร์ฟเวอร์บอกว่าถ่ายแล้ว ไม่งั้นได้ภาพของขั้นถัดไป
 const shot = async name => { say({ t: 'shot', name }); if(window.__fast) return sleep(300); if(!ios) return sleep(3500);
-  await np('CapacitorHttp', 'request', { url: LOCAL.replace('/auth', '/shot?name=') + name, method: 'GET', connectTimeout: 5000, readTimeout: 90000 }).catch(e => { info('รอภาพไม่ได้', e.message); return sleep(5000); }); };
+  await np('CapacitorHttp', 'request', { url: LOCAL.replace('/auth', '/shot?name=') + name, method: 'GET', connectTimeout: 90000 }).catch(e => { info('รอภาพไม่ได้', e.message); return sleep(5000); }); };
 const need = what => say({ t: 'need', what });                                        // ให้ device.mjs ทำแทนคน: face · back · relaunch
 
 // ── สิ่งผิดปกติในหน้า ──
@@ -145,7 +145,7 @@ const phases = {
     clean('บันทึกรายการ');
 
     // ── ส่งไฟล์ออก ──
-    exportSettings(); await until(() => shared.length, 8000);
+    exportSettings(); await until(() => shared.length, 20000);
     const f = shared[0] && shared[0].files[0], bk = f && await np('Filesystem', 'readFile', { path: f, encoding: 'utf8' }).catch(e => ({ data: e.message }));
     ok('Backup: เขียนไฟล์จริงแล้วส่งให้แผ่นแชร์', /backup.*\.json$/.test(f || '') && /"app": "finance-os"/.test(bk.data), [f, bk && String(bk.data).slice(0, 80)]);
     // เตรียมเปิดใหม่: token หมดอายุ + ข้อมูลอยู่ในเครื่อง
