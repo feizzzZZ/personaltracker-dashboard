@@ -224,7 +224,7 @@ for (const [name, body, e] of [['session ถูกแก้', { session: flip },
 google = async p => { hits.push(p); return gj({ error: 'invalid_grant', error_description: 'Token has been expired or revoked.' }, 400); };
 chk('ถูกถอนสิทธิ์ที่ Google → signin', (r => r.status === 401 && r.code === 'signin')(await callG('POST', '/google/token', { session: g1.session })));
 google = async p => { hits.push(p); return gj({ error: 'invalid_client' }, 401); };
-chk('client secret ผิด → setup (ไม่ใช่ signin เพราะ session ยังดี)', (r => r.status === 503 && r.code === 'setup' && /GOOGLE_CLIENT_SECRET/.test(r.error))(await callG('POST', '/google/token', { session: g1.session })));
+chk('client secret ผิด → client (ไม่ใช่ signin เพราะ session ยังดี)', (r => r.status === 503 && r.code === 'client' && /GOOGLE_CLIENT_SECRET/.test(r.error))(await callG('POST', '/google/token', { session: g1.session })));
 google = async p => { hits.push(p); return new Response('<html>busy', { status: 503 }); };
 chk('Google ล่ม → google (ลองใหม่ได้)', (r => r.status === 502 && r.code === 'google')(await callG('POST', '/google/token', { session: g1.session })));
 google = async () => { throw new Error('network'); };

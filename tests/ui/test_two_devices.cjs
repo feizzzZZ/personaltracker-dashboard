@@ -44,7 +44,7 @@ const until = async (fn, ms) => { const t0 = Date.now(); while (Date.now() - t0 
       const web = await open(s, 'web', { ls: { [BGT]: { exp_Food: 3000 }, [GOAL]: [goal], [DEBT]: { apr: { 'Card C': 16 }, free: {}, minPct: 8, minFloor: 500 } } });
       const st = () => (s.store.App_State || { v: [] }).v;
       chk('เปิดครั้งแรก: สร้างแท็บ App_State แล้วส่งงบ · เป้าหมาย · ดอกเบี้ยของเครื่องนี้ขึ้นไป', st().some(r => r[0] === 'budget:exp_Food' && r[1] === '3000') && st().some(r => r[0] === 'goal:g1') && st().some(r => r[0] === 'debtApr:Card C'), st());
-      chk('ไม่มีความลับในแท็บ (Client ID · Spreadsheet ID · token)', !/test-client|MOCK|"tok/.test(JSON.stringify(st())));
+      chk('ไม่มีความลับในแท็บ (Client ID · Spreadsheet ID · token)', !/testclient00|MOCK|"tok/.test(JSON.stringify(st())));
       const ph = await open(s, 'phone');
       const got = { b: await ls(ph.p, BGT), g: await ls(ph.p, GOAL), d: await ls(ph.p, DEBT) };
       chk('มือถือที่ไม่เคยตั้งอะไร เห็นครบ', got.b && got.b.exp_Food === 3000 && got.g && got.g[0].name === 'Emergency' && got.d && got.d.apr['Card C'] === 16 && got.d.minPct === 8, got);

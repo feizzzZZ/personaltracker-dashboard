@@ -2188,7 +2188,7 @@ body:has(.gs-modal-overlay.show) .tx-fab{display:none!important}  /* JS ตั�
         <input class="auth-in" id="au-user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
         <label class="auth-lbl" for="au-pw">รหัสผ่าน</label>
         <div class="auth-pw">
-          <input class="auth-in" id="au-pw" name="password" type="password" autocomplete="current-password" required>
+          <input class="auth-in" id="au-pw" name="password" type="password" autocomplete="current-password" required oninput="authAutofill(this)">
           <button type="button" class="auth-eye" onclick="authEye(this)" aria-label="แสดงรหัสผ่าน" title="แสดงรหัสผ่าน">
             <svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg></button>
         </div>
@@ -5165,7 +5165,7 @@ const VLOG_PURGED_KEY = 'finOS_valueLogPurged_v44';
 //   ฟังก์ชันหาย  → BLOCK  (แอปคำนวณผิดแน่นอน — นี่คือสิ่งที่ guard มีไว้จับ)
 //   เลขไม่ตรง    → WARN   (แค่ลืม bump — log ไว้ ไม่รบกวนผู้ใช้)
 // ฟังก์ชันที่ต้องมีคือสัญญาจริงระหว่างสองไฟล์ ส่วนสตริงเวอร์ชันเป็นแค่ป้าย
-const EXPECTED_SHARED_BUILD = 'v94';
+const EXPECTED_SHARED_BUILD = 'v95';
 const REQUIRED_SHARED_FNS = [
   'resolvePrices', 'pipelinePricesTHB', 'parseReconcileRows',
   'computeReconciliation', 'splitBalances', 'debtVsInvest', 'buildDebtPlan',
@@ -6467,7 +6467,8 @@ async function gsInit(opts){
   const savedSid = localStorage.getItem('gs_sheet_id');
   // ── migrate: เครื่องที่เคยตั้งค่า+login มาก่อนเวอร์ชันนี้ ยังไม่มีธง GS_EVER
   //    → ตั้งให้เลย เพื่อให้ silent refresh ทำงานได้ทันทีไม่ต้องรอ login ใหม่
-  if(savedCid && savedSid && localStorage.getItem('gs_ever_connected')!=='1'){
+  //    v95 — '0' = ผู้ใช้กดออกจากระบบเอง → ห้ามล็อกอินกลับให้
+  if(savedCid && savedSid && localStorage.getItem('gs_ever_connected')===null){
     localStorage.setItem('gs_ever_connected','1');
     console.log('[GS] migrate: ตั้งธง ever_connected จาก config ที่มีอยู่');
   }
@@ -6488,6 +6489,7 @@ async function gsInit(opts){
 
   // Restore token if still valid
   // v74 — มีรหัสผ่าน → token เก็บแบบเข้ารหัส (gsLoadToken) · ไม่มี → localStorage เหมือนเดิม
+  await gwLoad();                             // v95 — session ล็อกอินครั้งเดียวของเครื่องนี้ (ถ้ามี) ต้องรู้ก่อนตัดสินใจต่ออายุ
   const savedToken  = await gsLoadToken();
   const savedExpiry = parseInt(localStorage.getItem('gs_token_expiry')||'0');
   if(savedToken && Date.now() < savedExpiry - 60000){
@@ -6574,6 +6576,7 @@ function gsSilentRefresh(onDone){
   if(gsSilentPending){ if(onDone) _gsSilentCbs.push(onDone); return; }
   gsSilentPending=true; _gsSilentCbs=onDone?[onDone]:[];
   gsSetStatus('🔄 กำลังต่ออายุ session…','loading');
+  if(_gw.session){ gwRefresh(); return; }     // v95 — ต่อผ่าน Worker ไม่เปิดหน้าต่าง Google (ล้ม = จบเลย ไม่เด้งหน้าต่างเอง)
   const t0=Date.now();
   const go=()=>{
     if(!gsLibReady()){ if(Date.now()-t0>10000) gsSilentEnd(false); else setTimeout(go,150); return; }
@@ -6603,6 +6606,86 @@ function gsStartAutoRefresh(){
   }, 4*60000);
 }
 
+/* ══ v95 — ล็อกอิน Google ครั้งเดียว ══════════════════════════════════════════════════════
+   Google ให้เบราว์เซอร์ถือสิทธิ์ครั้งละ ~1 ชม. แล้วต้องเปิดหน้าต่างขอใหม่ — บน iPhone เบราว์เซอร์บล็อกหน้าต่างที่เปิดเอง = ต้องแตะล็อกอินซ้ำทุกชั่วโมง
+   เชื่อม Cloudflare Worker ของผู้ใช้ไว้ (และใส่ GOOGLE_CLIENT_SECRET แล้ว) → ล็อกอินครั้งเดียวได้ "session" = สิทธิ์ต่ออายุที่ Worker เข้ารหัสไว้
+   เก็บในเครื่องนี้ (secretSet) · เปิดอ่านได้เฉพาะ Worker · token รายชั่วโมงขอผ่าน Worker เงียบ ๆ ไม่มีหน้าต่าง ทำงานเบื้องหลังได้ตลอด
+   ★ มี session แล้ว งานเบื้องหลังห้ามเปิดหน้าต่าง Google เอง · Worker ล้ม → พัก 1 นาที แล้วปุ่ม "เข้าสู่ระบบ Google" ใช้ทางเดิม ไม่มีอะไรหยุดทำงาน
+   ฝั่ง Worker: /google* ใน cloudflare-worker/autobot/worker.js · แอปมือถือ (app/) ไม่มี initCodeClient → ใช้ทางของมันเองตามเดิม */
+const _gw = { session:'', downAt:0, why:'', endAt:0, back:false };
+const gwAlive    = () => !!_gw.session && Date.now() - _gw.downAt > 60000;
+// ต้องตอบได้ทันทีตอนผู้ใช้กด (หน้าต่าง Google ต้องเปิดในจังหวะที่กด) → ผลตรวจ Worker จำไว้กับค่าเชื่อม Worker
+const gwCanLogin = () => _abCfg().google === true && AUTH.mode !== 'google' && Date.now() - _gw.downAt > 60000
+  && gsLibReady() && typeof google.accounts.oauth2.initCodeClient === 'function';
+// เหตุผลจาก Worker (code) เป็นข้อความสองภาษา
+const gwWhy = c => ({
+  setup:  _L('ยังไม่ได้ใส่ GOOGLE_CLIENT_SECRET ใน Worker','GOOGLE_CLIENT_SECRET is not set in the Worker'),
+  client: _L('GOOGLE_CLIENT_SECRET ใน Worker ไม่ใช่ของ Client ID ที่แอปใช้','GOOGLE_CLIENT_SECRET in the Worker does not belong to the Client ID this app uses'),
+  old:    _L('Worker ยังเป็นรุ่นเก่า — deploy ใหม่หนึ่งครั้ง','the Worker is an old version — deploy it once more'),
+  token:  _L('BOT_TOKEN ในเครื่องนี้ไม่ตรงกับ Worker','the BOT_TOKEN on this device does not match the Worker'),
+  google: _L('Google ขัดข้องชั่วคราว','Google has a temporary problem'),
+  signin: _L('Google ไม่รับการล็อกอินครั้งนี้','Google did not accept this sign-in'),
+  down:   _L('ติดต่อ Worker ไม่ได้','the Worker cannot be reached'),
+})[c] || _L('กำลังตรวจ…','checking…');
+const gwCode = e => e.code || (e.status === 404 ? 'old' : e.status === 401 ? 'token' : 'down');
+async function gwLoad(){
+  _gw.session = await secretGet('gSession');
+  if(!_gw.session) gwCheck();                 // ยังไม่ได้ใช้ → ดูว่า Worker พร้อมหรือยัง (ล็อกอินครั้งหน้าจะได้เป็นครั้งเดียว)
+}
+async function gwKeep(session){ _gw.session = session || ''; await secretSet('gSession', _gw.session); }
+// Worker พร้อมไหม (เหตุผลที่ไม่พร้อมอยู่ใน _gw.why)
+async function gwCheck(){
+  const c = _abCfg(); if(!c.url){ _gw.why = ''; return false; }
+  let ok = false;
+  try{ ok = (await _abApi('GET', '/google', null, 8000)).ready === true; _gw.why = ok ? '' : 'setup'; }
+  catch(e){ _gw.why = gwCode(e); ok = _gw.why === 'down' && c.google === true; }
+  if((c.google === true) !== ok) localStorage.setItem(AB_CFG, JSON.stringify(Object.assign(_abCfg(), {google:ok})));
+  return ok;
+}
+async function gwRefresh(){
+  const used = _gw.session;
+  try{
+    const j = await _abApi('POST', '/google/token', {session:used}, 12000);
+    if(j.session) await gwKeep(j.session);
+    gwDone(j);
+    return gsTokenCallback(j);                // เก็บ token + จบรอบต่ออายุให้ (gsSilentEnd)
+  }catch(e){
+    if(e.code !== 'signin') _gw.downAt = Date.now();
+    else if(_gw.session === used) await gwKeep('');   // Google/Worker ไม่รับ session นี้แล้ว (ถอนสิทธิ์ · เปลี่ยนรหัส Worker) → ล็อกอินใหม่
+    console.warn('[GS] renew via Worker:', e.message);
+  }
+  gsSetStatus('🔑 ' + (_gw.session ? _L('ต่ออายุผ่าน Worker ไม่ได้ชั่วคราว — จะลองใหม่เอง','Could not renew through the Worker — will try again')
+                                   : _L('ต้องเข้าสู่ระบบ Google ใหม่ — กด Sync','Google sign-in needed — press Sync')), 'err');
+  gsUpdateSyncBtn(false);
+  gsSilentEnd(false);
+}
+function gwDone(j){ _gw.downAt = 0; _gw.why = ''; _gw.endAt = j.signin_in ? Date.now() + j.signin_in*1000 : 0; }
+// ล็อกอินครั้งเดียว: ขอ "code" (ใช้ได้ครั้งเดียว) ส่งให้ Worker แลก — ต้องเรียกในจังหวะที่ผู้ใช้กด
+function gwLogin(){
+  const u = _gUser();
+  google.accounts.oauth2.initCodeClient(Object.assign({
+    client_id: GS_CONFIG.clientId, scope: GS_CONFIG.scope + ' email profile', ux_mode: 'popup', include_granted_scopes: false,
+    error_callback: gsPopupError,
+    callback: async r => {
+      if(r.error) return gsTokenCallback(r);
+      gsSetStatus(_L('⏳ กำลังเข้าสู่ระบบ…','⏳ Signing in…'), 'loading');
+      try{
+        const j = await _abApi('POST', '/google/login', {code:r.code, clientId:GS_CONFIG.clientId}, 15000);
+        // ไม่ได้ติ๊กสิทธิ์ Sheets → ไม่เก็บ session (gsTokenCallback บอกผู้ใช้เอง)
+        await gwKeep(String(j.scope || '').split(' ').includes(GS_CONFIG.scope) ? j.session : '');
+        gwDone(j);
+        gsTokenCallback(j);
+      }catch(e){
+        _gw.downAt = Date.now(); console.warn('[GS] sign in via Worker:', e.message);
+        const m = _L('ล็อกอินครั้งเดียวไม่สำเร็จ: ','One-time sign-in failed: ') + gwWhy(gwCode(e))
+                + _L(' — กดเข้าสู่ระบบอีกครั้งเพื่อใช้แบบเดิม',' — sign in again to use the normal way');
+        gsSetStatus('❌ ' + m, 'err'); authGoogleMsg(m); gsUpdateSyncBtn(false);
+        gsShowReauth(m);
+      }
+    },
+  }, u && u.email ? {login_hint:u.email} : {})).requestCode();
+}
+
 /* v92 — ก่อนเขียนชีตทุกครั้ง (ทุกฟอร์ม): token หมด/ใกล้หมด → ต่ออายุเงียบก่อน แล้วบันทึกต่อเลย
    เดิม: เปิดฟอร์มทิ้งไว้ (หรือสลับแอปไปมา) แล้วกดบันทึก → "Session หมดอายุ — กด Sync" ต้องปิดฟอร์มไปกด Sync = ข้อมูลที่กรอกหาย
    ต่ออายุเงียบไม่ได้ (Google ให้ยืนยันตัวตนใหม่) → แถบ "เข้าสู่ระบบ Google" ลอยเหนือฟอร์ม · ฟอร์มเปิดค้างพร้อมค่าที่กรอก กดบันทึกซ้ำได้หลังเข้าระบบ
@@ -6628,11 +6711,11 @@ async function gsWriteAuth(){
   throw new Error('🔑 ' + _L('ต้องเข้าสู่ระบบ Google ใหม่ — กด "เข้าสู่ระบบ Google" ด้านบน แล้วกดบันทึกอีกครั้ง (ข้อมูลที่กรอกยังอยู่)',
                              'Google sign-in needed — tap "Sign in to Google" above, then save again (your entries are kept)'));
 }
-function gsShowReauth(){
+function gsShowReauth(msg){
   let el = $('reauth-bar');
   if(!el){ el = document.createElement('div'); el.id = 'reauth-bar'; el.setAttribute('role', 'alert'); document.body.appendChild(el); }
   clearTimeout(gsShowReauth._t);
-  el.innerHTML = `<span>🔑 ${_L('Session Google หมดอายุ','Google session expired')}</span>
+  el.innerHTML = `<span>🔑 ${msg ? _esc(msg) : _L('Session Google หมดอายุ','Google session expired')}</span>
     <button type="button" onclick="gsReauthClick()">${_L('เข้าสู่ระบบ Google','Sign in to Google')}</button>
     <button type="button" class="rb-x" aria-label="${_L('ปิด','Close')}" onclick="gsHideReauth()">✕</button>`;
   el.classList.add('show');
@@ -6652,6 +6735,24 @@ function gsHideReauth(ok){
   gsShowReauth._t = setTimeout(() => el.classList.remove('show'), 4000);
 }
 
+function gsPopupError(e){
+  console.warn('[GS] Token error:', e && e.type);
+  if(gsSilentPending){          // ต่ออายุเงียบล้มเหลว = เรื่องปกติ ห้ามรบกวนผู้ใช้
+    gsSetStatus('🔑 ต่ออายุ session อัตโนมัติไม่สำเร็จ — กด Sync เพื่อเข้าสู่ระบบ','err');
+    gsUpdateSyncBtn(false);
+    gsSilentEnd(false);         // v74 — ผู้เรียก (เช่นปลดล็อก) ต้องรู้ว่าล้ม
+    return;
+  }
+  // popup ถูกปิด/บล็อก = เรื่องปกติ ไม่ต้องตกใจ
+  const t = (e && e.type) || '';
+  if(t === 'popup_closed'){ gsSetStatus('ปิดหน้าต่าง login ไปก่อน — กด Sync ใหม่ได้','err');
+    authGoogleMsg(_L('ปิดหน้าต่าง Google ก่อนเข้าสู่ระบบเสร็จ — กดอีกครั้งได้','The Google window was closed before sign-in finished — try again')); return; }
+  // v74 — popup ถูกเบราว์เซอร์บล็อก: บอกวิธีแก้ แทนกล่อง "ไม่สำเร็จ" ที่ไม่บอกอะไร
+  if(t === 'popup_failed_to_open'){
+    const m=_L('เบราว์เซอร์บล็อกหน้าต่าง Google — อนุญาต pop-up สำหรับเว็บนี้แล้วกดอีกครั้ง','The browser blocked the Google window — allow pop-ups for this site and try again');
+    gsSetStatus(m,'err'); authGoogleMsg(m); return; }
+  gsShowAuthHelp(t);
+}
 function gsInitTokenClient(){
   // ยังไม่ตั้งค่า clientId = สถานะปกติของเครื่องใหม่ — ข้ามเงียบๆ ห้าม throw/alert
   if(!GS_CONFIG.clientId){ console.log('[GS] no clientId configured yet — skip init'); return; }
@@ -6662,24 +6763,7 @@ function gsInitTokenClient(){
       client_id: GS_CONFIG.clientId,
       scope:     GS_CONFIG.scope,
       callback:  gsTokenCallback,
-      error_callback: (e) => {
-        console.warn('[GS] Token error:', e && e.type);
-        if(gsSilentPending){          // ต่ออายุเงียบล้มเหลว = เรื่องปกติ ห้ามรบกวนผู้ใช้
-          gsSetStatus('🔑 ต่ออายุ session อัตโนมัติไม่สำเร็จ — กด Sync เพื่อเข้าสู่ระบบ','err');
-          gsUpdateSyncBtn(false);
-          gsSilentEnd(false);         // v74 — ผู้เรียก (เช่นปลดล็อก) ต้องรู้ว่าล้ม
-          return;
-        }
-        // popup ถูกปิด/บล็อก = เรื่องปกติ ไม่ต้องตกใจ
-        const t = (e && e.type) || '';
-        if(t === 'popup_closed'){ gsSetStatus('ปิดหน้าต่าง login ไปก่อน — กด Sync ใหม่ได้','err');
-          authGoogleMsg(_L('ปิดหน้าต่าง Google ก่อนเข้าสู่ระบบเสร็จ — กดอีกครั้งได้','The Google window was closed before sign-in finished — try again')); return; }
-        // v74 — popup ถูกเบราว์เซอร์บล็อก: บอกวิธีแก้ แทนกล่อง "ไม่สำเร็จ" ที่ไม่บอกอะไร
-        if(t === 'popup_failed_to_open'){
-          const m=_L('เบราว์เซอร์บล็อกหน้าต่าง Google — อนุญาต pop-up สำหรับเว็บนี้แล้วกดอีกครั้ง','The browser blocked the Google window — allow pop-ups for this site and try again');
-          gsSetStatus(m,'err'); authGoogleMsg(m); return; }
-        gsShowAuthHelp(t);
-      }
+      error_callback: gsPopupError
     });
     console.log('[GS] gsTokenClient ready:', !!gsTokenClient);
   } catch(e){
@@ -6698,6 +6782,7 @@ function gsTokenCallback(resp){
       const m=_L('ยังไม่ได้อนุญาตให้เข้าถึง Google Sheets — กดเข้าสู่ระบบใหม่แล้วติ๊กช่อง "ดู แก้ไข สร้าง และลบสเปรดชีต"',
                  'Google Sheets access was not granted — sign in again and tick "See, edit, create and delete your spreadsheets"');
       gsSetStatus('❌ '+m,'err'); authGoogleMsg(m); gsUpdateSyncBtn(false);
+      if(!gsSilentPending && $('app')?.style.display!=='none') gsShowReauth(m);   // v95 — ในแอปไม่มีที่แสดงข้อความนี้ (เดิมเงียบ)
       gsSilentEnd(false);
       return;
     }
@@ -6708,7 +6793,7 @@ function gsTokenCallback(resp){
   localStorage.setItem(GS_EVER,'1');        // เคยยินยอมแล้ว → ต่ออายุเงียบได้
   // v74 — เดิมเก็บ token เฉพาะตอน login แบบเห็น popup · ต่ออายุเงียบไม่เก็บ → รีโหลดหน้าแล้วต้องต่ออายุซ้ำทุกครั้ง
   gsSaveToken();
-  gsFetchProfile();
+  if(!gsSilentPending || !_gUser()) gsFetchProfile();   // v95 — ต่ออายุทุกชั่วโมงไม่ต้องถามชื่อซ้ำ
   gsStartAutoRefresh();
   gsHideReauth(true);   // v92 — ฟอร์มที่ค้างอยู่กดบันทึกซ้ำได้แล้ว
   const want=_gsWantSync; _gsWantSync=false;
@@ -6759,6 +6844,7 @@ function gsConnect(){
     const prompt = (gsConnected || localStorage.getItem(GS_EVER)==='1') ? '' : 'consent';
     console.log('[GS] requestAccessToken prompt:', prompt);
     _gsWantSync = true;
+    if(gwCanLogin()) return gwLogin();        // v95 — ครั้งเดียวพอ (Worker ต่ออายุให้)
     gsTokenClient.requestAccessToken(gsTokenReq(prompt, true));
   } catch(e){
     console.error('[GS] gsConnect error:', e);
@@ -6769,6 +6855,8 @@ function gsConnect(){
 function gsSyncOrConnect(){
   if(gsConnected && gsAccessToken && Date.now() < gsTokenExpiry - 60000){
     gsSync();
+  } else if(gwAlive()){                       // v95 — มี session: ต่ออายุเงียบก่อน ไม่ต้องเปิดหน้าต่าง Google
+    gsSilentRefresh(ok => ok ? gsSync() : gsShowReauth());
   } else {
     gsConnect();
   }
@@ -6953,8 +7041,9 @@ function gsTick(){
   if(document.visibilityState !== 'visible' || !authDataAllowed()) return;
   if(Date.now() - _swAt > 3600e3 && navigator.onLine !== false) swCheck();
   if(!uiBusy()){ if(_viewDirty) refreshView(); feedsShow(); }
-  if(_gsBusy || !gsTokenValid() || !GS_CONFIG.spreadsheetId || navigator.onLine === false) return;
+  if(_gsBusy || !GS_CONFIG.spreadsheetId || navigator.onLine === false) return;
   const now = Date.now();
+  if(!gsTokenValid()){ if(gwAlive() && now - _gsSilentFail > 30000) gsSilentRefresh(); return; }   // v95 — มี session: ต่อเองได้เสมอ
   if(_gsPend){ if(now >= _gsPend.at && !uiBusy()) gsSync(_gsPend); }
   else if(now - _gsFullAt > GS_FULL_EVERY) gsSync({bg:true});
   else if(now - _st.pollAt > GS_POLL_EVERY) statePoll();
@@ -6969,7 +7058,7 @@ function gsWake(){
   const go = () => { if(!_gsBusy) _gsPend || Date.now() - _gsFullAt > GS_FULL_EVERY ? gsSync(_gsPend || {bg:true}) : statePoll(); };
   if(gsTokenValid(5*60000)) return go();
   // v92 — มือถือหยุด timer ต่ออายุตอนแอปอยู่เบื้องหลัง → token หมด/ใกล้หมด ต่อไว้ก่อน กดบันทึกแล้วไม่ติด (เพิ่งต่อไม่สำเร็จ → ไม่รบซ้ำทุกครั้งที่สลับแอป)
-  if(Date.now() - _gsSilentFail > 5*60000) gsSilentRefresh(ok => { if(ok || gsTokenValid()) go(); });
+  if(Date.now() - _gsSilentFail > (_gw.session ? 5000 : 5*60000)) gsSilentRefresh(ok => { if(ok || gsTokenValid()) go(); });
   else if(gsTokenValid()) go();
 }
 
@@ -7528,6 +7617,7 @@ function gsApplySetupLink(){
       localStorage.removeItem('gs_access_token');
       localStorage.removeItem('gs_token_expiry');
       localStorage.removeItem('gs_ever_connected');
+      secretSet('gSession','');
       ok = true;
       console.log('[GS] ตั้งค่าจากลิงก์สำเร็จ');
     } else {
@@ -7577,6 +7667,7 @@ function gsSaveAndConnect(){
     gsSetStatus('❌ Client ID ผิดรูปแบบ — ต้องลงท้ายด้วย .apps.googleusercontent.com','err');
     return;   // ไม่บันทึกค่าผิด ไม่งั้นจะพังเงียบทุกครั้งที่เปิดแอป
   }
+  if(cid && cid!==GS_CONFIG.clientId) gwKeep('');     // v95 — session เป็นของ Client ID เดิม
   if(cid){GS_CONFIG.clientId=cid;localStorage.setItem('gs_client_id',cid);}
   if(sid){GS_CONFIG.spreadsheetId=sid;localStorage.setItem('gs_sheet_id',sid);}
   gsAccessToken=null;gsConnected=false;
@@ -10943,6 +11034,21 @@ function gsClearToken(){
   localStorage.removeItem('gs_access_token'); localStorage.removeItem('gs_token_expiry');
   try{ if(window.Vault) Vault.removeItem(TOKEN_ENC); }catch(e){}
 }
+/* v95 — ความลับที่อยู่ในเครื่องนี้นาน (รหัส Worker · session Google): มีรหัสผ่าน = เข้ารหัสใน vault · ไม่มี = localStorage 'finOS_<ชื่อ>' · ล็อกอยู่ = ไม่อ่าน ไม่เขียน
+   ตั้งรหัสผ่านทีหลัง → ย้ายเข้า vault ให้เอง (เดิมรหัส Worker ค้างเป็นข้อความธรรมดา และแอปหาไม่เจอจนต้องเชื่อมใหม่) */
+const SECRETS=['botToken','gSession'];
+async function secretGet(k){
+  const plain=localStorage.getItem('finOS_'+k)||'';
+  if(!_hasVault()) return plain;
+  if(!Vault.isUnlocked()) return '';
+  if(plain){ await Vault.setItem(k, plain); localStorage.removeItem('finOS_'+k); return plain; }
+  try{ return (await Vault.getItem(k))||''; }catch(e){ return ''; }
+}
+async function secretSet(k, v){
+  if(!v){ localStorage.removeItem('finOS_'+k); if(window.Vault) Vault.removeItem(k); }
+  else if(!_hasVault()) localStorage.setItem('finOS_'+k, v);
+  else if(Vault.isUnlocked()){ await Vault.setItem(k, v); localStorage.removeItem('finOS_'+k); }
+}
 function _gUser(){ try{ return JSON.parse(localStorage.getItem(GUSER_KEY)||'null'); }catch(e){ return null; } }
 // login_hint = บัญชีที่เคยใช้ → มีหลายบัญชีในเบราว์เซอร์ก็ไม่ต้องเลือกใหม่ (เลือกบัญชี = ต่ออายุเงียบไม่ได้)
 // ขอ email/profile เฉพาะตอนผู้ใช้กดเอง (มีหน้าต่างให้ยินยอม) — ต่ออายุเงียบขอแค่ Sheets ไม่งั้นล้มเพราะต้องถามสิทธิ์ใหม่
@@ -11031,6 +11137,16 @@ async function authUnlock(e){
   pw.setAttribute('aria-invalid','true'); pw.select();
 }
 
+/* v95 — สแกนหน้าแล้วเข้าเลย: iPhone/เบราว์เซอร์กรอกรหัสที่บันทึกไว้ให้ (ไม่ได้พิมพ์เอง) → ปลดล็อกต่อเอง ไม่ต้องกดปุ่มซ้ำ
+   เฉพาะเครื่องที่ล็อกอินครั้งเดียวไว้แล้ว — เครื่องอื่นยังต้องเปิดหน้าต่าง Google ต่อ ซึ่งเบราว์เซอร์ให้เปิดเฉพาะตอนผู้ใช้กดปุ่ม */
+function authAutofill(el){
+  if(!localStorage.getItem('finOS_enc:gSession')) return;
+  clearTimeout(authAutofill._t);
+  authAutofill._t=setTimeout(()=>{
+    let auto=false; for(const q of [':autofill',':-webkit-autofill']) try{ auto=auto||el.matches(q); }catch(e){}
+    if(auto && el.value && !$('au-go').disabled) authUnlock();
+  }, 150);
+}
 function authOnUnlocked(fromGesture){
   AUTH.mode='vault';
   _touch();
@@ -11056,6 +11172,7 @@ async function _vaultCreate(user, pw, pw2){
     const tok=gsAccessToken || localStorage.getItem('gs_access_token');
     if(tok) await Vault.setItem(TOKEN_ENC, tok);
     localStorage.removeItem('gs_access_token');
+    for(const k of SECRETS) await secretGet(k);
   }catch(err){ console.warn('[Auth] migrate:', err.message); }
   AUTH.mode='vault'; _touch();
   try{ localStorage.setItem(NUDGE_KEY,'1'); }catch(e){}
@@ -11106,15 +11223,29 @@ function authForgot(){
   dropDataCache(); gsClearToken();
   location.reload();
 }
-function authSignOut(){
-  if(!confirm(_L('ออกจากระบบ Google และล้างข้อมูลที่เก็บไว้ในเครื่องนี้?\n\nข้อมูลจริงยังอยู่ใน Google Sheets · บัญชีและรหัสผ่านในเครื่องยังอยู่',
+/* v95 — ออกจากระบบ = เครื่องนี้เครื่องเดียว: เดิมสั่ง revoke ซึ่ง Google ถอนสิทธิ์ของแอปทั้งบัญชี → อีกเครื่องหลุดไปด้วย
+   อยากตัดทุกเครื่อง (เช่นมือถือหาย) → authSignOutAll */
+function authSignOut(all){
+  if(all!==true && !confirm(_L('ออกจากระบบ Google และล้างข้อมูลที่เก็บไว้ในเครื่องนี้?\n\nข้อมูลจริงยังอยู่ใน Google Sheets · บัญชีและรหัสผ่านในเครื่องยังอยู่',
                  'Sign out of Google and clear the data cached on this device?\n\nYour real data stays in Google Sheets · the local account and password are kept.'))) return;
-  try{ if(gsAccessToken && window.google && google.accounts && google.accounts.oauth2) google.accounts.oauth2.revoke(gsAccessToken, ()=>{}); }catch(e){}
+  gwKeep('');
   gsClearToken();
   dropDataCache();
-  [GS_EVER, GUSER_KEY, 'finOS_lastSync', 'finOS_tabs'].forEach(k=>localStorage.removeItem(k));
+  [GUSER_KEY, 'finOS_lastSync', 'finOS_tabs'].forEach(k=>localStorage.removeItem(k));
+  localStorage.setItem(GS_EVER, '0');      // ไม่ใช่แค่ลบ: gsInit ตั้งเป็น '1' ให้เครื่องที่ไม่มีธงนี้ → เปิดมาแล้วล็อกอินกลับเอง
   try{ if(window.Vault) Vault.lock(); sessionStorage.removeItem(LAST_ACTIVE_KEY); }catch(e){}
   location.reload();
+}
+
+// แท็บอื่นของเบราว์เซอร์เดียวกันต้องออกด้วย (เดิมใช้ต่อได้จาก token ในหน่วยความจำ และเขียนข้อมูลที่เพิ่งล้างกลับลงเครื่อง)
+window.addEventListener('storage', e => { if(e.key===GS_EVER && e.newValue==='0'){ gsAccessToken=null; _gw.session=''; dropDataCache(); location.reload(); } });
+function authSignOutAll(){
+  if(!confirm(_L('ออกจากระบบ Google ทุกเครื่อง?\n\nทุกเครื่องที่เคยล็อกอินแอปนี้ต้องล็อกอินใหม่ (ใช้เมื่อมือถือหายหรือเลิกใช้เครื่อง) · ข้อมูลจริงยังอยู่ใน Google Sheets',
+                 'Sign out of Google on every device?\n\nEvery device that signed in to this app has to sign in again (for a lost phone or an old computer) · your real data stays in Google Sheets.'))) return;
+  const fail=()=>alert(_L('ถอนสิทธิ์จากตรงนี้ไม่สำเร็จ — เปิด myaccount.google.com/connections แล้วลบแอปนี้ออก ได้ผลเหมือนกัน',
+                          'Could not remove the permission from here — open myaccount.google.com/connections and remove this app, the effect is the same'));
+  if(!gsTokenValid() || !gsLibReady()) return fail();
+  try{ google.accounts.oauth2.revoke(gsAccessToken, r => r && r.successful===false ? fail() : authSignOut(true)); }catch(e){ fail(); }
 }
 
 // ── ล็อกอัตโนมัติเมื่อไม่ได้ใช้งาน ──
@@ -11212,7 +11343,26 @@ document.addEventListener('click', e=>{
 });
 
 // ── หน้าต่างบัญชีและความปลอดภัย ──
-function acctOpen(){ acctRender(); $('acct-modal')?.classList.add('show'); }
+function acctOpen(){
+  acctRender(); $('acct-modal')?.classList.add('show');
+  if(!_gw.session) gwCheck().then(gwPaint);      // เพิ่งตั้งค่า Worker เสร็จ → บอกสถานะล่าสุด
+}
+// v95 — ส่วน "ล็อกอินครั้งเดียว" วาดแยก (ผลตรวจ Worker มาทีหลัง ต้องไม่ล้างรหัสผ่านที่กำลังพิมพ์ในหน้าต่างเดียวกัน)
+function gwPaint(){ const el=$('acct-gw'); if(el) el.innerHTML=gwHtml(); }
+function gwLink(){ acctClose(); _gw.back=true; abOpenWorker(); }
+function gwBack(){ if(_gw.back){ _gw.back=false; acctOpen(); } }
+function gwHtml(){
+  const on=!!_gw.session, linked=!!_abCfg().url, ready=_abCfg().google===true, days=_gw.endAt ? Math.max(1, Math.ceil((_gw.endAt-Date.now())/864e5)) : 0;
+  const btn=(fn,ic,txt)=>`<div class="acct-row"><button type="button" class="auth-link" onclick="${fn}"><svg class="ic" aria-hidden="true"><use href="#i-${ic}"/></svg>${txt}</button></div>`;
+  return `<div class="acct-kv"><span>${_L('ล็อกอินครั้งเดียว','One-time sign-in')}</span><b>${on ? _L('เปิดอยู่','On') : ready ? _L('พร้อมใช้','Ready') : linked ? _L('ยังไม่พร้อม','Not ready') : _L('ยังไม่ได้เปิดใช้','Off')}</b></div>
+    <p class="acct-p">${on ? _L('แอปต่ออายุสิทธิ์ Google ให้เองทุกชั่วโมง ไม่ต้องล็อกอินซ้ำในเครื่องนี้','The app renews the Google permission by itself every hour — no repeated sign-in on this device')
+        + (days ? '<br>⚠ '+_L(`Google จะให้ล็อกอินใหม่ใน ${days} วัน เพราะโปรเจกต์ใน Google Cloud ยังเป็น Testing — กด Publish app ที่ Google Auth Platform → Audience แล้วล็อกอินอีกครั้งเดียว`,
+                               `Google will ask you to sign in again in ${days} days because the Google Cloud project is still in Testing — press Publish app under Google Auth Platform → Audience, then sign in once more`) : '')
+      : ready ? _L('ตอนนี้ Google ให้สิทธิ์เครื่องนี้ครั้งละ 1 ชั่วโมง — ล็อกอินผ่าน Worker อีกครั้งเดียว แล้วไม่ต้องล็อกอินซ้ำ','Google currently gives this device one hour at a time — sign in through the Worker once and you are done')
+      : linked ? _L('ใช้ไม่ได้ตอนนี้: ','Not available now: ')+gwWhy(_gw.why)
+      : _L('ปกติ Google ให้ล็อกอินใหม่ทุก 1 ชั่วโมง — เชื่อม Cloudflare Worker ของคุณ แล้วล็อกอินครั้งเดียวพอ','Google normally asks again every hour — connect your Cloudflare Worker and sign in just once')}</p>`
+    + (on ? '' : ready ? btn('acctClose();gsConnect()','google',_L('ล็อกอินครั้งเดียว','Sign in once')) : btn('gwLink()','settings',linked?_L('ตั้งค่า Worker','Worker settings'):_L('เชื่อม Worker','Connect Worker')));
+}
 function acctClose(){ $('acct-modal')?.classList.remove('show'); }
 function _esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function _pwField(id, lbl, ac){
@@ -11269,14 +11419,17 @@ function acctRender(){
       <span class="acct-pill${conn?' on':''}">${conn?_L('เชื่อมต่ออยู่','Connected'):_L('ไม่ได้เชื่อมต่อ','Not connected')}</span></div>
     <div class="acct-kv"><span>${_L('บัญชี Google','Google account')}</span><b>${_esc(g&&g.email||_L('— (เข้าสู่ระบบด้วย Google อีกครั้งเพื่อแสดง)','— (sign in with Google again to show)'))}</b></div>
     <div class="acct-kv"><span>Spreadsheet</span><b>${GS_CONFIG.spreadsheetId?_esc(GS_CONFIG.spreadsheetId.slice(0,6)+'…'+GS_CONFIG.spreadsheetId.slice(-4)):'—'}</b></div>
+    <div id="acct-gw">${gwHtml()}</div>
     <div class="acct-row">
       <button type="button" class="auth-link" onclick="acctClose();gsSyncOrConnect()"><svg class="ic" aria-hidden="true"><use href="#i-sync"/></svg>${conn?'Sync':_L('เข้าสู่ระบบด้วย Google','Sign in with Google')}</button>
       <button type="button" class="auth-link" onclick="acctClose();gsOpenModal()"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg>${_L('ตั้งค่า Sheets','Sheets settings')}</button>
       <button type="button" class="auth-link danger" onclick="acctClose();authSignOut()"><svg class="ic" aria-hidden="true"><use href="#i-logout"/></svg>${_L('ออกจากระบบ','Sign out')}</button>
+      ${_gw.session?`<button type="button" class="auth-link danger" onclick="acctClose();authSignOutAll()"><svg class="ic" aria-hidden="true"><use href="#i-logout"/></svg>${_L('ออกจากระบบทุกเครื่อง','Sign out everywhere')}</button>`:''}
     </div></div>`;
   h+=`<div class="acct-sec"><div class="acct-h">${_L('สิ่งที่เก็บในเครื่องนี้','Stored on this device')}</div>
     <div class="acct-kv"><span>${_L('ข้อมูลที่ cache (ธุรกรรม · ยอด · พอร์ต)','Cached data (transactions · balances · portfolio)')}</span><b>${v?_L('เข้ารหัส','Encrypted'):_L('ไม่เข้ารหัส','Not encrypted')}</b></div>
     <div class="acct-kv"><span>${_L('token Google (อายุ 1 ชม.)','Google token (valid 1 h)')}</span><b>${v?_L('เข้ารหัส','Encrypted'):_L('ไม่เข้ารหัส','Not encrypted')}</b></div>
+    ${_gw.session?`<div class="acct-kv"><span>${_L('สิทธิ์ต่ออายุ Google (เปิดได้เฉพาะ Worker ของคุณ)','Google renewal permission (only your Worker can open it)')}</span><b>${v?_L('เข้ารหัส 2 ชั้น','Encrypted twice'):_L('เข้ารหัสโดย Worker','Encrypted by the Worker')}</b></div>`:''}
     <div class="acct-kv"><span>${_L('ค่าตั้งค่า เป้าหมาย งบ ประวัติมูลค่าพอร์ต','Settings, goals, budgets, portfolio value history')}</span><b>${_L('ไม่เข้ารหัส','Not encrypted')}</b></div></div>`;
   body.innerHTML=h;
 }
@@ -11306,9 +11459,10 @@ async function acctRemovePw(){
   if(pw==null) return;
   const r=await Vault.unlock(Vault.user(), pw);
   if(!r.ok){ alert(r.reason==='wait'?_waitTxt(r.waitMs):_L('รหัสผ่านไม่ถูกต้อง','Incorrect password')); return; }
-  let cache=null, tok=null;
-  try{ cache=await Vault.getItem(CACHE_KEY); tok=await Vault.getItem(TOKEN_ENC); }catch(e){}
+  let cache=null, tok=null; const keep={};
+  try{ cache=await Vault.getItem(CACHE_KEY); tok=await Vault.getItem(TOKEN_ENC); for(const k of SECRETS) keep[k]=await secretGet(k); }catch(e){}
   Vault.destroy(); AUTH.mode='open';
+  for(const k of SECRETS) await secretSet(k, keep[k]);
   if(cache) localStorage.setItem(CACHE_KEY, cache);
   if(tok) localStorage.setItem('gs_access_token', tok);
   acctPaintBadge(); acctRender(); authPaint();
@@ -11414,7 +11568,7 @@ document.addEventListener('DOMContentLoaded', async ()=>{
    • ยังไม่เชื่อม Worker: เก็บในเครื่องนี้ (finOS_autobot) ตรวจเงื่อนไขเมื่อกดปุ่ม ด้วยราคาจาก market-data.json
    • เชื่อม Worker แล้ว: กฎ/พอร์ตอยู่ที่ Worker (KV) ตรวจเองทุก 15 นาทีแม้ปิดแอป — แอปแค่ส่งกฎและอ่านผล
    ไม่มีการส่งคำสั่งซื้อขายจริงในเฟสนี้ ทั้งในแอปและใน Worker */
-const AB_KEY='finOS_autobot', AB_CFG='finOS_botWorker', AB_TOKEN='botToken';
+const AB_KEY='finOS_autobot', AB_CFG='finOS_botWorker';
 const _ab={ remote:null, err:'', busy:false, editId:null };
 const AB_BROKER={ binance:['Binance','Binance'], settrade:['หุ้นไทย · Settrade','Thai stocks · Settrade'], manual:['Dime / Streaming (กดเอง)','Dime / Streaming (manual)'] };
 function _abLocal(){
@@ -11423,23 +11577,17 @@ function _abLocal(){
 }
 function _abSaveLocal(v){ localStorage.setItem(AB_KEY, JSON.stringify(v)); }
 function _abCfg(){ try{ return JSON.parse(localStorage.getItem(AB_CFG)||'null')||{}; }catch(e){ return {}; } }
-// token ของ Worker: เข้ารหัสด้วย vault ถ้าตั้งรหัสผ่านไว้ · ไม่งั้นเก็บใน localStorage
-async function _abToken(){
-  if(window.Vault && Vault.exists()){ if(!Vault.isUnlocked()) return ''; try{ return (await Vault.getItem(AB_TOKEN))||''; }catch(e){ return ''; } }
-  return localStorage.getItem('finOS_'+AB_TOKEN)||'';
-}
-async function _abSetToken(t){
-  if(window.Vault && Vault.exists() && Vault.isUnlocked()){ await Vault.setItem(AB_TOKEN, t); localStorage.removeItem('finOS_'+AB_TOKEN); }
-  else localStorage.setItem('finOS_'+AB_TOKEN, t);
-}
-async function _abApi(method, path, body){
-  const c=_abCfg(), tok=await _abToken();
+async function _abApi(method, path, body, ms){      // ms = รอไม่เกินเท่านี้ · error มี status + code ของ Worker (v95)
+  const c=_abCfg(), tok=await secretGet('botToken');
   if(!c.url || !tok) throw new Error(_L('ยังไม่ได้ตั้งค่า Worker','Worker not configured'));
-  const r=await fetch(c.url.replace(/\/+$/,'')+path, { method, headers:{ authorization:'Bearer '+tok, 'content-type':'application/json' },
-    body: body?JSON.stringify(body):undefined });
-  const j=await r.json().catch(()=>({}));
-  if(!r.ok) throw new Error(j.error || ('HTTP '+r.status));
-  return j;
+  const ac=new AbortController(), t=ms ? setTimeout(()=>ac.abort(), ms) : 0;
+  try{
+    const r=await fetch(c.url.replace(/\/+$/,'')+path, { method, headers:{ authorization:'Bearer '+tok, 'content-type':'application/json' },
+      body: body?JSON.stringify(body):undefined, signal:ac.signal });
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok) throw Object.assign(new Error(j.error || ('HTTP '+r.status)), {status:r.status, code:j.code||''});
+    return j;
+  }finally{ clearTimeout(t); }
 }
 const _abConnected=()=>!!_abCfg().url;
 // ราคา/สัญญาณดิบจาก market-data.json อยู่ใน finOS_actions (loadActions) — loadMarketData() เก็บแค่ macro ที่ merge แล้ว
@@ -11665,7 +11813,7 @@ function abCloseForm(){ $('ab-modal')?.classList.remove('show'); _ab.editId=null
 
 // ── ตั้งค่า Worker ──
 async function abOpenWorker(){
-  const c=_abCfg(), tok=await _abToken();
+  const c=_abCfg(), tok=await secretGet('botToken');
   $('abw-url').value=c.url||'';
   $('abw-token').value=tok?'••••••••':'';
   $('abw-msg').textContent='';
@@ -11673,20 +11821,21 @@ async function abOpenWorker(){
 }
 async function abSaveWorker(disconnect){
   const msg=$('abw-msg');
-  if(disconnect){ localStorage.removeItem(AB_CFG); localStorage.removeItem('finOS_'+AB_TOKEN); try{ if(window.Vault && Vault.isUnlocked()) Vault.removeItem(AB_TOKEN); }catch(e){}
-    _ab.remote=null; _ab.err=''; $('abw-modal').classList.remove('show'); renderAutoBot(); return; }
+  if(disconnect){ localStorage.removeItem(AB_CFG); await secretSet('botToken',''); await gwKeep('');     // session เปิดได้เฉพาะ Worker ตัวนี้
+    _ab.remote=null; _ab.err=''; $('abw-modal').classList.remove('show'); renderAutoBot(); gwBack(); return; }
   const url=$('abw-url').value.trim(), tok=$('abw-token').value.trim();
   if(!/^https:\/\/[^\s/]+/.test(url)){ msg.className='auth-msg'; msg.textContent=_L('URL ต้องขึ้นต้นด้วย https://','URL must start with https://'); return; }
   localStorage.setItem(AB_CFG, JSON.stringify({url}));
-  if(tok && tok!=='••••••••') await _abSetToken(tok);
+  if(tok && tok!=='••••••••') await secretSet('botToken', tok);
   msg.className='auth-msg ok'; msg.textContent=_L('กำลังทดสอบ…','Testing…');
   try{
     const st=await _abApi('GET','/state');
     const local=_abLocal().rules;
     if(!st.rules.length && local.length && confirm(_L(`Worker ยังไม่มีกฎ — ส่งกฎ ${local.length} ข้อจากเครื่องนี้ไปเลยไหม?`,`The Worker has no rules — send the ${local.length} rules from this device?`)))
       await _abApi('PUT','/rules',{rules:local});
-    _ab.remote=null; _ab.err='';
-    $('abw-modal').classList.remove('show'); renderAutoBot();
+    _ab.remote=null; _ab.err=''; _gw.downAt=0;
+    await gwCheck();                                  // v95 — Worker นี้ต่ออายุ Google ให้ได้ไหม
+    $('abw-modal').classList.remove('show'); renderAutoBot(); gwBack();
   }catch(e){ msg.className='auth-msg'; msg.textContent=_L('เชื่อมไม่ได้: ','Could not connect: ')+e.message; }
 }
 
@@ -14116,9 +14265,9 @@ document.addEventListener('DOMContentLoaded', () => {
 <!-- v75 — เชื่อม Cloudflare Worker ของบอท -->
 <div id="abw-modal" class="gs-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="abw-title">
   <div class="gs-modal">
-    <div class="gs-modal-close" onclick="$('abw-modal').classList.remove('show')" role="button" aria-label="ปิด">✕</div>
+    <div class="gs-modal-close" onclick="$('abw-modal').classList.remove('show');gwBack()" role="button" aria-label="ปิด">✕</div>
     <div class="gs-modal-title" id="abw-title">เชื่อม Cloudflare Worker</div>
-    <p class="acct-p">ให้บอทตรวจกฎทุก 15 นาทีแม้ปิดแอป — ติดตั้งตามขั้นตอนใน cloudflare-worker/autobot/README.md แล้วใส่ URL กับ token ที่ตั้งไว้</p>
+    <p class="acct-p">Worker ของคุณใช้กับ ล็อกอิน Google ครั้งเดียว · พอร์ตสด · บอทเทรด — ติดตั้งตามขั้นตอนใน cloudflare-worker/autobot/README.md แล้วใส่ URL กับ token ที่ตั้งไว้</p>
     <div class="gs-field"><div class="gs-label">Worker URL</div>
       <input id="abw-url" class="gs-input" type="url" placeholder="https://financetracker-autobot.xxx.workers.dev" autocomplete="off" spellcheck="false"></div>
     <div class="gs-field"><div class="gs-label">BOT_TOKEN</div>

@@ -267,7 +267,8 @@ async function resolveTokens(cfg){
    ★ Worker ไม่เก็บสิทธิ์ไว้เลย (ไม่เขียน KV): สิทธิ์ต่ออายุ (refresh token) ถูกเข้ารหัสแล้วส่งกลับไปเก็บในเครื่องที่ล็อกอิน = "session"
      ใช้ได้ต้องมีครบสองอย่าง: session จากเครื่องนั้น + BOT_TOKEN · รหัส Worker หลุดอย่างเดียวเปิดชีตไม่ได้ · refresh token ไม่เคยออกไปถึงเบราว์เซอร์
      กุญแจมาจาก BOT_TOKEN + GOOGLE_CLIENT_SECRET → เปลี่ยนตัวใดตัวหนึ่ง = ทุกเครื่องต้องล็อกอินใหม่
-   code ใน error: 'signin' = ต้องล็อกอินใหม่ · 'setup' = ตั้งค่าไม่ครบ/ไม่ตรง · 'google' = Google ขัดข้องชั่วคราว (session ยังใช้ได้) */
+   code ใน error: 'signin' = ต้องล็อกอินใหม่ · 'setup' = ยังไม่ได้ใส่ secret · 'client' = secret ไม่ใช่ของ Client ID นี้ · 'google' = Google ขัดข้องชั่วคราว
+     (ยกเว้น 'signin' แล้ว session ยังใช้ได้ — แอปแปลเป็นข้อความเอง ดู gwWhy ใน index.html) */
 const utf8 = s => new TextEncoder().encode(s);
 const b64u = u8 => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
@@ -298,9 +299,9 @@ async function gToken(env, params){
   if(r.ok && j.access_token) return j;
   if(j.error === 'invalid_grant') throw fail('Google ไม่รับสิทธิ์นี้แล้ว — เข้าสู่ระบบ Google ใหม่', 401, 'signin');
   if(r.status >= 500 || r.status === 429) throw fail('Google ขัดข้องชั่วคราว (HTTP ' + r.status + ')', 502, 'google');
-  throw Object.assign(fail('Google ไม่ยอมรับการตั้งค่า: ' + (j.error || 'HTTP ' + r.status) + ' — ตรวจ GOOGLE_CLIENT_SECRET ว่าเป็นของ Client ID เดียวกับในแอป', 503, 'setup'), { g: j.error });
+  throw Object.assign(fail('Google ไม่ยอมรับการตั้งค่า: ' + (j.error || 'HTTP ' + r.status) + ' — ตรวจ GOOGLE_CLIENT_SECRET ว่าเป็นของ Client ID เดียวกับในแอป', 503, 'client'), { g: j.error });
 }
-const gOut = j => ({ access_token: j.access_token, expires_in: j.expires_in, scope: j.scope,
+const gOut = j => ({ access_token: j.access_token, expires_in: Number(j.expires_in) || 3599, scope: j.scope,
   ...(j.refresh_token_expires_in ? { signin_in: j.refresh_token_expires_in } : {}) });      // มีเฉพาะโปรเจกต์ที่ยังเป็น Testing (7 วัน)
 async function googleLogin(env, body, origin){
   const code = String(body.code || ''), clientId = String(body.clientId || '');

@@ -1,7 +1,7 @@
 /* ส่วนที่เทสต์หน้าจอใช้ร่วมกัน (v94 แยกจาก test_ui_smoke.cjs): Google Sheets จำลองในหน่วยความจำ + เว็บเซิร์ฟเวอร์ของไฟล์ใน repo
  * ชีตเดียวเปิดได้หลาย "เครื่อง" (หลาย browser context) — ใช้ทดสอบเว็บกับมือถือพร้อมกัน
  * ข้อมูลทั้งหมดเป็นตัวเลขสมมติ — repo เป็น public ห้ามใส่ข้อมูลจริงจากชีต */
-const http = require('http'), fs = require('fs'), path = require('path');
+const http = require('http'), fs = require('fs'), os = require('os'), path = require('path'), { pathToFileURL } = require('url');
 
 const ROOT = path.join(__dirname, '..', '..');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -142,6 +142,45 @@ async function startServer() {
   return { server, served, delay, url: `http://127.0.0.1:${server.address().port}/personaltracker-dashboard/`, close: () => { server.closeAllConnections(); server.close(); } };
 }
 
+/* ── v95: Google Sign-In ปลอม (o.gis) ──  window.__gis นับหน้าต่างที่เปิด: token = แบบเดิม (1 ชม.) · code = ล็อกอินครั้งเดียว
+   mode: 'ok' · 'blocked' = เบราว์เซอร์บล็อกหน้าต่าง · scope = สิทธิ์ที่ผู้ใช้ติ๊ก (null = ครบ) */
+function fakeGis() {
+  const g = window.__gis = { token: 0, code: 0, revoke: 0, mode: 'ok', scope: null, asked: null };
+  const open = (kind, c, answer) => { g[kind]++; g.asked = Object.assign({ kind }, c); setTimeout(() => g.mode === 'blocked' ? c.error_callback({ type: 'popup_failed_to_open' }) : c.callback(answer), 30); };
+  window.google = { accounts: { oauth2: {
+    hasGrantedAllScopes: (r, s) => String(r.scope || '').split(' ').includes(s),
+    revoke: (t, cb) => { g.revoke++; cb({ successful: true }); },
+    initTokenClient: c => ({ requestAccessToken() { open('token', c, { access_token: 'tokpopup' + (g.token + 1), expires_in: 3599, scope: g.scope || c.scope }); } }),
+    initCodeClient: c => ({ requestCode() { open('code', c, { code: 'code-' + (g.code + 1), scope: g.scope || c.scope }); } }),
+  } } };
+}
+/* ── v95: Cloudflare Worker ตัวจริง (worker.js ใน repo) รันใน Node · ปลายทางของ Google เป็นของปลอม ──
+   w.google = (params) => คำตอบของ https://oauth2.googleapis.com/token · w.down = ติดต่อ Worker ไม่ได้ · w.log = [path] · w.env แก้ได้ (เช่นลบ secret) */
+async function startWorker(web) {
+  for (const f of ['autobot', 'liveport']) new Function(fs.readFileSync(path.join(ROOT, 'js', f + '.js'), 'utf8'))();
+  const src = fs.readFileSync(path.join(ROOT, 'cloudflare-worker/autobot/worker.js'), 'utf8').replace(/^import '\.\.\/\.\.\/js\/(autobot|liveport)\.js';$/mg, '');
+  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'uiw-')), 'worker.mjs'); fs.writeFileSync(f, src);
+  const W = (await import(pathToFileURL(f).href)).default, kv = new Map(), origin = new URL(web.url).origin;
+  const w = { url: 'https://bot.test.workers.dev', token: 'x'.repeat(32), log: [], bodies: [], down: false, n: 0,
+    env: { BOT_TOKEN: 'x'.repeat(32), GOOGLE_CLIENT_SECRET: 'GOCSPX-test', ALLOWED_ORIGIN: origin, MARKET_URL: 'https://md.test/m.json', START_THB: '100000',
+      BOT: { get: async (k, t) => kv.has(k) ? (t === 'json' ? JSON.parse(kv.get(k)) : kv.get(k)) : null, put: async (k, v) => { kv.set(k, v); }, delete: async k => { kv.delete(k); } } } };
+  w.ok = p => ({ access_token: 'tokw' + ++w.n, expires_in: 3599, scope: 'openid https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/userinfo.email',
+    ...(p.grant_type === 'authorization_code' ? { refresh_token: 'REFRESH-' + w.n } : {}) });
+  w.google = w.ok; w.asked = [];
+  globalThis.fetch = async (url, init) => {
+    if (String(url) === 'https://oauth2.googleapis.com/token') { const p = Object.fromEntries(new URLSearchParams(init.body)); w.asked.push(p); const j = w.google(p); return new Response(JSON.stringify(j), { status: j.error ? 400 : 200 }); }
+    return new Response('{}');
+  };
+  w.route = dev => async rt => {
+    const q = rt.request(), u = new URL(q.url()); if (w.down) return rt.abort('connectionrefused').catch(() => {});
+    const r = await W.fetch(new Request(q.url(), { method: q.method(), headers: { ...q.headers(), origin }, body: q.postData() || undefined }), w.env), body = await r.text();
+    w.log.push({ dev, path: u.pathname, status: r.status }); w.bodies.push(body);
+    await rt.fulfill({ status: r.status, contentType: 'application/json', body }).catch(() => {});
+  };
+  w.link = { finOS_botWorker: { url: w.url }, finOS_botToken: w.token };       // localStorage ของเครื่องที่เชื่อม Worker แล้ว
+  return w;
+}
+
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 };
 /* หนึ่งเครื่อง = หนึ่ง browser context (localStorage แยกกัน) ที่ล็อกอินชีตเดียวกันแล้ว · o.ls = ค่าใน localStorage ก่อนเปิดแอปครั้งแรก
    p.synced() = รอ sync ที่กำลังทำอยู่ให้จบ · p.reopen() = ปิดแล้วเปิดแอปใหม่ (ข้อมูลในเครื่องยังอยู่) */
@@ -153,7 +192,9 @@ async function openDevice(browser, web, sheets, dev, o) {
     Object.entries(Object.assign({ finOS_lang: 'th', gs_scope_ver: '2' }, ls)).forEach(([k, v]) => localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v))); } catch (e) {} }, o.ls || {});
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, rt => rt.abort());       // ไม่ออกเน็ตจริงเลย
   await ctx.route(/sheets\.googleapis\.com/, sheets.route(dev));
-  await ctx.route(/googleapis\.com\/oauth2/, rt => rt.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+  await ctx.route(/googleapis\.com\/oauth2/, rt => rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o.gis ? { email: 'me@example.com', name: 'Test User', given_name: 'Test' } : {}) }));
+  if (o.gis) await ctx.addInitScript(fakeGis);
+  if (o.worker) await ctx.route(o.worker.url + '/**', o.worker.route(dev));
   const p = await ctx.newPage(), errs = [], warns = [];
   p.on('pageerror', e => errs.push(e.message));
   p.on('dialog', d => {
@@ -172,19 +213,19 @@ async function openDevice(browser, web, sheets, dev, o) {
   p.isOpen = id => p.$eval('#' + id, e => e.classList.contains('show'));
   p.reopen = load;
   await load();
-  await p.evaluate(async () => {
+  await p.evaluate(async ([gis, CID]) => {
     document.getElementById('up').style.display = 'none'; document.getElementById('app').style.display = 'flex';
-    GS_CONFIG.spreadsheetId = 'MOCK'; GS_CONFIG.clientId = 'test-client';
+    GS_CONFIG.spreadsheetId = 'MOCK'; GS_CONFIG.clientId = CID;
     gsAccessToken = 'tok'; gsTokenExpiry = Date.now() + 3600e3; gsConnected = true;
-    Object.entries({ gs_ever_connected: '1', gs_sheet_id: 'MOCK', gs_client_id: 'test-client', gs_access_token: 'tok', gs_token_expiry: String(gsTokenExpiry) }).forEach(([k, v]) => localStorage.setItem(k, v));
+    Object.entries({ gs_ever_connected: '1', gs_sheet_id: 'MOCK', gs_client_id: CID, gs_access_token: 'tok', gs_token_expiry: String(gsTokenExpiry) }).forEach(([k, v]) => localStorage.setItem(k, v));
     // library Google Sign-In จริงถูกบล็อกในเทสต์ — แทนด้วยตัวปลอมที่ไม่ทำอะไร (แต่ละข้อเปลี่ยน gsTokenClient เอง)
-    window.google = { accounts: { oauth2: { initTokenClient: () => ({ requestAccessToken() {} }) } } };
-    gsTokenClient = google.accounts.oauth2.initTokenClient({});
+    if (gis) gsInitTokenClient();
+    else { window.google = { accounts: { oauth2: { initTokenClient: () => ({ requestAccessToken() {} }) } } }; gsTokenClient = google.accounts.oauth2.initTokenClient({}); }
     await gsSync();
-  });
+  }, [!!o.gis, '1234567-testclient00.apps.googleusercontent.com']);
   await p.waitForTimeout(400); await p.synced();
   await p.evaluate(() => { const n = document.getElementById('lock-nudge'); if (n) n.remove(); });
   return { p, errs, warns, ctx, close: () => ctx.close() };
 }
 
-module.exports = { ROOT, PHONE, sleep, chk, crash, finish, isoAgo, ser, txr, makeStore, createSheets, startServer, openDevice };
+module.exports = { ROOT, PHONE, sleep, chk, crash, finish, isoAgo, ser, txr, makeStore, createSheets, startServer, startWorker, openDevice };
