@@ -114,19 +114,27 @@ jobs:
         if: always()
         with: { name: 'android-${{ matrix.version }}-screens', path: app/test/out/device, if-no-files-found: ignore }
 
-  # xcode-27 = ตัวที่ App Store แจกตอนนี้ (iOS 27 · Mac ชิป Apple เท่านั้น) · macos-26-intel = Xcode 26 รุ่นสุดท้ายที่ Mac ชิป Intel ใช้ได้ (iOS 26)
+  # xcode-27 = ตัวที่ App Store แจกตอนนี้ (iOS 27 · Mac ชิป Apple ที่เป็น macOS 26.6 ขึ้นไป)
+  # Xcode 26.3 บน macos-15 = รุ่นใหม่สุดที่ macOS 15 ใช้ได้ (iOS 26) — ถ้างานนี้ตก แปลว่า Mac ที่ยังอยู่ macOS 15 ลงแอปไม่ได้แล้ว
   # (ไม่ใช้ macos-26: เครื่อง Apple silicon ของ GitHub กลุ่มนั้นเต็มบ่อย — รอ 15 นาทีไม่ได้เครื่องแล้วถูกยกเลิก)
   ios:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
-      matrix: { runner: [xcode-27, macos-26-intel] }
+      matrix:
+        include:
+          - { runner: xcode-27 }
+          - { runner: macos-15, xcode: '26.3' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: '22', cache: npm, cache-dependency-path: app/package-lock.json }
       - run: npm ci
+
+      - name: ใช้ Xcode ${{ matrix.xcode }}
+        if: matrix.xcode
+        run: echo "DEVELOPER_DIR=/Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer" >> "$GITHUB_ENV"
 
       # build ให้เสร็จก่อนค่อยเปิดเครื่องจำลอง — ทำพร้อมกันแล้วแย่งเครื่องกันจนช้ากว่าเดิม 3 เท่า
       - name: เลือก iPhone จำลอง
