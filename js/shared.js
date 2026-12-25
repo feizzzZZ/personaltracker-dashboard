@@ -2961,12 +2961,13 @@ function docCategoryList(docs){
 function docRowValues(meta, f){
   const out = new Array(meta.width).fill(null);
   const put = (k, v) => { if(meta.cols[k] != null) out[meta.cols[k]] = v; };
-  put('cat', f.cat || ''); put('title', f.title || ''); put('date', f.date || '');
-  put('issuer', f.issuer || '');
+  const text = (k, v) => put(k, sheetText(v || ''));      // ไฟล์ชื่อ "2025-12-01" ต้องไม่กลายเป็นวันที่ (แอปจะเห็นเป็น 45992)
+  text('cat', f.cat); text('title', f.title); put('date', f.date || '');
+  text('issuer', f.issuer);
   put('amount', f.amount === '' || f.amount == null ? '' : Number(f.amount));
-  put('tags', (Array.isArray(f.tags) ? f.tags : String(f.tags || '').split(','))
+  text('tags', (Array.isArray(f.tags) ? f.tags : String(f.tags || '').split(','))
                 .map(t => t.trim()).filter(Boolean).join(', '));
-  put('url', f.url || ''); put('note', f.note || ''); put('year', f.year || '');
+  put('url', f.url || ''); text('note', f.note); put('year', f.year || '');
   return out;
 }
 
@@ -3225,7 +3226,8 @@ function parseDebtRows(rows){
 // แก้ไขแล้วเขียนแบบ PUT: null ถูกข้าม → ค่าที่ผู้ใช้พิมพ์ในชีตเองในช่องที่ฟอร์มไม่แสดงจะไม่ถูกล้าง
 function debtRowValues(meta, f){
   const out = new Array(meta.width).fill(null);
-  const put = (k, v) => { if(meta.cols[k] != null) out[meta.cols[k]] = v === undefined ? null : v; };
+  const TEXT = ['name', 'lender', 'payCat', 'payFrom', 'card', 'note'];
+  const put = (k, v) => { if(meta.cols[k] != null) out[meta.cols[k]] = v == null ? null : TEXT.includes(k) ? sheetText(v) : v; };
   ['name','type','lender','payCat','payFrom','card','first','inst','term','paidBefore','principal','down',
    'rate','rateType','dueDay','limit','status','note'].forEach(k => put(k, f[k]));
   return out;
