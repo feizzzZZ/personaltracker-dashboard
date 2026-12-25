@@ -17,7 +17,7 @@
  *   v41 — ห้ามคืน index.html ให้คำขอที่รอ JSON (SyntaxError "Unexpected token <") → คืน 504 ตรง ๆ
  *   v94 — แก้ไฟล์โดยลืมเปลี่ยนเลขเวอร์ชัน = ผู้ใช้ไม่มีวันเห็น → refreshShell เทียบทั้งชุดกับของจริงหลังเปิดแอปทุกครั้ง
  */
-const CACHE_NAME = 'finance-os-v94';     // = APP_BUILD ใน js/shared.js — เปลี่ยนทุกครั้งที่ออกเวอร์ชัน (tests/check_build.cjs ตรวจ)
+const CACHE_NAME = 'finance-os-v95';     // = APP_BUILD ใน js/shared.js — เปลี่ยนทุกครั้งที่ออกเวอร์ชัน (tests/check_build.cjs ตรวจ)
 const BUILD      = CACHE_NAME.replace('finance-os-', '');
 const DATA_CACHE = 'finance-os-data';    // ราคา/แจ้งเตือนล่าสุด — ไม่ผูกกับเวอร์ชัน: เพิ่งอัปเดตแอปก็ยังเปิดแบบไม่มีเน็ตได้
 const FONT_CACHE = 'finance-os-fonts';

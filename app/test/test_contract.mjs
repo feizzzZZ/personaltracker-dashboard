@@ -40,7 +40,10 @@ const keys = [...src['shell.js'].match(/const DEVICE = \[([^\]]+)\]/)[1].matchAl
 chk('ชื่อค่าที่สำรองลง Keychain ตรงกับที่เว็บใช้', keys.length >= 5 && !unknown.length, unknown);
 const all2 = [...new Set([...all.matchAll(/'(gs_\w+|finOS_\w+)'/g)].map(m => m[1]))].filter(k => !/^finOS_app/.test(k) && !web.includes(k)); chk('ชื่อ localStorage อื่นที่แอปอ้างถึงมีในเว็บ', !all2.length, all2);
 // 6) ล็อกอิน: แอปแทน GIS ครบทุกคำสั่งที่เว็บเรียก
-const gis = [...new Set([...code.matchAll(/google\.accounts\.oauth2\.(\w+)/g)].map(m => m[1]))], miss = gis.filter(m => !new RegExp(`\\b${m}:`).test(src['google.js']));
+// initCodeClient (v95) = ล็อกอินครั้งเดียวของเว็บผ่าน Worker · แอปมี refresh token ของตัวเองแล้ว จึงตั้งใจไม่ให้มี — เว็บต้องถามก่อนเรียก
+const WEB_ONLY = ['initCodeClient'], guarded = m => code.includes(`typeof google.accounts.oauth2.${m} === 'function'`);
+chk(`คำสั่งที่แอปตั้งใจไม่มี เว็บเช็กก่อนเรียก (${WEB_ONLY.join(' ')})`, WEB_ONLY.every(m => guarded(m) && !new RegExp(`\\b${m}:`).test(src['google.js'])));
+const gis = [...new Set([...code.matchAll(/google\.accounts\.oauth2\.(\w+)/g)].map(m => m[1]))].filter(m => !WEB_ONLY.includes(m)), miss = gis.filter(m => !new RegExp(`\\b${m}:`).test(src['google.js']));
 chk(`เว็บเรียก Google Identity แค่คำสั่งที่แอปมีให้ (${gis.join(' ')})`, gis.length > 0 && !miss.length && !/google\.accounts\.id\b/.test(code), miss);
 // 7) ปลายทางเน็ตของเว็บต้องอยู่ใน CSP ของแอป
 // (liveport.js ใช้ร่วมกับ Worker — ที่อยู่ RPC ของบล็อกเชนในนั้น Worker เป็นคนเรียก หน้าเว็บไม่เคยเรียก)

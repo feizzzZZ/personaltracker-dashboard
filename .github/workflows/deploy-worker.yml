@@ -8,7 +8,7 @@
 #   CLOUDFLARE_ACCOUNT_ID  — (ไม่บังคับ) ใส่เมื่อ token เข้าถึงได้หลายบัญชี · ดูได้ที่หน้า Workers & Pages ด้านขวา
 # ยังไม่ได้ใส่ token → workflow ขึ้นข้อความแจ้งแล้วจบแบบสำเร็จ (ไม่ทำให้ไอคอนแดง) — deploy เองแบบเดิมได้เหมือนเดิม
 #
-# ไม่แตะ secret ของ Worker (BOT_TOKEN · BINANCE_KEY · BINANCE_SECRET) — `wrangler deploy` คงค่าที่ตั้งไว้แล้วบน Cloudflare
+# ไม่แตะ secret ของ Worker (BOT_TOKEN · BINANCE_KEY · BINANCE_SECRET · GOOGLE_CLIENT_SECRET) — `wrangler deploy` คงค่าที่ตั้งไว้แล้วบน Cloudflare
 # KV id / MARKET_URL / ALLOWED_ORIGIN มาจาก wrangler.toml ใน repo (ชุดเดียวกับที่ deploy เองจากเครื่อง)
 name: deploy-worker
 
