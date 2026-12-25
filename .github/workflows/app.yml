@@ -113,9 +113,14 @@ jobs:
         if: always()
         with: { name: 'android-${{ matrix.version }}-screens', path: app/test/out/device, if-no-files-found: ignore }
 
+  # xcode-27 = ตัวที่ App Store แจกตอนนี้ (iOS 27 · Mac ชิป Apple เท่านั้น) · macos-26-intel = Xcode 26 รุ่นสุดท้ายที่ Mac ชิป Intel ใช้ได้ (iOS 26)
+  # (ไม่ใช้ macos-26: เครื่อง Apple silicon ของ GitHub กลุ่มนั้นเต็มบ่อย — รอ 15 นาทีไม่ได้เครื่องแล้วถูกยกเลิก)
   ios:
-    runs-on: macos-26-intel      # เครื่อง Apple silicon (macos-26) ของ GitHub เต็มบ่อย — รอ 15 นาทีไม่ได้เครื่องแล้วถูกยกเลิก
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: { runner: [xcode-27, macos-26-intel] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -145,12 +150,15 @@ jobs:
           node test/device.mjs ios ios/App/build/Build/Products/Debug-iphonesimulator/App.app
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: ios-screens, path: app/test/out/device, if-no-files-found: ignore }
+        with: { name: 'ios-${{ matrix.runner }}-screens', path: app/test/out/device, if-no-files-found: ignore }
 
   # แยกจากงาน ios: บันทึกของงานอ่านได้ต่อเมื่องานจบ — ผลบนเครื่องจำลองจะได้ไม่ต้องรอคอมไพล์รอบนี้
   ios-device:
-    runs-on: macos-26-intel
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: { runner: [xcode-27, macos-26-intel] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -158,6 +166,7 @@ jobs:
       - run: npm ci
       - name: คอมไพล์ตัวใช้งานสำหรับ iPhone เครื่องจริง (ไม่ลงลายเซ็น)
         run: |
+          xcodebuild -version
           node build-www.mjs && npx cap sync ios
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath ios/App/build -quiet CODE_SIGNING_ALLOWED=NO build
           APP=ios/App/build/Build/Products/Release-iphoneos/App.app; ls -la "$APP" "$APP/public"; test ! -e "$APP/public/selftest.js"
