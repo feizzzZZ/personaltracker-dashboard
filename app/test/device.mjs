@@ -16,7 +16,8 @@ import { promisify } from 'node:util';
 
 const APP = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), DIR = path.join(APP, 'test/out/device');
 const ID = JSON.parse(readFileSync(path.join(APP, 'capacitor.config.json'), 'utf8')).appId;
-const QUIET = 100e3, TOTAL = 12 * 60e3;                             // ไม่มีข่าวจากแอปนานเท่านี้ / รวมทั้งหมด = หยุด
+// รอแอปเปิดครั้งแรก (iPhone จำลองที่เพิ่งบูตเคยใช้เกือบ 2 นาที) / หลังจากนั้นไม่มีข่าวจากแอปนานเท่านี้ / รวมทั้งหมด = หยุด
+const FIRST = 8 * 60e3, QUIET = 150e3, TOTAL = 15 * 60e3;
 const CRASH = new RegExp(`Process: ${ID},|Fatal error|Terminating app due to`);       // Android รวมบันทึกของทุกแอป — แอปอื่นในเครื่องจำลองล้มไม่เกี่ยวกับเรา
 let OUT = DIR;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -98,9 +99,9 @@ function follow(cmd, args, on){
 const show = f => { const b = readFileSync(f).toString('base64');
   console.log(`::group::ภาพ ${path.basename(f)}\n[IMG ${path.basename(f)}]\n${b.replace(/(.{4000})/g, '$1\n')}\n[/IMG]\n::endgroup::`); };
 
-export async function drive(d, file, { quiet = QUIET, total = TOTAL, pause = 1800, out = DIR, images = !!process.env.CI } = {}){
+export async function drive(d, file, { first = FIRST, quiet = QUIET, total = TOTAL, pause = 1800, out = DIR, images = !!process.env.CI } = {}){
   OUT = out; rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true });
-  const n = { ok: 0, fail: 0 }; let began, last, finish; const over = new Promise(r => { finish = r; });
+  const n = { ok: 0, fail: 0 }; let began, last, heard = false, finish; const over = new Promise(r => { finish = r; });
   const problem = why => { n.fail++; console.log('  ✗ ' + why); finish(why); };
   const act = {
     ok: m => { n.ok++; console.log('  ✓ ' + m.name); }, fail: m => { n.fail++; console.log(`  ✗ ${m.name}${m.detail ? '  ' + m.detail : ''}`); },
@@ -112,7 +113,7 @@ export async function drive(d, file, { quiet = QUIET, total = TOTAL, pause = 180
   const on = {
     line(l){
       if(CRASH.test(l)) problem('แอปล้ม: ' + l);
-      const i = l.indexOf('[SELFTEST] {'); if(i < 0) return; last = Date.now();
+      const i = l.indexOf('[SELFTEST] {'); if(i < 0) return; last = Date.now(); if(!heard){ heard = true; began = last; }
       let m; try{ m = JSON.parse(l.slice(i + 11)); }catch{ return problem('อ่านผลไม่ออก: ' + l.slice(0, 300)); }
       if(m.t === 'need' || m.t === 'got') d.scanned = m.t === 'got'; if(m.t === 'got') return;      // ไม่ต่อคิว: d.face กำลังรอคำนี้อยู่
       chain = chain.then(() => act[m.t](m)).catch(e => problem(`${m.t} ${m.name || m.what || ''}: ${String(e.stderr || e.message).trim()}`));
@@ -120,7 +121,7 @@ export async function drive(d, file, { quiet = QUIET, total = TOTAL, pause = 180
     exit: () => problem('แอปปิดไปเอง'),
   };
   await d.prepare(file); began = last = Date.now(); await d.start(on);          // นับเวลาหลังเตรียมเครื่องเสร็จ — iPhone จำลองที่เพิ่งบูตใช้เวลาเตรียมหลายนาทีได้
-  const watch = setInterval(() => { const why = Date.now() - last > quiet ? 'แอปเงียบไปนานเกิน' : Date.now() - began > total ? 'ใช้เวลานานเกิน' : ''; if(why){ clearInterval(watch); problem(why); } }, 1000);
+  const watch = setInterval(() => { const why = Date.now() - last > (heard ? quiet : first) ? (heard ? 'แอปเงียบไปนานเกิน' : 'แอปไม่ขึ้น') : Date.now() - began > total ? 'ใช้เวลานานเกิน' : ''; if(why){ clearInterval(watch); problem(why); } }, 1000);
   await over; clearInterval(watch); await chain;
   if(n.fail){ await d.shoot('last').then(f => images && show(f)).catch(() => {}); console.log('::group::บันทึกช่วงท้ายของแอป\n' + tail.join('\n') + '\n' + d.crash() + '\n::endgroup::');
     if(d.why) console.log('::group::บันทึกของระบบ\n' + (await d.why().catch(e => e.message)).split('\n').slice(-260).map(x => x.slice(0, 420)).join('\n') + '\n::endgroup::'); }
@@ -128,5 +129,6 @@ export async function drive(d, file, { quiet = QUIET, total = TOTAL, pause = 180
   console.log(`\n${n.fail ? '✗' : '✓'} ผ่าน ${n.ok} ข้อ · ไม่ผ่าน ${n.fail} ข้อ · ${Math.round((Date.now() - began) / 1000)} วินาที`); return n;
 }
 if(process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href){
-  const n = await drive(devices[process.argv[2]], path.resolve(process.argv[3])); process.exit(n.fail || !n.ok ? 1 : 0);
+  const n = await drive(devices[process.argv[2]], path.resolve(process.argv[3]));
+  process.stdout.write('', () => process.exit(n.fail || !n.ok ? 1 : 0));          // บน macOS บันทึกท้าย ๆ หายถ้าไม่รอให้พิมพ์ออกไปหมดก่อน
 }
