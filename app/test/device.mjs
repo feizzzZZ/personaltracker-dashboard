@@ -48,8 +48,8 @@ const devices = {
       const db = path.join(homedir(), 'Library/Developer/CoreSimulator/Devices', udid, 'data/Library/TCC/TCC.db');
       await sh('sqlite3', db, `INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, flags) VALUES ('kTCCServiceFaceID', '${ID}', 0, 2, 2, 1, 0);`)
         .catch(e => console.log('  · ตั้งสิทธิ์ Face ID ล่วงหน้าไม่ได้: ' + String(e.stderr || e.message).trim()));
-      // หน้าต่างสแกนขึ้นช้าเร็วไม่แน่นอน → ยื่นหน้าซ้ำจนแอปบอกว่าผ่านแล้ว
-      this.face = async () => { for(let i = 0; i < 9 && !this.scanned; i++){ await note('-p', 'com.apple.BiometricKit_Sim.pearl.match'); await sleep(2500); } };
+      // หน้าต่างสแกนขึ้นช้าเร็วไม่แน่นอน → ยื่นหน้าซ้ำจนแอปบอกว่าจบแล้ว · ไม่ถี่ เพราะคำสั่งนี้เองก็แย่งเครื่องตอนหน้าสแกนกำลังขึ้น (iOS รอแค่ 5 วิ)
+      this.face = async () => { for(let i = 0; i < 9 && !this.scanned; i++){ await sleep(4000); if(!this.scanned) await note('-p', 'com.apple.BiometricKit_Sim.pearl.match'); } };
     },
     why: () => text('xcrun', 'simctl', 'spawn', 'booted', 'log', 'show', '--last', '6m', '--info', '--style', 'compact', '--predicate',
       `process == "coreauthd" OR process == "biometrickitd" OR subsystem == "com.apple.LocalAuthentication" OR (process == "tccd" AND eventMessage CONTAINS "FaceID")`),

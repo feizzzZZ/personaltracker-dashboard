@@ -15,7 +15,8 @@ const $ = id => document.getElementById(id), sleep = ms => new Promise(r => setT
 const say = o => console.log('[SELFTEST] ' + JSON.stringify(o));
 const ok = (name, cond, detail) => say({ t: cond ? 'ok' : 'fail', name, detail: cond || detail === undefined ? undefined : (JSON.stringify(detail) || '').slice(0, 900) });
 const info = (name, detail) => say({ t: 'info', name, detail: String(typeof detail === 'string' ? detail : JSON.stringify(detail)).slice(0, 900) });
-const until = async (f, ms = 15000) => { const t = Date.now(); while(Date.now() - t < ms){ try{ const v = await f(); if(v) return v; }catch(e){ /* ยังไม่พร้อม */ } await sleep(100); } return false; };
+// รอจนจริง · เครื่องจำลองใน CI ค้างได้ทีละเกือบ 30 วิ → รอบที่หน้าเว็บไม่ได้ทำงานนับแค่ครึ่งวิ ไม่งั้นหมดเวลาทั้งที่ยังไม่ได้ลอง
+const until = async (f, ms = 15000) => { for(let t = 0, at = Date.now(), now; t < ms; t += Math.min(now - at, 500), at = now){ try{ const v = await f(); if(v) return v; }catch(e){ /* ยังไม่พร้อม */ } await sleep(100); now = Date.now(); } return false; };
 // device.mjs ถ่ายภาพหน้าจอ · iPhone จำลองใน CI ถ่ายช้า (บางภาพเกิน 10 วิ) จึงรอจนเซิร์ฟเวอร์บอกว่าถ่ายแล้ว ไม่งั้นได้ภาพของขั้นถัดไป
 const shot = async name => { say({ t: 'shot', name }); if(window.__fast) return sleep(300); if(!ios) return sleep(3500);
   await np('CapacitorHttp', 'request', { url: LOCAL.replace('/auth', '/shot?name=') + name, method: 'GET', connectTimeout: 90000 }).catch(e => { info('รอภาพไม่ได้', e.message); return sleep(5000); }); };
@@ -58,15 +59,15 @@ window.fetch = (u, opt = {}) => {
 };
 
 // ── คำสั่ง native ทุกตัววิ่งผ่านตรงนี้ (ต้องส่งต่อในจังหวะเดียวกัน — shell.js พึ่งลำดับนี้ตอนออกจากระบบ) ──
-const calls = [], results = {}, shared = [], revoked = []; let realShare = false;
+const calls = [], results = {}, fails = {}, shared = [], revoked = [], BIO = 'BiometricAuthNative.internalAuthenticate'; let realShare = false;
 const np = cap.nativePromise.bind(cap), called = id => calls.filter(c => c === id).length;
 cap.nativePromise = async (p, m, o) => {
   const id = p + '.' + m; calls.push(id);
   if(id === 'FinanceNative.signIn'){ auth = new URL(o.url).searchParams; o = { ...o, url: o.url.replace(GOOGLE, LOCAL), fresh: true }; }
   if(id === 'Share.share'){ shared.push(o); if(!realShare) return {}; }
   if(p === 'CapacitorHttp'){ revoked.push(o); return { status: 200, data: {}, headers: {}, url: '' }; }
-  if(id === 'BiometricAuthNative.internalAuthenticate' && localStorage.getItem(NOSCAN)) return;
-  try{ const r = await np(p, m, o); results[id] = r; return r; }catch(e){ info('native ไม่สำเร็จ', [id, e.code, e.message]); throw e; }
+  if(id === BIO && localStorage.getItem(NOSCAN)) return;
+  try{ const r = await np(p, m, o); results[id] = r; return r; }catch(e){ fails[id] = (fails[id] || 0) + 1; info('native ไม่สำเร็จ', [id, e.code, e.message]); throw e; }
 };
 const secret = async k => { const { data } = await np('SecureStorage', 'internalGetItem', { prefixedKey: 'financeos_' + k, sync: false }); return data === null || data === undefined ? null : JSON.parse(data); };
 const hasData = () => Array.isArray(txRows) && txRows.length > 0 && $('app').style.display === 'flex';
@@ -74,6 +75,14 @@ const settled = () => until(() => _gsBusy === 0 && !_st.busy && !_st.making, 200
 const view = () => $('app').style.display === 'flex' ? 'app' : $('up').dataset.view;
 const signins = () => called('FinanceNative.signIn');
 const next = n => localStorage.setItem(PHASE, n);
+/* สแกนหน้า: iOS ให้หน้าสแกนขึ้นภายใน 5 วิ เครื่องจำลองที่ช้าไม่ทันในครั้งแรก ("UI activation timed out") → กดใหม่เหมือนคน ไม่เกินสามครั้ง */
+async function scan(press, done){
+  for(let i = 0, r; i < 3; i++){
+    const was = fails[BIO] || 0; need('face'); await press(i);
+    await until(async () => (r = await done()) || (fails[BIO] || 0) > was, 45000); say({ t: 'got' });
+    if(r){ bad = bad.filter(x => !/Authentication failure/.test(x)); return r; }
+  }
+}
 
 const phases = {
   async 1(){
@@ -175,8 +184,8 @@ const phases = {
     const e = await _vaultCreate('me', PW, PW); ok('ตั้งรหัสผ่านได้', !e, e); authAfterData();
     if(ios){
       ok('แอปชวนเปิด Face ID', await until(() => $('bio-nudge') && /Face ID/.test($('bio-nudge').innerText), 5000)); await shot('8-face-nudge');
-      need('face'); document.querySelector('#bio-nudge button.go').click();
-      const kept = await until(() => secret('vaultKey'), 30000); say({ t: 'got' }); ok('สแกนหน้า แล้วกุญแจอยู่ใน Keychain', kept);
+      const kept = await scan(async i => { if(!i) return document.querySelector('#bio-nudge button.go').click(); acctOpen(); await sleep(400); $('acct-bio').querySelector('button').click(); }, () => secret('vaultKey'));
+      acctClose(); ok('สแกนหน้า แล้วกุญแจอยู่ใน Keychain', kept);
       if(!kept){                                                                        // เครื่องจำลองสแกนให้ไม่ได้ → ใช้ผลสแกนปลอม ขั้นที่เหลือจะได้ยังถูกตรวจ
         localStorage.setItem(NOSCAN, '1'); acctOpen(); await sleep(400); $('acct-bio').querySelector('button').click();
         ok('เปิด Face ID จากหน้าบัญชี (ผลสแกนปลอม)', await until(() => secret('vaultKey'), 8000)); acctClose();
@@ -189,9 +198,9 @@ const phases = {
   // ── ล็อกอยู่ ──
   async 3(){
     ok('ล็อกแล้วต้องปลดก่อน ข้อมูลไม่ค้างบนจอ', await until(() => view() === 'unlock', 10000) && !(Array.isArray(txRows) && txRows.length), view()); await sleep(600); await shot('10-locked');
-    if(ios){ ok('มีปุ่ม Face ID · ไม่สแกนเองเพราะกดล็อกเอง', !!$('au-bio') && !called('BiometricAuthNative.internalAuthenticate')); need('face'); $('au-bio').click(); }
+    if(ios){ ok('มีปุ่ม Face ID · ไม่สแกนเองเพราะกดล็อกเอง', !!$('au-bio') && !called(BIO)); await scan(() => $('au-bio').click(), hasData); }
     else{ $('au-pw').value = PW; $('au-go').click(); }
-    const open = await until(hasData, 30000); say({ t: 'got' }); ok(ios ? 'ปลดล็อกด้วย Face ID' : 'ปลดล็อกด้วยรหัสผ่าน', open, [view(), $('au-msg').textContent]); await settled(); await sleep(800); await shot('11-unlocked');
+    const open = await until(hasData, ios ? 100 : 30000); ok(ios ? 'ปลดล็อกด้วย Face ID' : 'ปลดล็อกด้วยรหัสผ่าน', open, [view(), $('au-msg').textContent]); await settled(); await sleep(800); await shot('11-unlocked');
     clean('ปลดล็อก'); next(4); authSignOut();
   },
 

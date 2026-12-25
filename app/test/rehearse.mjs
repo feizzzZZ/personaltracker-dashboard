@@ -19,7 +19,7 @@ const HEADERS = {
 const headers = Object.entries(HEADERS).map(([name, m]) => ({ name, methods: [...m.map(x => ({ name: x, rtype: 'promise' })), { name: 'addListener' }, { name: 'removeListener' }, { name: 'removeAllListeners', rtype: 'promise' }] }));
 
 const web = await T.startServer(), browser = await chromium.launch(), ctx = await browser.newContext({ ...T.PHONE, userAgent: ios ? 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_5 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148' : undefined, serviceWorkers: 'block' });
-const store = new Map(), files = {}, subs = {}; let page, installed = false, face, on;
+const store = new Map(), files = {}, subs = {}; let page, installed = false, face, scans = 0, on;
 const fire = (key, data) => (subs[key] || []).forEach(id => page.evaluate(r => Capacitor.fromNative(r), { callbackId: id, success: true, save: true, data }));
 const signin = u => { const q = new URL(u).searchParams; return `${q.get('redirect_uri')}?state=${encodeURIComponent(q.get('state'))}&code=selftest`; };
 const native = {
@@ -27,7 +27,7 @@ const native = {
   'SecureStorage.internalRemoveItem': o => ({ success: store.delete(o.prefixedKey) }), 'FinanceNative.isNewInstall': () => { const fresh = !installed; installed = true; return { fresh }; },
   'FinanceNative.signIn': o => ({ url: signin(o.url) }), 'FinanceNative.exportPdf': () => ios ? { uri: 'file:///tmp/report.pdf', pages: 2 } : {},
   'BiometricAuthNative.checkBiometry': () => ({ isAvailable: ios, strongBiometryIsAvailable: ios, biometryType: ios ? 2 : 0, biometryTypes: ios ? [2] : [], deviceIsSecure: ios, reason: '', code: '' }),
-  'BiometricAuthNative.internalAuthenticate': () => new Promise(r => { face = r; }), 'Share.share': () => new Promise(() => {}), 'CapacitorHttp.request': () => ({ status: 400, data: {}, headers: {}, url: '' }),
+  'BiometricAuthNative.internalAuthenticate': () => new Promise((r, no) => { if(scans++) face = r; else no(new Error('Authentication failure.')); }), 'Share.share': () => new Promise(() => {}), 'CapacitorHttp.request': () => ({ status: 400, data: {}, headers: {}, url: '' }),      // สแกนครั้งแรกไม่ผ่าน → ต้องกดใหม่
   'Filesystem.writeFile': o => { files['file:///cache/' + o.path] = Buffer.from(o.data, 'base64').toString('utf8'); return { uri: 'file:///cache/' + o.path }; },
   'Filesystem.readFile': o => ({ data: files[o.path] }), 'Filesystem.stat': o => ({ size: 9999, uri: o.path }),
 };
@@ -36,7 +36,7 @@ await ctx.exposeBinding('__post', async ({ page: from }, raw) => {
   if(m.type === 'js.error' || pluginId === 'Console') return;
   if(methodName === 'addListener'){ (subs[`${pluginId}.${options.eventName}`] ||= []).push(callbackId); return; }
   if(methodName === 'removeListener') return;
-  const r = { callbackId, pluginId, methodName, success: true, data: await (native[key] || (() => undefined))(options) };
+  const r = { callbackId, pluginId, methodName, success: true }; try{ r.data = await (native[key] || (() => undefined))(options); }catch(e){ r.success = false; r.error = { message: e.message }; }
   await from.evaluate(x => Capacitor.fromNative(x), r).catch(() => {});
 });
 await ctx.addInitScript(({ ios, headers, bridge }) => {
@@ -52,7 +52,7 @@ await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, rt => { const u = rt.request().u
   return rt.abort(); });
 
 const phone = {
-  async prepare(){}, crash: () => '', back: async () => {}, face: async () => { if(face) face(); },
+  async prepare(){}, crash: () => '', back: async () => {}, face: async () => { for(let i = 0; i < 100 && !phone.scanned; i++){ if(face) face(); await new Promise(r => setTimeout(r, 100)); } },
   async start(h){ on = h; for(const k in subs) delete subs[k]; page = await ctx.newPage(); page.on('console', m => on.line(m.text())); page.on('pageerror', e => on.line('pageerror: ' + e.message)); await page.goto(web.url + 'app/test/out/www-st/index.html'); },
   async stop(){ if(page && !page.isClosed()) await page.close(); },
   async shoot(name){ const f = path.join(APP, 'test/out/device-' + platform, name + '.png'); await page.screenshot({ path: f }); return f; },
