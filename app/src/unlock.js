@@ -29,8 +29,10 @@ export function installUnlock(win, { Bio, secrets, wipe, ready, L }){
   const keep = async () => { const k = ss.getItem(SESSION); if(k) await secrets.set(KEY, k); };
   async function turnOn(){
     if(!V.isUnlocked()) return false;
-    try{ await ask(L('เปิดใช้การปลดล็อกแบบนี้', 'Turn on this way of unlocking')); await keep(); has = true; return true; }
+    try{ await ask(L('เปิดใช้การปลดล็อกแบบนี้', 'Turn on this way of unlocking')); }
     catch(e){ if(!cancelled(e)) win.alert(why(e)); return false; }
+    try{ await keep(); return has = true; }
+    catch(e){ win.alert(L('สแกนผ่าน แต่เก็บกุญแจในเครื่องไม่สำเร็จ: ', 'The scan worked, but the key could not be stored on this device: ') + e.message); return false; }
   }
   async function turnOff(){ has = false; await secrets.remove(KEY); }
 

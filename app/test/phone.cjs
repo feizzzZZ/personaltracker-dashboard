@@ -25,7 +25,7 @@ function newPhone(platform, o = {}){
     const fire = (p, ev, d) => page.evaluate(x => window.__fire(...x), [p, ev, d]).catch(() => {});
     switch(plugin + '.' + m){
       case 'SecureStorage.get': return n.secrets.has(a[0]) ? JSON.parse(n.secrets.get(a[0])) : null;
-      case 'SecureStorage.set': n.secrets.set(a[0], JSON.stringify(a[1])); n.access[a[0]] = a[4]; return null;
+      case 'SecureStorage.set': if(n.keyFail && a[0] === 'vaultKey') return err('An OS error occurred (-25293)', 'osError'); n.secrets.set(a[0], JSON.stringify(a[1])); n.access[a[0]] = a[4]; return null;
       case 'SecureStorage.remove': return n.secrets.delete(a[0]);
       case 'FinanceNative.isNewInstall': { const fresh = !n.installed; n.installed = true; return { fresh }; }
       case 'FinanceNative.signIn': n.fresh = a[0].fresh; if(n.signin === 'cancel') return err('canceled', 'CANCELED'); return { url: back(a[0].url) };

@@ -128,6 +128,8 @@ const PW = 'correct-horse';
       // หน้าบัญชี: ปิด/เปิด
       await P().evaluate(() => acctOpen()); chk('หน้าบัญชีมีสวิตช์ Face ID', /Face ID.*เปิดอยู่/.test(await a.txt('#acct-bio')), await a.txt('#acct-bio')); await shot(a, 'account');
       await P().click('#acct-bio button'); await P().waitForTimeout(200); chk('แตะปิด: ลบกุญแจ', !n.secrets.has('vaultKey') && /ปิดอยู่/.test(await a.txt('#acct-bio')));
+      n.keyFail = true; const d = a.dialogs.length; await P().click('#acct-bio button'); await P().waitForTimeout(200); n.keyFail = false;
+      chk('เครื่องไม่ยอมเก็บกุญแจ: บอกตามจริง ไม่ขึ้นว่าเปิดอยู่', a.dialogs.length === d + 1 && /เก็บกุญแจ/.test(a.dialogs[d]) && !n.secrets.has('vaultKey') && /ปิดอยู่/.test(await a.txt('#acct-bio')), a.dialogs.slice(d));
       await P().click('#acct-bio button'); await P().waitForTimeout(200); chk('แตะเปิด: เก็บกุญแจใหม่', n.secrets.has('vaultKey') && /เปิดอยู่/.test(await a.txt('#acct-bio')));
       // กุญแจใน Keychain เสีย → ไม่ค้าง
       const good = n.secrets.get('vaultKey'); n.secrets.set('vaultKey', JSON.stringify(Buffer.alloc(32).toString('base64'))); await a.relaunch(); await P().waitForTimeout(600);
