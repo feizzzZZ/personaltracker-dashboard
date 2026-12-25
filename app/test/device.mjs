@@ -16,15 +16,18 @@ import { promisify } from 'node:util';
 
 const APP = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), DIR = path.join(APP, 'test/out/device');
 const ID = JSON.parse(readFileSync(path.join(APP, 'capacitor.config.json'), 'utf8')).appId;
-const QUIET = 100e3, TOTAL = 9 * 60e3;                              // ไม่มีข่าวจากแอปนานเท่านี้ / รวมทั้งหมด = หยุด
+const QUIET = 100e3, TOTAL = 12 * 60e3;                             // ไม่มีข่าวจากแอปนานเท่านี้ / รวมทั้งหมด = หยุด
 let OUT = DIR;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const sh = async (cmd, ...args) => (await promisify(execFile)(cmd, args, { maxBuffer: 64e6, timeout: 90e3, encoding: 'buffer' })).stdout;
+const sh = async (cmd, ...args) => (await promisify(execFile)(cmd, args, { maxBuffer: 64e6, timeout: 180e3, encoding: 'buffer' })).stdout;
 const text = async (...a) => (await sh(...a)).toString('utf8').trim();
 
-// หน้าล็อกอินแทน Google: ได้คำขอแล้วส่งกลับเข้าแอปทันที เหมือน Google หลังผู้ใช้กดยินยอม
-const google = (q, r) => {
-  const u = new URL(q.url, 'http://localhost'); if(u.pathname !== '/auth'){ r.writeHead(404); return r.end(); }
+// หน้าล็อกอินแทน Google: ได้คำขอแล้วส่งกลับเข้าแอปทันที เหมือน Google หลังผู้ใช้กดยินยอม · /shot = ตอบเมื่อถ่ายภาพนั้นเสร็จ
+const taken = new Set();
+const google = async (q, r) => {
+  const u = new URL(q.url, 'http://localhost');
+  if(u.pathname === '/shot'){ for(let i = 0; i < 850 && !taken.has(u.searchParams.get('name')); i++) await sleep(100); return r.end('ok'); }
+  if(u.pathname !== '/auth'){ r.writeHead(404); return r.end(); }
   console.log('  · เบราว์เซอร์ของระบบเปิดหน้าล็อกอิน: ' + String(q.headers['user-agent']).slice(0, 160));
   r.writeHead(302, { Location: `${u.searchParams.get('redirect_uri')}?state=${encodeURIComponent(u.searchParams.get('state'))}&code=selftest` }); r.end();
 };
@@ -44,8 +47,11 @@ const devices = {
       const db = path.join(homedir(), 'Library/Developer/CoreSimulator/Devices', udid, 'data/Library/TCC/TCC.db');
       await sh('sqlite3', db, `INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, flags) VALUES ('kTCCServiceFaceID', '${ID}', 0, 2, 2, 1, 0);`)
         .catch(e => console.log('  · ตั้งสิทธิ์ Face ID ล่วงหน้าไม่ได้: ' + String(e.stderr || e.message).trim()));
-      this.face = () => note('-p', 'com.apple.BiometricKit_Sim.pearl.match');
+      // หน้าต่างสแกนขึ้นช้าเร็วไม่แน่นอน → ยื่นหน้าซ้ำจนแอปบอกว่าผ่านแล้ว
+      this.face = async () => { for(let i = 0; i < 9 && !this.scanned; i++){ await note('-p', 'com.apple.BiometricKit_Sim.pearl.match'); await sleep(2500); } };
     },
+    why: () => text('xcrun', 'simctl', 'spawn', 'booted', 'log', 'show', '--last', '6m', '--info', '--style', 'compact', '--predicate',
+      `process == "coreauthd" OR process == "biometrickitd" OR subsystem == "com.apple.LocalAuthentication" OR (process == "tccd" AND eventMessage CONTAINS "FaceID")`),
     start(on){ this.proc = follow('xcrun', ['simctl', 'launch', '--console-pty', '--terminate-running-process', 'booted', ID], on); },
     async stop(){ this.proc.closing = true; await sh('xcrun', 'simctl', 'terminate', 'booted', ID).catch(() => {}); },
     async shoot(name){ const png = path.join(OUT, name + '.png'); await sh('xcrun', 'simctl', 'io', 'booted', 'screenshot', png); return small(png, name); },
@@ -78,7 +84,8 @@ async function small(src, name){ const f = path.join(OUT, name + '.jpg'); await 
 const tail = [];
 function follow(cmd, args, on){
   const p = spawn(cmd, args); let buf = '';
-  const eat = d => { buf += d; const l = buf.split(/\r?\n/); buf = l.pop(); for(const x of l){ appendFileSync(path.join(OUT, 'device.log'), x + '\n'); tail.push(x.slice(0, 400)); if(tail.length > 150) tail.shift(); on.line(x); } };
+  const eat = d => { buf += d; const l = buf.split(/\r?\n/); buf = l.pop(); for(const x of l){ appendFileSync(path.join(OUT, 'device.log'), x + '\n'); on.line(x);
+    if(!/SecureStorage internalGetItem|TO JS {"data":null}/.test(x) && tail.push(x.slice(0, 400)) > 200) tail.shift(); } };
   p.stdout.setEncoding('utf8').on('data', eat); p.stderr.setEncoding('utf8').on('data', eat);
   p.on('close', () => { if(!p.closing) on.exit(); }); return p;
 }
@@ -92,7 +99,7 @@ export async function drive(d, file, { quiet = QUIET, total = TOTAL, pause = 180
   const act = {
     ok: m => { n.ok++; console.log('  ✓ ' + m.name); }, fail: m => { n.fail++; console.log(`  ✗ ${m.name}${m.detail ? '  ' + m.detail : ''}`); },
     info: m => console.log(`  · ${m.name}: ${m.detail}`), phase: m => console.log(`\n═══ เปิดแอปครั้งที่ ${m.n} ═══`),
-    shot: async m => { const f = await d.shoot(m.name); if(images) show(f); }, pdf: async m => { if(d.pdf) show(await d.pdf(m)); }, done: () => finish(),
+    shot: async m => { try{ const f = await d.shoot(m.name); if(images) show(f); }finally{ taken.add(m.name); } }, pdf: async m => { if(d.pdf) show(await d.pdf(m)); }, done: () => finish(),
     need: async m => { if(m.what === 'relaunch'){ await d.stop(); await sleep(pause); await d.start(on); } else { await sleep(pause); await d[m.what](); } },
   };
   let chain = Promise.resolve();
@@ -101,13 +108,15 @@ export async function drive(d, file, { quiet = QUIET, total = TOTAL, pause = 180
       if(/FATAL EXCEPTION|Fatal error|Terminating app due to/.test(l)) problem('แอปล้ม: ' + l);
       const i = l.indexOf('[SELFTEST] {'); if(i < 0) return; last = Date.now();
       let m; try{ m = JSON.parse(l.slice(i + 11)); }catch{ return problem('อ่านผลไม่ออก: ' + l.slice(0, 300)); }
+      if(m.t === 'need' || m.t === 'got') d.scanned = m.t === 'got'; if(m.t === 'got') return;      // ไม่ต่อคิว: d.face กำลังรอคำนี้อยู่
       chain = chain.then(() => act[m.t](m)).catch(e => problem(`${m.t} ${m.name || m.what || ''}: ${String(e.stderr || e.message).trim()}`));
     },
     exit: () => problem('แอปปิดไปเอง'),
   };
   const watch = setInterval(() => { if(Date.now() - last > quiet) problem('แอปเงียบไปนานเกิน'); else if(Date.now() - began > total) problem('ใช้เวลานานเกิน'); }, 1000);
   await d.prepare(file); last = Date.now(); await d.start(on); await over; clearInterval(watch); await chain;
-  if(n.fail){ await d.shoot('last').then(f => images && show(f)).catch(() => {}); console.log('::group::บันทึกช่วงท้ายของแอป\n' + tail.join('\n') + '\n' + d.crash() + '\n::endgroup::'); }
+  if(n.fail){ await d.shoot('last').then(f => images && show(f)).catch(() => {}); console.log('::group::บันทึกช่วงท้ายของแอป\n' + tail.join('\n') + '\n' + d.crash() + '\n::endgroup::');
+    if(d.why) console.log('::group::บันทึกของระบบสแกนหน้า\n' + (await d.why().catch(e => e.message)).split('\n').slice(-260).map(x => x.slice(0, 420)).join('\n') + '\n::endgroup::'); }
   await d.stop().catch?.(() => {});
   console.log(`\n${n.fail ? '✗' : '✓'} ผ่าน ${n.ok} ข้อ · ไม่ผ่าน ${n.fail} ข้อ · ${Math.round((Date.now() - began) / 1000)} วินาที`); return n;
 }

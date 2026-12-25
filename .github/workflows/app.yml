@@ -3,7 +3,8 @@
 # แอปใช้โค้ดเว็บชุดเดียวกัน (index.html + js/) → เว็บเปลี่ยนก็ต้องตรวจแอปใหม่ จึงฟัง paths ของเว็บด้วย
 # - check:   เทสต์ที่รันในเครื่องได้ (cd app && npm test) — สัญญากับโค้ดเว็บ · ล็อกอิน · หน้าแอปบน plugin ปลอม
 # - android: build APK แล้วเปิดบน Android จำลอง
-# - ios:     build แล้วเปิดบน iPhone จำลอง + คอมไพล์สำหรับเครื่องจริง (ไม่ลงลายเซ็น — ลง iPhone ตัวเองต้อง build จาก Xcode ดู app/README.md)
+# - ios:     build แล้วเปิดบน iPhone จำลอง
+# - ios-device: คอมไพล์สำหรับเครื่องจริง (ไม่ลงลายเซ็น — ลง iPhone ตัวเองต้อง build จาก Xcode ดู app/README.md)
 #
 # ชุดตรวจในแอป (app/test/selftest.js) ใช้ข้อมูลสมมติล้วน ไม่มี secret ไม่มีบัญชีจริง
 # ภาพหน้าจอ: แท็บ Summary → Artifacts · ในบันทึกของขั้น "ตรวจแอปบน…" มีภาพแบบ base64 ด้วย
@@ -48,8 +49,12 @@ jobs:
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    # สองรุ่นเพราะ Capacitor จัดหน้าคนละวิธี: WebView เก่ากว่า 140 (Android 16) ย่อหน้าหลบแถบสถานะ · ใหม่กว่านั้นวาดเต็มจอ เว็บหลบเอง
+    strategy:
+      fail-fast: false
+      matrix: { version: ['36', '37.0'] }
     env:
-      IMAGE: system-images;android-36;google_apis;x86_64
+      IMAGE: system-images;android-${{ matrix.version }};google_apis;x86_64
       ANDROID_AVD_HOME: /home/runner/.android/avd      # avdmanager รุ่นใหม่เก็บไว้คนละที่กับที่ emulator หา ถ้าไม่กำหนดเอง
     steps:
       - uses: actions/checkout@v4
@@ -76,6 +81,7 @@ jobs:
           ! unzip -l android/app/build/outputs/apk/debug/app-debug.apk | grep selftest
           ls -la android/app/build/outputs/apk/debug test/out
       - uses: actions/upload-artifact@v4
+        if: matrix.version == '36'
         with: { name: finance-os-android, path: app/android/app/build/outputs/apk/debug/app-debug.apk }
 
       - name: เปิด Android จำลอง
@@ -84,7 +90,6 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           BIN="$ANDROID_HOME/cmdline-tools/latest/bin"; mkdir -p "$ANDROID_AVD_HOME"
           yes | "$BIN/sdkmanager" --licenses > /dev/null 2>&1 || true
-          "$BIN/sdkmanager" --list 2>/dev/null | grep -o 'system-images;android-3[6-9][^ ]*x86_64' | sort -u | tr '\n' ' '
           "$BIN/sdkmanager" --install emulator platform-tools "$IMAGE" > /dev/null
           echo no | "$BIN/avdmanager" create avd --name test --package "$IMAGE" --device pixel_6
           # จอกว้าง 393 จุดเหมือน Pixel จริง แต่พิกเซลน้อยลงครึ่งหนึ่ง — วาดเร็วขึ้น ภาพหน้าจอเล็กลง
@@ -99,7 +104,7 @@ jobs:
         run: node test/device.mjs android test/out/selftest.apk
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: android-screens, path: app/test/out/device, if-no-files-found: ignore }
+        with: { name: 'android-${{ matrix.version }}-screens', path: app/test/out/device, if-no-files-found: ignore }
 
   ios:
     runs-on: macos-26-intel      # เครื่อง Apple silicon (macos-26) ของ GitHub เต็มบ่อย — รอ 15 นาทีไม่ได้เครื่องแล้วถูกยกเลิก
@@ -110,11 +115,12 @@ jobs:
         with: { node-version: '22', cache: npm, cache-dependency-path: app/package-lock.json }
       - run: npm ci
 
-      - name: เปิด iPhone จำลอง (บูตไปพร้อมกับ build)
+      # build ให้เสร็จก่อนค่อยเปิดเครื่องจำลอง — ทำพร้อมกันแล้วแย่งเครื่องกันจนช้ากว่าเดิม 3 เท่า
+      - name: เลือก iPhone จำลอง
         run: |
           xcodebuild -version
           UDID=$(xcrun simctl list devices available -j | node -e 'const d=Object.entries(JSON.parse(require("fs").readFileSync(0)).devices).filter(x=>/iOS/.test(x[0])).flatMap(([r,l])=>l.map(x=>[r,x.name,x.udid])); const p=d.filter(x=>/^iPhone 1\d$/.test(x[1])).sort((a,b)=>b[0].localeCompare(a[0],"en",{numeric:true}))[0]; console.error(p.join(" · ")); console.log(p[2])')
-          echo "UDID=$UDID" >> "$GITHUB_ENV"; xcrun simctl boot "$UDID"
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
 
       # ลายเซ็น "-" (ad-hoc) จำเป็น: แอปที่ไม่มีลายเซ็นเลยใช้ Keychain ในเครื่องจำลองไม่ได้
       - name: Build แอปที่มีชุดตรวจตัวเอง
@@ -123,18 +129,27 @@ jobs:
           git diff --exit-code -- android ios || { echo '::error::ไฟล์โปรเจกต์ไม่ตรงกับ plugin ที่ติดตั้ง — รัน npx cap sync แล้ว commit'; exit 1; }
           sed -i '' 's/"loggingBehavior": *"none"/"loggingBehavior": "debug"/' ios/App/App/capacitor.config.json
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination "id=$UDID" -derivedDataPath ios/App/build -quiet CODE_SIGN_IDENTITY=- build
-          find ios/App -name Package.resolved -not -path '*/checkouts/*' | head -3 | while read -r f; do echo "── $f"; cat "$f"; done
+          F=ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          git diff --exit-code -- "$F" || { echo "::warning::เวอร์ชัน library ของ iOS เปลี่ยน — commit $F ตามนี้"; cat "$F"; }
 
       - name: ตรวจแอปบน iPhone จำลอง
         run: |
-          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b
           node test/device.mjs ios ios/App/build/Build/Products/Debug-iphonesimulator/App.app
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: ios-screens, path: app/test/out/device, if-no-files-found: ignore }
 
+  # แยกจากงาน ios: บันทึกของงานอ่านได้ต่อเมื่องานจบ — ผลบนเครื่องจำลองจะได้ไม่ต้องรอคอมไพล์รอบนี้
+  ios-device:
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: npm, cache-dependency-path: app/package-lock.json }
+      - run: npm ci
       - name: คอมไพล์ตัวใช้งานสำหรับ iPhone เครื่องจริง (ไม่ลงลายเซ็น)
-        if: ${{ !cancelled() }}
         run: |
           node build-www.mjs && npx cap sync ios
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath ios/App/build -quiet CODE_SIGNING_ALLOWED=NO build

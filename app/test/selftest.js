@@ -5,7 +5,7 @@
    แอปถูกปิด-เปิดระหว่างทาง → จำไว้ใน localStorage ว่าถึงช่วงไหน */
 import T from '../../tests/ui/lib.cjs';
 
-const cap = window.Capacitor, ios = !window.androidBridge, PHASE = 'st_phase', PW = 'correct-horse';
+const cap = window.Capacitor, ios = !window.androidBridge, PHASE = 'st_phase', NOSCAN = 'st_noscan', PW = 'correct-horse';
 const SITE = 'https://feizzzzz.github.io/personaltracker-dashboard/', RAW = 'https://raw.githubusercontent.com/feizzzZZ/personaltracker-dashboard/main/';
 const CID = ios ? '1234567890-iosiosiosios.apps.googleusercontent.com' : '1234567890-droiddroiddroid.apps.googleusercontent.com';
 const GOOGLE = 'https://accounts.google.com/o/oauth2/v2/auth', LOCAL = ios ? 'https://localhost:8443/auth' : 'http://localhost:8080/auth';   // เซิร์ฟเวอร์ของ device.mjs แทน Google
@@ -16,7 +16,9 @@ const say = o => console.log('[SELFTEST] ' + JSON.stringify(o));
 const ok = (name, cond, detail) => say({ t: cond ? 'ok' : 'fail', name, detail: cond || detail === undefined ? undefined : (JSON.stringify(detail) || '').slice(0, 900) });
 const info = (name, detail) => say({ t: 'info', name, detail: String(typeof detail === 'string' ? detail : JSON.stringify(detail)).slice(0, 900) });
 const until = async (f, ms = 15000) => { const t = Date.now(); while(Date.now() - t < ms){ try{ const v = await f(); if(v) return v; }catch(e){ /* ยังไม่พร้อม */ } await sleep(100); } return false; };
-const shot = async name => { say({ t: 'shot', name }); await sleep(window.__fast ? 300 : 3500); };          // device.mjs ถ่ายภาพหน้าจอ (ซ้อมใน Chromium ไม่ต้องรอ)
+// device.mjs ถ่ายภาพหน้าจอ · iPhone จำลองใน CI ถ่ายช้า (บางภาพเกิน 10 วิ) จึงรอจนเซิร์ฟเวอร์บอกว่าถ่ายแล้ว ไม่งั้นได้ภาพของขั้นถัดไป
+const shot = async name => { say({ t: 'shot', name }); if(window.__fast) return sleep(300); if(!ios) return sleep(3500);
+  await np('CapacitorHttp', 'request', { url: LOCAL.replace('/auth', '/shot?name=') + name, method: 'GET', connectTimeout: 5000, readTimeout: 90000 }).catch(e => { info('รอภาพไม่ได้', e.message); return sleep(5000); }); };
 const need = what => say({ t: 'need', what });                                        // ให้ device.mjs ทำแทนคน: face · back · relaunch
 
 // ── สิ่งผิดปกติในหน้า ──
@@ -63,7 +65,8 @@ cap.nativePromise = async (p, m, o) => {
   if(id === 'FinanceNative.signIn' || id === 'Browser.open'){ auth = new URL(o.url).searchParams; o = { ...o, url: o.url.replace(GOOGLE, LOCAL), fresh: true }; }
   if(id === 'Share.share'){ shared.push(o); if(!realShare) return {}; }
   if(p === 'CapacitorHttp'){ revoked.push(o); return { status: 200, data: {}, headers: {}, url: '' }; }
-  const r = await np(p, m, o); results[id] = r; return r;
+  if(id === 'BiometricAuthNative.internalAuthenticate' && localStorage.getItem(NOSCAN)) return;
+  try{ const r = await np(p, m, o); results[id] = r; return r; }catch(e){ info('native ไม่สำเร็จ', [id, e.code, e.message]); throw e; }
 };
 const secret = async k => { const { data } = await np('SecureStorage', 'internalGetItem', { prefixedKey: 'financeos_' + k, sync: false }); return data === null || data === undefined ? null : JSON.parse(data); };
 const hasData = () => Array.isArray(txRows) && txRows.length > 0 && $('app').style.display === 'flex';
@@ -81,8 +84,9 @@ const phases = {
     const want = ['App', 'SecureStorage', 'BiometricAuthNative', 'Filesystem', 'Share', 'SystemBars', 'CapacitorHttp', 'FinanceNative', ...(ios ? [] : ['Browser'])];
     ok('plugin ครบ', want.every(p => cap.isPluginAvailable(p)), want.filter(p => !cap.isPluginAvailable(p)));
     const d = document.createElement('div'); d.style.cssText = 'position:fixed;visibility:hidden;padding-top:var(--safe-area-inset-top, env(safe-area-inset-top, 0px));padding-bottom:var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))'; document.body.append(d);
-    const top = parseFloat(getComputedStyle(d).paddingTop), bottom = parseFloat(getComputedStyle(d).paddingBottom); d.remove();
-    info('ขอบจอ บน/ล่าง · หน้า · จอ', [top, bottom, innerWidth, innerHeight, screen.height]);
+    const edge = k => parseFloat(getComputedStyle(d)[k]), t0 = performance.now(); if(ios) await until(() => edge('paddingTop') > 0, 8000);      // iOS บอกค่าหลังหน้าขึ้นจอแล้ว
+    const top = edge('paddingTop'), bottom = edge('paddingBottom'), late = Math.round(performance.now() - t0); d.remove();
+    info('ขอบจอ บน/ล่าง · หน้า · จอ · รอ (ms)', [top, bottom, innerWidth, innerHeight, screen.height, late]);
     // หน้าเต็มจอ → เว็บต้องรู้ความสูงแถบสถานะ · Android ที่ WebView เก่ากว่า 140 → Capacitor ย่อหน้าให้อยู่ใต้แถบแทน (ค่าเป็น 0 ถูกแล้ว)
     ok('เนื้อหาไม่มุดใต้นาฬิกา', (top >= 20 && top < 80) || (!ios && !top && screen.height - innerHeight >= 40), [top, innerHeight, screen.height]);
 
@@ -110,12 +114,13 @@ const phases = {
     live = false;
 
     // ── ตั้งค่าครั้งแรก → ล็อกอินผ่านแผ่นของระบบ → ข้อมูลขึ้น ──
-    ok('เปิดครั้งแรกเจอหน้าเข้าสู่ระบบ', view() === 'welcome' && $('wv-warn').hidden, view()); await shot('1-welcome');
+    ok('เปิดครั้งแรกเจอหน้าเข้าสู่ระบบ', view() === 'welcome' && $('wv-warn').hidden, view());
+    const tools = Math.min(...[...document.querySelectorAll('.auth-tools button')].map(b => b.getBoundingClientRect().top)); ok('ปุ่มภาษา/ธีมไม่มุดใต้นาฬิกา', tools >= top, [tools, top]); await shot('1-welcome');
     gsOpenModal(); await sleep(300); await shot('2-setup');
     $('gs-client-id-input').value = CID; $('gs-sheet-id-input').value = 'https://docs.google.com/spreadsheets/d/MOCKSHEETMOCKSHEETMOCKSHEET1/edit#gid=0';
-    const late = setTimeout(() => shot('signin-stuck'), 15000);
+    const stuck = setTimeout(() => say({ t: 'shot', name: 'signin-stuck' }), 40000);
     document.querySelector('#gs-modal .gs-save-btn, .gs-modal-overlay.show .gs-save-btn').click();
-    const got = await until(hasData, 60000); clearTimeout(late); await settled();
+    const got = await until(hasData, 60000); clearTimeout(stuck); await settled();
     ok('ล็อกอินผ่านแผ่นของระบบ แล้วข้อมูลจากชีตขึ้น', got && signins() === 1, { got, signins: signins(), tokens, view: view(), auth: String(auth) });
     const g = await secret('google');
     ok('refresh token อยู่ในที่เก็บลับ ไม่อยู่ใน localStorage', !!g && g.rt === RT && g.cid === CID && !JSON.stringify(localStorage).includes(RT), g && Object.keys(g));
@@ -166,7 +171,12 @@ const phases = {
     if(ios){
       ok('แอปชวนเปิด Face ID', await until(() => $('bio-nudge') && /Face ID/.test($('bio-nudge').innerText), 5000)); await shot('8-face-nudge');
       need('face'); document.querySelector('#bio-nudge button.go').click();
-      ok('สแกนหน้า แล้วกุญแจอยู่ใน Keychain', await until(() => secret('vaultKey'), 20000)); await shot('9-face-on');
+      const kept = await until(() => secret('vaultKey'), 30000); say({ t: 'got' }); ok('สแกนหน้า แล้วกุญแจอยู่ใน Keychain', kept);
+      if(!kept){                                                                        // เครื่องจำลองสแกนให้ไม่ได้ → ใช้ผลสแกนปลอม ขั้นที่เหลือจะได้ยังถูกตรวจ
+        localStorage.setItem(NOSCAN, '1'); acctOpen(); await sleep(400); $('acct-bio').querySelector('button').click();
+        ok('เปิด Face ID จากหน้าบัญชี (ผลสแกนปลอม)', await until(() => secret('vaultKey'), 8000)); acctClose();
+      }
+      await shot('9-face-on');
     }
     saveDataCache(); await sleep(800); clean('รหัสผ่าน'); next(3); authLock();
   },
@@ -176,7 +186,7 @@ const phases = {
     ok('ล็อกแล้วต้องปลดก่อน ข้อมูลไม่ค้างบนจอ', await until(() => view() === 'unlock', 10000) && !(Array.isArray(txRows) && txRows.length), view()); await sleep(600); await shot('10-locked');
     if(ios){ ok('มีปุ่ม Face ID · ไม่สแกนเองเพราะกดล็อกเอง', !!$('au-bio') && !called('BiometricAuthNative.internalAuthenticate')); need('face'); $('au-bio').click(); }
     else{ $('au-pw').value = PW; $('au-go').click(); }
-    ok(ios ? 'ปลดล็อกด้วย Face ID' : 'ปลดล็อกด้วยรหัสผ่าน', await until(hasData, 25000), [view(), $('au-msg').textContent]); await settled(); await sleep(800); await shot('11-unlocked');
+    const open = await until(hasData, 30000); say({ t: 'got' }); ok(ios ? 'ปลดล็อกด้วย Face ID' : 'ปลดล็อกด้วยรหัสผ่าน', open, [view(), $('au-msg').textContent]); await settled(); await sleep(800); await shot('11-unlocked');
     clean('ปลดล็อก'); next(4); authSignOut();
   },
 
