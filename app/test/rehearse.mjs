@@ -23,6 +23,7 @@ const store = new Map(), files = {}, subs = {}; let page, installed = false, fac
 const fire = (key, data) => (subs[key] || []).forEach(id => page.evaluate(r => Capacitor.fromNative(r), { callbackId: id, success: true, save: true, data }));
 const signin = u => { const q = new URL(u).searchParams; return `${q.get('redirect_uri')}?state=${encodeURIComponent(q.get('state'))}&code=selftest`; };
 const native = {
+  'App.getState': () => ({ isActive: true }),
   'SecureStorage.internalGetItem': o => ({ data: store.has(o.prefixedKey) ? store.get(o.prefixedKey) : null }), 'SecureStorage.internalSetItem': o => { store.set(o.prefixedKey, o.data); },
   'SecureStorage.internalRemoveItem': o => ({ success: store.delete(o.prefixedKey) }), 'FinanceNative.isNewInstall': () => { const fresh = !installed; installed = true; return { fresh }; },
   'FinanceNative.signIn': o => ({ url: signin(o.url) }), 'FinanceNative.exportPdf': () => ios ? { uri: 'file:///tmp/report.pdf', pages: 2 } : {},

@@ -24,11 +24,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const sh = async (cmd, ...args) => (await promisify(execFile)(cmd, args, { maxBuffer: 64e6, timeout: 180e3, encoding: 'buffer' })).stdout;
 const text = async (...a) => (await sh(...a)).toString('utf8').trim();
 
-// หน้าล็อกอินแทน Google: ได้คำขอแล้วส่งกลับเข้าแอปทันที เหมือน Google หลังผู้ใช้กดยินยอม · /shot = ตอบเมื่อถ่ายภาพนั้นเสร็จ
-const taken = new Set();
+// หน้าล็อกอินแทน Google: ได้คำขอแล้วส่งกลับเข้าแอปทันที เหมือน Google หลังผู้ใช้กดยินยอม · /shot = ตอบ 200 เมื่อถ่ายภาพนั้นเสร็จ (202 = ยัง ถามใหม่)
+const taken = new Set(); let asked = 0;                                               // asked = แอปมาถามครั้งล่าสุด (รอภาพอยู่ ไม่ได้เงียบ)
 const google = async (q, r) => {
   const u = new URL(q.url, 'http://localhost');
-  if(u.pathname === '/shot'){ for(let i = 0; i < 850 && !taken.has(u.searchParams.get('name')); i++) await sleep(100); return r.end('ok'); }
+  if(u.pathname === '/shot'){ const name = u.searchParams.get('name'), end = Date.now() + 20e3; asked = Date.now(); while(!taken.has(name) && Date.now() < end) await sleep(100); r.writeHead(taken.has(name) ? 200 : 202); return r.end(); }
   if(u.pathname !== '/auth'){ r.writeHead(404); return r.end(); }
   console.log('  · เบราว์เซอร์ของระบบเปิดหน้าล็อกอิน: ' + String(q.headers['user-agent']).slice(0, 160));
   r.writeHead(302, { Location: `${u.searchParams.get('redirect_uri')}?state=${encodeURIComponent(u.searchParams.get('state'))}&code=selftest` }); r.end();
@@ -109,7 +109,7 @@ export async function drive(d, file, { first = FIRST, quiet = QUIET, total = TOT
   const act = {
     ok: m => { n.ok++; console.log('  ✓ ' + m.name); }, fail: m => { n.fail++; console.log(`  ✗ ${m.name}${m.detail ? '  ' + m.detail : ''}`); },
     info: m => console.log(`  · ${m.name}: ${m.detail}`), phase: m => console.log(`\n═══ เปิดแอปครั้งที่ ${m.n} ═══`),
-    shot: async m => { try{ const f = await d.shoot(m.name); if(images) show(f); }finally{ taken.add(m.name); } }, pdf: async m => { if(d.pdf) show(await d.pdf(m)); }, done: () => finish(),
+    shot: async m => { try{ const f = await d.shoot(m.name); if(images) show(f); }catch(e){ console.log(`  · ถ่ายภาพ ${m.name} ไม่ได้: ${String(e.stderr || e.message).trim()}`); }finally{ taken.add(m.name); } }, pdf: async m => { if(d.pdf) show(await d.pdf(m)); }, done: () => finish(),
     need: async m => { if(m.what === 'relaunch'){ await d.stop(); await sleep(pause); await d.start(on); } else { await sleep(pause); await d[m.what](); } },
   };
   let chain = Promise.resolve();
@@ -124,7 +124,7 @@ export async function drive(d, file, { first = FIRST, quiet = QUIET, total = TOT
     exit: () => problem('แอปปิดไปเอง'),
   };
   await d.prepare(file); began = last = Date.now(); await d.start(on);          // นับเวลาหลังเตรียมเครื่องเสร็จ — iPhone จำลองที่เพิ่งบูตใช้เวลาเตรียมหลายนาทีได้
-  const watch = setInterval(() => { const why = Date.now() - last > (heard ? quiet : first) ? (heard ? 'แอปเงียบไปนานเกิน' : 'แอปไม่ขึ้น') : Date.now() - began > total ? 'ใช้เวลานานเกิน' : ''; if(why){ clearInterval(watch); problem(why); } }, 1000);
+  const watch = setInterval(() => { const why = Date.now() - Math.max(last, asked) > (heard ? quiet : first) ? (heard ? 'แอปเงียบไปนานเกิน' : 'แอปไม่ขึ้น') : Date.now() - began > total ? 'ใช้เวลานานเกิน' : ''; if(why){ clearInterval(watch); problem(why); } }, 1000);
   await over; clearInterval(watch); await chain;
   if(n.fail){ await d.shoot('last').then(f => images && show(f)).catch(() => {}); console.log('::group::บันทึกช่วงท้ายของแอป\n' + tail.join('\n') + '\n' + d.crash() + '\n::endgroup::');
     if(d.why) console.log('::group::บันทึกของระบบ\n' + (await d.why().catch(e => e.message)).split('\n').slice(-260).map(x => x.slice(0, 420)).join('\n') + '\n::endgroup::'); }

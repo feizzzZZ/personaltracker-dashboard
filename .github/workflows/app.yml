@@ -3,8 +3,7 @@
 # แอปใช้โค้ดเว็บชุดเดียวกัน (index.html + js/) → เว็บเปลี่ยนก็ต้องตรวจแอปใหม่ จึงฟัง paths ของเว็บด้วย
 # - check:   เทสต์ที่รันในเครื่องได้ (cd app && npm test) — สัญญากับโค้ดเว็บ · ล็อกอิน · หน้าแอปบน plugin ปลอม
 # - android: build APK แล้วเปิดบน Android จำลอง
-# - ios:     build แล้วเปิดบน iPhone จำลอง
-# - ios-device: คอมไพล์สำหรับเครื่องจริง (ไม่ลงลายเซ็น — ลง iPhone ตัวเองต้อง build จาก Xcode ดู app/README.md)
+# - ios:     คอมไพล์สำหรับเครื่องจริง (ไม่ลงลายเซ็น — ลง iPhone ตัวเองต้อง build จาก Xcode ดู app/README.md) แล้วเปิดบน iPhone จำลอง
 #
 # ชุดตรวจในแอป (app/test/selftest.js) ใช้ข้อมูลสมมติล้วน ไม่มี secret ไม่มีบัญชีจริง
 # ภาพหน้าจอ: แท็บ Summary → Artifacts · ในบันทึกของขั้น "ตรวจแอปบน…" มีภาพแบบ base64 ด้วย
@@ -105,7 +104,9 @@ jobs:
           nohup "$ANDROID_HOME/emulator/emulator" -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > test/out/emulator.log 2>&1 &
           export PATH="$ANDROID_HOME/platform-tools:$PATH"; echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -50 test/out/emulator.log; exit 1; }
-          adb root && adb wait-for-device && adb shell getprop ro.build.fingerprint
+          # เพิ่งบูตเสร็จ adb ยังหลุดได้ ("unable to connect for root: closed") → สั่งซ้ำจนได้ root จริง
+          for i in $(seq 20); do [ "$(adb shell id -u 2>/dev/null | tr -d '\r')" = 0 ] && break; adb root || true; sleep 3; done
+          adb shell getprop ro.build.fingerprint
 
       - name: ตรวจแอปบน Android จำลอง
         run: node test/device.mjs android test/out/selftest.apk
@@ -134,6 +135,13 @@ jobs:
           UDID=$(xcrun simctl list devices available -j | node -e 'const d=Object.entries(JSON.parse(require("fs").readFileSync(0)).devices).filter(x=>/iOS/.test(x[0])).flatMap(([r,l])=>l.map(x=>[r,x.name,x.udid])); const p=d.filter(x=>/^iPhone 1\d$/.test(x[1])).sort((a,b)=>b[0].localeCompare(a[0],"en",{numeric:true}))[0]; console.error(p.join(" · ")); console.log(p[2])')
           echo "UDID=$UDID" >> "$GITHUB_ENV"
 
+      # อยู่ในงานเดียวกับเครื่องจำลอง: แยกงานแล้วต้องใช้เครื่อง Mac สองเท่า GitHub เคยหาให้ไม่ได้ใน 15 นาที
+      - name: คอมไพล์ตัวใช้งานสำหรับ iPhone เครื่องจริง (ไม่ลงลายเซ็น)
+        run: |
+          node build-www.mjs && npx cap sync ios
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath ios/App/build -quiet CODE_SIGNING_ALLOWED=NO build
+          APP=ios/App/build/Build/Products/Release-iphoneos/App.app; ls -la "$APP" "$APP/public"; test ! -e "$APP/public/selftest.js"
+
       # ลายเซ็น "-" (ad-hoc) จำเป็น: แอปที่ไม่มีลายเซ็นเลยใช้ Keychain ในเครื่องจำลองไม่ได้
       - name: Build แอปที่มีชุดตรวจตัวเอง
         run: |
@@ -151,22 +159,3 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'ios-${{ matrix.runner }}-screens', path: app/test/out/device, if-no-files-found: ignore }
-
-  # แยกจากงาน ios: บันทึกของงานอ่านได้ต่อเมื่องานจบ — ผลบนเครื่องจำลองจะได้ไม่ต้องรอคอมไพล์รอบนี้
-  ios-device:
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix: { runner: [xcode-27, macos-26-intel] }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: '22', cache: npm, cache-dependency-path: app/package-lock.json }
-      - run: npm ci
-      - name: คอมไพล์ตัวใช้งานสำหรับ iPhone เครื่องจริง (ไม่ลงลายเซ็น)
-        run: |
-          xcodebuild -version
-          node build-www.mjs && npx cap sync ios
-          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath ios/App/build -quiet CODE_SIGNING_ALLOWED=NO build
-          APP=ios/App/build/Build/Products/Release-iphoneos/App.app; ls -la "$APP" "$APP/public"; test ! -e "$APP/public/selftest.js"

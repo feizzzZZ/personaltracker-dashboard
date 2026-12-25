@@ -17,9 +17,14 @@ const ok = (name, cond, detail) => say({ t: cond ? 'ok' : 'fail', name, detail: 
 const info = (name, detail) => say({ t: 'info', name, detail: String(typeof detail === 'string' ? detail : JSON.stringify(detail)).slice(0, 900) });
 // รอจนจริง · เครื่องจำลองใน CI ค้างได้ทีละเกือบ 30 วิ → รอบที่หน้าเว็บไม่ได้ทำงานนับแค่ครึ่งวิ ไม่งั้นหมดเวลาทั้งที่ยังไม่ได้ลอง
 const until = async (f, ms = 15000) => { for(let t = 0, at = Date.now(), now; t < ms; t += Math.min(now - at, 500), at = now){ try{ const v = await f(); if(v) return v; }catch(e){ /* ยังไม่พร้อม */ } await sleep(100); now = Date.now(); } return false; };
-// device.mjs ถ่ายภาพหน้าจอ · iPhone จำลองใน CI ถ่ายช้า (บางภาพเกิน 10 วิ) จึงรอจนเซิร์ฟเวอร์บอกว่าถ่ายแล้ว ไม่งั้นได้ภาพของขั้นถัดไป
+// device.mjs ถ่ายภาพหน้าจอ · iPhone จำลองใน CI ถ่ายช้า (เคยนานเกือบ 2 นาที) จึงถามซ้ำจนเซิร์ฟเวอร์บอกว่าถ่ายแล้ว ไม่งั้นได้ภาพของขั้นถัดไป
 const shot = async name => { say({ t: 'shot', name }); if(window.__fast) return sleep(300); if(!ios) return sleep(3500);
-  await np('CapacitorHttp', 'request', { url: LOCAL.replace('/auth', '/shot?name=') + name, method: 'GET', connectTimeout: 90000 }).catch(e => { info('รอภาพไม่ได้', e.message); return sleep(5000); }); };
+  for(let i = 0; i < 15; i++){
+    const r = await np('CapacitorHttp', 'request', { url: LOCAL.replace('/auth', '/shot?name=') + name, method: 'GET', connectTimeout: 60000 })
+      .catch(e => { const n = bad.lastIndexOf('error: ' + e.message); if(n >= 0) bad.splice(n, 1); return sleep(2000); });      // คำขอนี้เป็นของชุดตรวจ ไม่ใช่ของแอป
+    if(r && r.status === 200) return;
+  }
+  info('รอภาพไม่ได้', name); };
 const need = what => say({ t: 'need', what });                                        // ให้ device.mjs ทำแทนคน: face · back · relaunch
 
 // ── สิ่งผิดปกติในหน้า ──
@@ -84,6 +89,9 @@ async function scan(press, done){
     if(r){ bad = bad.filter(x => !/Authentication failure/.test(x)); return r; }
   }
 }
+/* แอปกลับมาเต็มจอหลังสแกน: ไม่ active = หน้าสแกนยังอยู่ และผ้าคลุมกันแอบดูยังไม่หาย · ต้อง active ติดกันสักพัก
+   เพราะเครื่องจำลองที่ช้าปลดล็อกเสร็จก่อนหน้าสแกนจะขึ้นด้วยซ้ำ */
+const front = async () => { let n = 0; ok('สแกนเสร็จแล้วแอปกลับมาเต็มจอ', await until(async () => (n = (await np('App', 'getState', {})).isActive ? n + 1 : 0) > (window.__fast ? 2 : 60), 60000)); };
 
 const phases = {
   async 1(){
@@ -144,13 +152,14 @@ const phases = {
     clean('ทุกหน้า');
 
     // ── บันทึกรายการ ──
-    switchPage('overview'); fabPick('tx'); await sleep(ios ? 1500 : 400);
+    const keys = () => window.__fast || visualViewport.height < innerHeight - 100;      // แป้นพิมพ์ขึ้นแล้ว (ตัวซ้อมใน Chromium ไม่มีแป้น)
+    switchPage('overview'); fabPick('tx'); if(ios) await until(keys, 30000); await sleep(ios ? 1500 : 400);
     if(ios){                                                                            // iPhone เปิดแป้นพิมพ์ให้ทันทีที่โฟกัส (Android รอให้แตะช่องก่อน)
       /* ตำแหน่งบนจอ = ระยะจากขอบกรอบฟอร์ม (กรอบเต็มหน้า ยึดกับหน้า) ลบส่วนที่ iOS เลื่อนหน้าขึ้นหลบแป้นพิมพ์
          ใช้ r.top ตรง ๆ ไม่ได้: ตอนแป้นพิมพ์เปิด WebKit นับพิกัดจากขอบบนของส่วนที่มองเห็น ไม่ใช่ของหน้า */
       const a = document.activeElement, r = a.getBoundingClientRect(), v = visualViewport, box = (a.closest('.gs-modal-overlay') || document.body).getBoundingClientRect();
       const top = r.top - box.top - v.offsetTop, see = [a.id, ...[top, top + r.height, v.height, v.offsetTop, box.top, innerHeight].map(Math.round)];
-      info('แป้นพิมพ์ · ช่องบนจอ บน/ล่าง · ส่วนที่เห็นสูง · เลื่อนขึ้น · ขอบฟอร์ม · หน้า', see); ok('ช่องที่กำลังพิมพ์ไม่โดนแป้นพิมพ์บัง', a.id === 'tx-f-amt' && top >= 0 && top + r.height <= v.height, see);
+      info('แป้นพิมพ์ · ช่องบนจอ บน/ล่าง · ส่วนที่เห็นสูง · เลื่อนขึ้น · ขอบฟอร์ม · หน้า', see); ok('ช่องที่กำลังพิมพ์ไม่โดนแป้นพิมพ์บัง', keys() && a.id === 'tx-f-amt' && top >= 0 && top + r.height <= v.height, see);
     }
     await shot('6-form');
     const row = ['tx-f-date', 'tx-f-type', 'tx-f-acct', 'tx-f-amt'].filter($).map(i => { const r = $(i).getBoundingClientRect(); return { i, l: r.left, r: r.right, t: r.top, b: r.bottom }; });
@@ -189,7 +198,7 @@ const phases = {
     if(ios){
       ok('แอปชวนเปิด Face ID', await until(() => $('bio-nudge') && /Face ID/.test($('bio-nudge').innerText), 5000)); await shot('8-face-nudge');
       const kept = await scan(async i => { if(!i) return document.querySelector('#bio-nudge button.go').click(); acctOpen(); await sleep(400); $('acct-bio').querySelector('button').click(); }, () => secret('vaultKey'));
-      acctClose(); ok('สแกนหน้า แล้วกุญแจอยู่ใน Keychain', kept);
+      acctClose(); ok('สแกนหน้า แล้วกุญแจอยู่ใน Keychain', kept); await front();
       if(!kept){                                                                        // เครื่องจำลองสแกนให้ไม่ได้ → ใช้ผลสแกนปลอม ขั้นที่เหลือจะได้ยังถูกตรวจ
         localStorage.setItem(NOSCAN, '1'); acctOpen(); await sleep(400); $('acct-bio').querySelector('button').click();
         ok('เปิด Face ID จากหน้าบัญชี (ผลสแกนปลอม)', await until(() => secret('vaultKey'), 8000)); acctClose();
@@ -204,7 +213,7 @@ const phases = {
     ok('ล็อกแล้วต้องปลดก่อน ข้อมูลไม่ค้างบนจอ', await until(() => view() === 'unlock', 10000) && !(Array.isArray(txRows) && txRows.length), view()); await sleep(600); await shot('10-locked');
     if(ios){ ok('มีปุ่ม Face ID · ไม่สแกนเองเพราะกดล็อกเอง', !!$('au-bio') && !called(BIO)); await scan(() => $('au-bio').click(), hasData); }
     else{ $('au-pw').value = PW; $('au-go').click(); }
-    const open = await until(hasData, ios ? 100 : 30000); ok(ios ? 'ปลดล็อกด้วย Face ID' : 'ปลดล็อกด้วยรหัสผ่าน', open, [view(), $('au-msg').textContent]); await settled(); await sleep(800); await shot('11-unlocked');
+    const open = await until(hasData, ios ? 100 : 30000); ok(ios ? 'ปลดล็อกด้วย Face ID' : 'ปลดล็อกด้วยรหัสผ่าน', open, [view(), $('au-msg').textContent]); await settled(); if(ios) await front(); await sleep(800); await shot('11-unlocked');
     clean('ปลดล็อก'); next(4); authSignOut();
   },
 
