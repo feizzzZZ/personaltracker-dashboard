@@ -5186,7 +5186,7 @@ const REQUIRED_SHARED_FNS = [
   'findDuplicateTx', 'findDuplicateAt', 'reconStaleList', // v92 — เตือนรายการซ้ำ · ยอดจริงเก่าเกินจะใช้
   'fetchJson', 'sameTx', 'sameAt', 'nearestRow',            // v94 — หลายเครื่องพร้อมกัน: หารายการเดิมเมื่อแถวเลื่อน
   'stableJson', 'stateFlatten', 'stateParse', 'stateMerge', 'stateApply', 'stateRev', 'stateRevInfo', 'stateTitle', 'stateText',   // v94 — แท็บ App_State
-  'srfColumns', 'srfWriteValue', 'srfFindRow', 'srfLastDataRow', 'reconPlanRows', 'reconRowValues',   // v87 — ฟอร์มแถวชีต · จดยอดจริง
+  'srfColumns', 'srfWriteValue', 'sheetText', 'srfFindRow', 'srfLastDataRow', 'reconPlanRows', 'reconRowValues',   // v87 — ฟอร์มแถวชีต · จดยอดจริง
   'notifyDecrypt', 'mergeNotifications', 'notifUnread', 'notifLocalAdd', 'notifCategory', 'b64ToBytes', 'bytesToB64',   // v67
   'loadBotPaper', 'fetchBotPaper', 'botStatus',   // v59 — หน้าบอทจำลอง
   'parseDocumentRows', 'docSearch', 'docCategoryList', 'docThumbUrl', 'docEmbedUrl', 'docSafeUrl', 'docRowValues',   // v71 — คลังเอกสาร
@@ -10189,14 +10189,22 @@ async function gsSheetGid(tab){
   if(_gsGid[tab] == null) throw new Error(_L('ไม่พบแท็บ ','Tab not found: ') + tab);
   return _gsGid[tab];
 }
-// เขียนทีละช่องในแถวเดียว — cells = [[index คอลัมน์ 0-based, ค่า]] · ช่องอื่นไม่แตะ (คอลัมน์สูตรที่ซ่อนอยู่ปลอดภัย)
+// เขียนทีละช่องในแถวเดียว — cells = [[index คอลัมน์ 0-based, ค่า, 1 ถ้าต้องเก็บเป็นข้อความตามที่พิมพ์]] · ช่องอื่นไม่แตะ (คอลัมน์สูตรที่ซ่อนอยู่ปลอดภัย)
 // คืน [[index คอลัมน์, ค่าที่ชีตเก็บจริง]] — Sheets แปลงค่าที่รับเองได้ ("2026-12-24" → เลขวันที่ · "1-2" → วันที่) จึงถามกลับ ไม่เดา
 async function gsWriteCells(tab, rowNum, cells){
-  const data = cells.map(([c, v]) => ({range:`${tab}!${txColLetter(c)}${rowNum}`, values:[[v]]}));
-  const j = await gsApi('/values:batchUpdate', {method:'POST', body:JSON.stringify({valueInputOption:'USER_ENTERED',
-    includeValuesInResponse:true, responseValueRenderOption:'UNFORMATTED_VALUE', responseDateTimeRenderOption:'SERIAL_NUMBER', data})});
-  console.log('[GS] เขียน', tab, 'แถว', rowNum, '·', data.length, 'ช่อง');
-  return cells.map(([c, v], i) => { const d = ((j.responses || [])[i] || {}).updatedData; return [c, d ? ((d.values || [])[0] || [])[0] : v]; });
+  const put = async l => {      // [คอลัมน์, ที่ส่งไป, ที่พิมพ์]
+    const j = await gsApi('/values:batchUpdate', {method:'POST', body:JSON.stringify({valueInputOption:'USER_ENTERED',
+      includeValuesInResponse:true, responseValueRenderOption:'UNFORMATTED_VALUE', responseDateTimeRenderOption:'SERIAL_NUMBER',
+      data:l.map(([c, v]) => ({range:`${tab}!${txColLetter(c)}${rowNum}`, values:[[v]]}))})});
+    return l.map(([c, , v], i) => { const d = ((j.responses || [])[i] || {}).updatedData; return [c, d ? ((d.values || [])[0] || [])[0] : v]; });
+  };
+  const got = await put(cells.map(([c, v, text]) => [c, text ? sheetText(v) : v, v]));
+  console.log('[GS] เขียน', tab, 'แถว', rowNum, '·', cells.length, 'ช่อง');
+  // ช่องข้อความ (ตัวที่สาม = 1) ที่ยังไม่ตรงกับที่พิมพ์: คอลัมน์แบบ "ข้อความธรรมดา" เก็บ ' ไว้ด้วย · รูปแบบที่ sheetText เดาไม่ถึง ("5 Dec") → เขียนช่องนั้นใหม่
+  // แถวลงครบแล้ว — ตรงนี้พลาดต้องไม่กลายเป็น "บันทึกไม่สำเร็จ"
+  const odd = cells.flatMap(([c, v, text], i) => text && v && String(got[i][1]) !== v ? [[c, typeof got[i][1] === 'string' ? v : "'" + v, v, i]] : []);
+  if(odd.length) try{ (await put(odd)).forEach((x, k) => { got[odd[k][3]] = x; }); }catch(e){ console.warn('[GS] text:', e.message); }
+  return got;
 }
 // ลบทั้งแถว — deleteDimension ไม่ใช่ล้างค่า (ล้างค่าจะเหลือแถวว่างกลางตาราง) · Sheets ปรับ reference ของสูตรให้เอง
 async function gsDeleteRow(tab, rowNum){
@@ -12799,8 +12807,8 @@ function txCellPlan(f){
   const cells = [
     [M.colDate,   f.date],               // ISO — USER_ENTERED ให้ Sheets แปลงเป็นวันที่เอง
     [M.colTx,     f.txType],
-    [M.colType,   f.category],
-    [M.colDetail, f.details || '']
+    [M.colType,   f.category, 1],        // 1 = ข้อความ: "7-11" ต้องไม่กลายเป็นวันที่
+    [M.colDetail, f.details || '', 1]
   ];
   [f.acct, f.acct2].filter(Boolean).forEach(a => { const c = txAcctCol(a); used[c] = 1; cells.push([c, R.acct[a.name]]); });
   (M.banks || []).forEach(b => { if(!used[b.col]) cells.push([b.col, '']); });

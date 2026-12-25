@@ -207,6 +207,14 @@ const sheets = T.createSheets(T.makeStore([
     await p.fill('#tx-f-amt', '260'); await p.click('#tx-f-save'); await waitClosed('tx-modal');
     const we = JSON.stringify(since(n0).filter(x => x.kind === 'write').map(x => x.data));
     chk('แก้แถว 27: Card C −260 · ล้างคอลัมน์บัญชีอื่น', /"Transaction!I27",-260/.test(we) && /"Transaction!G27",""/.test(we), we);
+    // Sheets แปลง "7-11" เป็นวันที่ → เดิมแอปแสดง 46214 · plain = คอลัมน์ที่ตั้งเป็น "ข้อความธรรมดา" (เก็บ ' ที่ใส่กันแปลงไว้ด้วย)
+    const texts = [];
+    for (const [det, plain] of [['7-11', []], ['5 Dec', []], ['50%', [5]], ['หมูปิ้ง 10 ไม้', []], ['7-11', []]]) {
+      store.Transaction.plain = plain; await p.evaluate(() => txOpenForm(27)); await p.waitForTimeout(150);
+      await p.fill('#tx-f-detail', det); await p.click('#tx-f-save'); await waitClosed('tx-modal'); await p.synced();
+      texts.push([det, store.Transaction.v[26][5], await p.evaluate(() => txRows.find(r => r.sheetRow === 27).details)]);
+    }
+    chk('รายละเอียดอย่าง "7-11" · "5 Dec" · "50%" เก็บและแสดงตามที่พิมพ์', texts.every(x => x[0] === x[1] && x[0] === x[2]), texts);
     n0 = log.length; p._acceptConfirm = 1;
     await p.evaluate(() => txOpenForm(29)); await p.waitForTimeout(200);
     await p.click('#tx-f-del'); await waitClosed('tx-modal');
