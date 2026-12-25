@@ -17,6 +17,7 @@ import { promisify } from 'node:util';
 const APP = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), DIR = path.join(APP, 'test/out/device');
 const ID = JSON.parse(readFileSync(path.join(APP, 'capacitor.config.json'), 'utf8')).appId;
 const QUIET = 100e3, TOTAL = 12 * 60e3;                             // ไม่มีข่าวจากแอปนานเท่านี้ / รวมทั้งหมด = หยุด
+const CRASH = new RegExp(`Process: ${ID},|Fatal error|Terminating app due to`);       // Android รวมบันทึกของทุกแอป — แอปอื่นในเครื่องจำลองล้มไม่เกี่ยวกับเรา
 let OUT = DIR;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const sh = async (cmd, ...args) => (await promisify(execFile)(cmd, args, { maxBuffer: 64e6, timeout: 180e3, encoding: 'buffer' })).stdout;
@@ -110,7 +111,7 @@ export async function drive(d, file, { quiet = QUIET, total = TOTAL, pause = 180
   let chain = Promise.resolve();
   const on = {
     line(l){
-      if(/FATAL EXCEPTION|Fatal error|Terminating app due to/.test(l)) problem('แอปล้ม: ' + l);
+      if(CRASH.test(l)) problem('แอปล้ม: ' + l);
       const i = l.indexOf('[SELFTEST] {'); if(i < 0) return; last = Date.now();
       let m; try{ m = JSON.parse(l.slice(i + 11)); }catch{ return problem('อ่านผลไม่ออก: ' + l.slice(0, 300)); }
       if(m.t === 'need' || m.t === 'got') d.scanned = m.t === 'got'; if(m.t === 'got') return;      // ไม่ต่อคิว: d.face กำลังรอคำนี้อยู่

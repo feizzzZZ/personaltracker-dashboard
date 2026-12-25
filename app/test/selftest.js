@@ -134,7 +134,12 @@ const phases = {
     clean('ทุกหน้า');
 
     // ── บันทึกรายการ ──
-    switchPage('overview'); fabPick('tx'); await sleep(400); await shot('6-form');
+    switchPage('overview'); fabPick('tx'); await sleep(ios ? 1500 : 400);
+    if(ios){                                                                            // iPhone เปิดแป้นพิมพ์ให้ทันทีที่โฟกัส (Android รอให้แตะช่องก่อน)
+      const a = document.activeElement, r = a.getBoundingClientRect(), v = visualViewport, see = [a.id, ...[r.top, r.bottom, v.offsetTop, v.height, innerHeight].map(Math.round)];
+      info('แป้นพิมพ์ · ช่อง บน/ล่าง · ส่วนที่เห็น เริ่ม/สูง · หน้า', see); ok('ช่องที่กำลังพิมพ์ไม่โดนแป้นพิมพ์บัง', a.id === 'tx-f-amt' && r.top >= v.offsetTop && r.bottom <= v.offsetTop + v.height, see);
+    }
+    await shot('6-form');
     const row = ['tx-f-date', 'tx-f-type', 'tx-f-acct', 'tx-f-amt'].filter($).map(i => { const r = $(i).getBoundingClientRect(); return { i, l: r.left, r: r.right, t: r.top, b: r.bottom }; });
     const hit = row.flatMap((a, i) => row.slice(i + 1).filter(b => a.l < b.r - 1 && b.l < a.r - 1 && a.t < b.b - 1 && b.t < a.b - 1).map(b => a.i + ' × ' + b.i));
     ok('ช่องในฟอร์มไม่ทับกัน ไม่ล้นจอ', row.length === 4 && !hit.length && row.every(x => x.l >= 0 && x.r <= innerWidth), hit.length ? hit : row);
