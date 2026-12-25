@@ -37,7 +37,8 @@
 | Mac | Xcode | iPhone |
 |---|---|---|
 | ชิป Apple (M1 ขึ้นไป) · macOS 26.6 ขึ้นไป | **27** จาก App Store | iOS 17 ขึ้นไป |
-| ชิป Intel หรือ macOS 26.2–26.5 | **26.6** จาก[หน้าดาวน์โหลดของ Apple](https://developer.apple.com/download/all/) (ใช้ Apple ID ฟรีได้) | iOS 16.2 ขึ้นไป |
+| ชิป Apple · macOS เก่ากว่า 26.6 | [อัปเดต macOS](https://support.apple.com/en-us/127455) ก่อน (ชิป Apple ทุกรุ่นไปถึง macOS 27 ได้ · สำรองไฟล์ก่อน) แล้วใช้ **27** จาก App Store | iOS 17 ขึ้นไป |
+| ชิป Intel หรืออัปเดตไม่ได้ (macOS 26.2–26.x · ใช้บน macOS 27 ไม่ได้) | **26.6** จาก[หน้าดาวน์โหลดของ Apple](https://developer.apple.com/download/all/) (ใช้ Apple ID ฟรีได้) | iOS 16.2 ขึ้นไป |
 
 ```bash
 git clone https://github.com/feizzzZZ/personaltracker-dashboard.git
