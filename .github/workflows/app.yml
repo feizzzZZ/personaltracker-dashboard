@@ -83,6 +83,13 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: matrix.version == '36'
         with: { name: finance-os-android, path: app/android/app/build/outputs/apk/debug/app-debug.apk }
+      # Google ถามค่านี้ตอนสร้าง Client ID ชนิด Android — อ่านจากไฟล์ที่ให้ดาวน์โหลดจริง
+      - name: บอก SHA-1 ของ APK ในหน้า Summary
+        if: matrix.version == '36'
+        run: |
+          SHA=$("$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | sed -n 's/.*certificate SHA-1 digest: //p' | head -1 | tr a-f A-F | sed 's/../&:/g;s/:$//')
+          echo "SHA-1 ของ finance-os-android รอบนี้ (ใส่ตอนสร้าง Client ID ชนิด Android): \`$SHA\`" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ ${#SHA} = 59 ]
 
       - name: เปิด Android จำลอง
         run: |
