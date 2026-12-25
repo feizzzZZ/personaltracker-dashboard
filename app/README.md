@@ -37,8 +37,11 @@
 | Mac | Xcode | iPhone |
 |---|---|---|
 | ชิป Apple (M1 ขึ้นไป) · macOS 26.6 ขึ้นไป | **27** จาก App Store | iOS 17 ขึ้นไป |
-| ชิป Apple · macOS เก่ากว่า 26.6 | [อัปเดต macOS](https://support.apple.com/en-us/127455) ก่อน (ชิป Apple ทุกรุ่นไปถึง macOS 27 ได้ · สำรองไฟล์ก่อน) แล้วใช้ **27** จาก App Store | iOS 17 ขึ้นไป |
-| ชิป Intel หรืออัปเดตไม่ได้ (macOS 26.2–26.x · ใช้บน macOS 27 ไม่ได้) | **26.6** จาก[หน้าดาวน์โหลดของ Apple](https://developer.apple.com/download/all/) (ใช้ Apple ID ฟรีได้) | iOS 16.2 ขึ้นไป |
+| ชิป Intel หรืออัปเดตไม่ได้ · macOS 26.2 ขึ้นไป (ใช้บน macOS 27 ไม่ได้) | **26.6** จาก[หน้าดาวน์โหลดของ Apple](https://developer.apple.com/download/all/?q=Xcode) (ใช้ Apple ID ฟรีได้) | iOS 16.2 ขึ้นไป |
+| macOS 15.6–26.1 | **26.3** จากหน้าเดียวกัน | iOS 16.2 ขึ้นไป |
+| macOS เก่ากว่า 15.6 | อัปเดต macOS ก่อน | |
+
+ถ้าอัปเดต macOS ได้ ให้[อัปเดต](https://support.apple.com/en-us/127455)ก่อน (Mac ชิป Apple ทุกรุ่นไปถึง macOS 27 · สำรองไฟล์ก่อน) เพราะ Xcode 27 ตรงกับ iPhone ที่เป็น iOS 27 ที่สุด — Apple ระบุว่า Xcode 26 ใช้กับ iOS 15 ขึ้นไปได้ แต่ยังไม่เคยลองคู่กับ iPhone จริงที่เป็น iOS 27
 
 ```bash
 git clone https://github.com/feizzzZZ/personaltracker-dashboard.git
