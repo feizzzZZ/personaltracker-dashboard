@@ -91,12 +91,12 @@ npm run ios                                  # ประกอบหน้าแ
 ```
 build-www.mjs · html.mjs   ประกอบ www/ จากโค้ดเว็บ (www/ ไม่ถูก commit)
 src/        ชั้น native: google.js ล็อกอิน · unlock.js Face ID · shell.js ค่าตั้งค่า/ปุ่มย้อนกลับ/เวอร์ชัน · data.js ไฟล์ราคา · files.js แชร์/PDF
-plugin/     ส่วน Swift/Java ที่ไม่มี plugin ทางการ: แผ่นล็อกอินของ iOS · PDF · เบลอหน้าจอ
+plugin/     ส่วน Swift/Java ของเราเอง: หน้าล็อกอินของระบบ · PDF · เบลอหน้าจอ
 ios/ android/   โปรเจกต์ Xcode / Android Studio
 test/       ดูหัวไฟล์แต่ละตัว
 ```
 
 - **เพิ่มความสามารถทั่วไป → แก้ที่เว็บ** แอปได้ไปด้วยเอง · แก้ใน `src/` เฉพาะเรื่องที่มีแต่ในแอป
 - แอป "แทนที่" ฟังก์ชันของเว็บตามชื่อ — `test/test_contract.mjs` แดงเมื่อเว็บเปลี่ยนชื่อ ย้าย id หรือต่อปลายทางใหม่ พร้อมบอกว่าต้องแก้ตรงไหน
-- เทสต์: `npm test` (~30 วินาที ต้องมี Playwright) · บน GitHub `.github/workflows/app.yml` เปิดแอปจริงบน iPhone และ Android จำลองด้วยทุกครั้งที่ push
+- เทสต์: `npm test` (~30 วินาที ต้องมี Playwright) · บน GitHub `.github/workflows/app.yml` เปิดแอปจริงบน iPhone จำลอง (iOS 26) และ Android จำลองสองรุ่น (16 · 17) ด้วยทุกครั้งที่ push
 - เพิ่ม/อัปเดต plugin: `npm install … && npx cap sync` แล้ว commit ไฟล์ใน `ios/` กับ `android/` ที่เปลี่ยน (CI ตรวจว่าตรงกัน)

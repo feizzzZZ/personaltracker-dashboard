@@ -14,7 +14,7 @@ const bridge = readFileSync(path.join(APP, ios ? 'node_modules/@capacitor/ios/Ca
 const HEADERS = {
   App: ['getInfo', 'getState', 'minimizeApp', 'exitApp', 'getLaunchUrl'], SecureStorage: ['setSynchronizeKeychain', 'internalGetItem', 'internalSetItem', 'internalRemoveItem', 'internalClearItemsWithPrefix', 'internalGetPrefixedKeys'],
   BiometricAuthNative: ['checkBiometry', 'internalAuthenticate'], Filesystem: ['writeFile', 'readFile', 'stat'], Share: ['share', 'canShare'], SystemBars: ['setStyle', 'show', 'hide'],
-  CapacitorHttp: ['request', 'get', 'post'], FinanceNative: ['exportPdf', 'isNewInstall', ...(ios ? ['signIn'] : [])], ...(ios ? {} : { Browser: ['open', 'close'] }),
+  CapacitorHttp: ['request', 'get', 'post'], FinanceNative: ['signIn', 'exportPdf', 'isNewInstall'],
 };
 const headers = Object.entries(HEADERS).map(([name, m]) => ({ name, methods: [...m.map(x => ({ name: x, rtype: 'promise' })), { name: 'addListener' }, { name: 'removeListener' }, { name: 'removeAllListeners', rtype: 'promise' }] }));
 
@@ -26,7 +26,6 @@ const native = {
   'SecureStorage.internalGetItem': o => ({ data: store.has(o.prefixedKey) ? store.get(o.prefixedKey) : null }), 'SecureStorage.internalSetItem': o => { store.set(o.prefixedKey, o.data); },
   'SecureStorage.internalRemoveItem': o => ({ success: store.delete(o.prefixedKey) }), 'FinanceNative.isNewInstall': () => { const fresh = !installed; installed = true; return { fresh }; },
   'FinanceNative.signIn': o => ({ url: signin(o.url) }), 'FinanceNative.exportPdf': () => ios ? { uri: 'file:///tmp/report.pdf', pages: 2 } : {},
-  'Browser.open': o => { setTimeout(() => { fire('App.appUrlOpen', { url: signin(o.url) }); fire('Browser.browserFinished', {}); }, 50); },
   'BiometricAuthNative.checkBiometry': () => ({ isAvailable: ios, strongBiometryIsAvailable: ios, biometryType: ios ? 2 : 0, biometryTypes: ios ? [2] : [], deviceIsSecure: ios, reason: '', code: '' }),
   'BiometricAuthNative.internalAuthenticate': () => new Promise(r => { face = r; }), 'Share.share': () => new Promise(() => {}), 'CapacitorHttp.request': () => ({ status: 400, data: {}, headers: {}, url: '' }),
   'Filesystem.writeFile': o => { files['file:///cache/' + o.path] = Buffer.from(o.data, 'base64').toString('utf8'); return { uri: 'file:///cache/' + o.path }; },

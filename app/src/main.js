@@ -3,7 +3,6 @@
    (ตอนนั้นฟังก์ชันของเว็บมีครบแล้ว แต่ยังไม่มีใครเรียก → แทนที่ได้ทัน) · โค้ดเว็บไม่ถูกแก้แม้แต่บรรทัดเดียว */
 import { Capacitor, CapacitorHttp, SystemBars, registerPlugin } from '@capacitor/core';
 import { App } from '@capacitor/app';
-import { Browser } from '@capacitor/browser';
 import { Filesystem } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { SecureStorage, KeychainAccess } from '@aparajita/capacitor-secure-storage';
@@ -31,23 +30,10 @@ const secrets = {
 let bootDone; const ready = new Promise(r => { bootDone = r; });
 let unlock = null;
 
-// iOS: แผ่นล็อกอินของระบบ (ASWebAuthenticationSession) · Android: Custom Tab แล้วกลับเข้าแอปด้วยลิงก์
+// หน้าล็อกอินของระบบ — iOS: ASWebAuthenticationSession · Android: Custom Tab (app/plugin/)
 async function openSignIn({ url, redirect, fresh }){
-  if(platform === 'ios'){
-    try{ return (await Native.signIn({ url, scheme: redirect.split(':')[0], fresh: !!fresh })).url; }
-    catch(e){ throw Object.assign(new Error(e.message), { type: e.code === 'CANCELED' ? 'popup_closed' : 'popup_failed_to_open' }); }
-  }
-  const subs = [];
-  try{
-    return await new Promise((resolve, reject) => {
-      const closed = () => reject(Object.assign(new Error('closed'), { type: 'popup_closed' }));
-      const add = (src, ev, fn) => src.addListener(ev, fn).then(h => subs.push(h));
-      Promise.all([
-        add(App, 'appUrlOpen', e => { if(String(e.url).startsWith(redirect)) resolve(e.url); }),
-        add(Browser, 'browserFinished', () => setTimeout(closed, 1000)),   // ลิงก์กลับแอปมาถึงหลังหน้าต่างปิดเล็กน้อยได้
-      ]).then(() => Browser.open({ url })).catch(e => reject(Object.assign(e, { type: 'popup_failed_to_open' })));
-    });
-  }finally{ subs.forEach(h => h.remove()); }
+  try{ return (await Native.signIn({ url, scheme: redirect.split(':')[0], fresh: !!fresh })).url; }
+  catch(e){ throw Object.assign(new Error(e.message), { type: e.code === 'CANCELED' ? 'popup_closed' : 'popup_failed_to_open' }); }
 }
 
 const google = createGoogle({

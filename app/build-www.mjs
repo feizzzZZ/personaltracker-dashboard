@@ -33,7 +33,7 @@ await writeFile(path.join(OUT, 'index.html'), html);
 const ver = (await readFile(path.join(WEB, 'js/shared.js'), 'utf8')).match(/APP_BUILD\s*=\s*'(v\d+)'/)[1];
 
 // ── ชั้น native → ไฟล์เดียว · target ตรงกับ iOS 15 / Android WebView ที่แอปรองรับ ──
-const plugins = ['@capacitor/core', '@capacitor/app', '@capacitor/browser', '@capacitor/filesystem', '@capacitor/share',
+const plugins = ['@capacitor/core', '@capacitor/app', '@capacitor/filesystem', '@capacitor/share',
   '@aparajita/capacitor-secure-storage', '@aparajita/capacitor-biometric-auth'];
 const bundle = (entry, outfile, alias) => build({
   entryPoints: [entry], outfile, bundle: true, format: 'iife', target: ['safari15', 'chrome90'], legalComments: 'none', charset: 'utf8', logLevel: 'warning', absWorkingDir: APP,

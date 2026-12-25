@@ -12,6 +12,6 @@ window.__fire = (name, ev, data) => { const l = (subs[name + '.' + ev] || []).sl
 
 export const Capacitor = { getPlatform: () => window.__platform };
 export const registerPlugin = fake;
-export const CapacitorHttp = fake('CapacitorHttp'), SystemBars = fake('SystemBars'), App = fake('App'), Browser = fake('Browser'),
+export const CapacitorHttp = fake('CapacitorHttp'), SystemBars = fake('SystemBars'), App = fake('App'),
   Filesystem = fake('Filesystem'), Share = fake('Share'), SecureStorage = fake('SecureStorage'), BiometricAuth = fake('BiometricAuth');
 export const KeychainAccess = { whenUnlocked: 0, whenUnlockedThisDeviceOnly: 1, afterFirstUnlock: 2, afterFirstUnlockThisDeviceOnly: 3, whenPasscodeSetThisDeviceOnly: 4 };

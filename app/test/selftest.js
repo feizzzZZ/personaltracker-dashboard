@@ -62,7 +62,7 @@ const calls = [], results = {}, shared = [], revoked = []; let realShare = false
 const np = cap.nativePromise.bind(cap), called = id => calls.filter(c => c === id).length;
 cap.nativePromise = async (p, m, o) => {
   const id = p + '.' + m; calls.push(id);
-  if(id === 'FinanceNative.signIn' || id === 'Browser.open'){ auth = new URL(o.url).searchParams; o = { ...o, url: o.url.replace(GOOGLE, LOCAL), fresh: true }; }
+  if(id === 'FinanceNative.signIn'){ auth = new URL(o.url).searchParams; o = { ...o, url: o.url.replace(GOOGLE, LOCAL), fresh: true }; }
   if(id === 'Share.share'){ shared.push(o); if(!realShare) return {}; }
   if(p === 'CapacitorHttp'){ revoked.push(o); return { status: 200, data: {}, headers: {}, url: '' }; }
   if(id === 'BiometricAuthNative.internalAuthenticate' && localStorage.getItem(NOSCAN)) return;
@@ -72,7 +72,7 @@ const secret = async k => { const { data } = await np('SecureStorage', 'internal
 const hasData = () => Array.isArray(txRows) && txRows.length > 0 && $('app').style.display === 'flex';
 const settled = () => until(() => _gsBusy === 0 && !_st.busy && !_st.making, 20000);
 const view = () => $('app').style.display === 'flex' ? 'app' : $('up').dataset.view;
-const signins = () => called('FinanceNative.signIn') + called('Browser.open');
+const signins = () => called('FinanceNative.signIn');
 const next = n => localStorage.setItem(PHASE, n);
 
 const phases = {
@@ -81,7 +81,7 @@ const phases = {
     info('WebView', navigator.userAgent); info('ที่อยู่ของหน้า', location.origin); info('เวอร์ชัน', SHARED_BUILD);
     ok('secure context + crypto.subtle (PKCE · รหัสล็อกแอป)', isSecureContext && !!(window.crypto && crypto.subtle), location.origin);
     ok('ไม่มี service worker ในแอป', !('serviceWorker' in navigator));
-    const want = ['App', 'SecureStorage', 'BiometricAuthNative', 'Filesystem', 'Share', 'SystemBars', 'CapacitorHttp', 'FinanceNative', ...(ios ? [] : ['Browser'])];
+    const want = ['App', 'SecureStorage', 'BiometricAuthNative', 'Filesystem', 'Share', 'SystemBars', 'CapacitorHttp', 'FinanceNative'];
     ok('plugin ครบ', want.every(p => cap.isPluginAvailable(p)), want.filter(p => !cap.isPluginAvailable(p)));
     const d = document.createElement('div'); d.style.cssText = 'position:fixed;visibility:hidden;padding-top:var(--safe-area-inset-top, env(safe-area-inset-top, 0px));padding-bottom:var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))'; document.body.append(d);
     const edge = k => parseFloat(getComputedStyle(d)[k]), t0 = performance.now(); if(ios) await until(() => edge('paddingTop') > 0, 8000);      // iOS บอกค่าหลังหน้าขึ้นจอแล้ว

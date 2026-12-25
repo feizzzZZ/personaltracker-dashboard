@@ -30,7 +30,6 @@ function newPhone(platform, o = {}){
       case 'FinanceNative.isNewInstall': { const fresh = !n.installed; n.installed = true; return { fresh }; }
       case 'FinanceNative.signIn': n.fresh = a[0].fresh; if(n.signin === 'cancel') return err('canceled', 'CANCELED'); return { url: back(a[0].url) };
       case 'FinanceNative.exportPdf': n.pdfs.push(a[0]); return platform === 'ios' ? { uri: 'file:///tmp/' + a[0].name + '.pdf', pages: 1 } : {};
-      case 'Browser.open': setTimeout(() => { if(n.signin !== 'cancel') fire('App', 'appUrlOpen', { url: back(a[0].url) }); setTimeout(() => fire('Browser', 'browserFinished'), 30); }, 20); return null;
       case 'BiometricAuth.checkBiometry': return n.bio;
       case 'BiometricAuth.authenticate': return n.scan === 'ok' ? null : err(n.scan === 'cancel' ? 'User canceled' : 'Too many attempts', n.scan === 'cancel' ? 'userCancel' : 'biometryLockout');
       case 'Filesystem.writeFile': n.files[a[0].path] = Buffer.from(a[0].data, 'base64').toString('utf8'); return { uri: 'file:///cache/' + a[0].path };
