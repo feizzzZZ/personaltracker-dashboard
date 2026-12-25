@@ -65,14 +65,14 @@ function createSheets(store) {
     while (out.length && !out[out.length - 1].length) out.pop();
     return out;
   };
-  // USER_ENTERED: Sheets แปลงข้อความเองเหมือนพิมพ์ในช่อง — ' นำหน้า = ข้อความ · วันที่ → เลขวันที่ ("1-2" ก็ใช่) · "007" → 7 · "10%" → 0.1 · "true" → true · RAW = เก็บตามที่ส่ง
+  // USER_ENTERED: Sheets แปลงข้อความเองเหมือนพิมพ์ในช่อง (ยกเว้นคอลัมน์ใน store[แท็บ].plain = "ข้อความธรรมดา") — ' นำหน้า = ข้อความ · วันที่ → เลขวันที่ ("1-2" · "5 Dec" ก็ใช่) · "007" → 7 · "10%" → 0.1 · "true" → true · RAW = เก็บตามที่ส่ง
   const enter = v => {
     if (typeof v !== 'string') return v;
-    const md = v.match(/^(\d{1,2})-(\d{1,2})$/);
+    const md = v.replace(/^(\d{1,2}) Dec$/i, '12-$1').match(/^(\d{1,2})-(\d{1,2})$/);
     return v[0] === "'" ? v.slice(1) : /^\d{4}-\d\d-\d\d$/.test(v) ? ser(v) : md ? ser(`2026-${md[1].padStart(2, 0)}-${md[2].padStart(2, 0)}`)
       : /^\d+(\.\d+)?%$/.test(v) ? parseFloat(v) / 100 : /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : /^(true|false)$/i.test(v) ? /^t/i.test(v) : v;
   };
-  const put = (tab, r, c, v, raw) => { const t = store[tab]; while (t.v.length <= r) t.v.push([]); const row = t.v[r]; while (row.length <= c) row.push(''); row[c] = raw ? v : enter(v); };
+  const put = (tab, r, c, v, raw) => { const t = store[tab]; while (t.v.length <= r) t.v.push([]); const row = t.v[r]; while (row.length <= c) row.push(''); row[c] = raw || (t.plain || []).includes(c) ? v : enter(v); };
   const putRows = (rg, values, raw) => { const p = parse(rg); values.forEach((row, i) => row.forEach((v, j) => { if (v !== null) put(p.tab, p.r0 + i, p.c0 + j, v, raw); })); };
   const used = t => { let n = t.v.length; while (n > 0 && !(t.v[n - 1] || []).some(x => String(x == null ? '' : x).trim() !== '')) n--; return n; };
   // คำขอ → {kind, tabs, run()}: run คืน body · null = 400 (ไม่มีแท็บ)

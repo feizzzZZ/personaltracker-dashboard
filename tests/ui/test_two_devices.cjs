@@ -118,10 +118,10 @@ const until = async (fn, ms) => { const t0 = Date.now(); while (Date.now() - t0 
       await web.close(); await ph.close();
     });
 
-    // ข้อความที่ Sheets แปลงเองตอนรับ ("1-2" → วันที่ · "0700" → 700): รอบตรวจหลังบันทึก (4 วิ) ต้องรู้ว่ายังเป็นรายการของเรา ไม่เขียนซ้ำ — ทำไปพร้อมหัวข้อถัดไป
+    // ข้อความที่ Sheets แปลงเองตอนรับ ("5 Dec" → วันที่ · "0700" → 700): รอบตรวจหลังบันทึก (4 วิ) ต้องรู้ว่ายังเป็นรายการของเรา ไม่เขียนซ้ำ — ทำไปพร้อมหัวข้อถัดไป
     const conv = (async () => {
       const s = mk(), d = await open(s, 'web'), p = d.p;
-      await fill(p, '1-2', 12); await p.click('#tx-f-save'); await p.closed('tx-modal');
+      await fill(p, '5 Dec', 12); await p.click('#tx-f-save'); await p.closed('tx-modal');
       await buy(p, '0700', 3); await p.click('#at-f-save'); await p.closed('at-modal');
       await T.sleep(5000); await p.synced();
       const r = { tx: rows(s).filter(x => x.a === -12), at: s.store.Asset_Tracker.v.filter(x => x[8] === 3), errs: d.errs.concat(d.warns), own: await p.evaluate(() => _own.length) };
@@ -159,7 +159,7 @@ const until = async (fn, ms) => { const t0 = Date.now(); while (Date.now() - t0 
 
     await sec('ข้อความที่ Google Sheets แปลงเอง', async () => {
       const r = await conv; if (r.crash) throw r.crash;
-      chk('รายละเอียด "1-2" (ชีตเก็บเป็นวันที่) → ตรวจแล้วยังมีแถวเดียว', r.tx.length === 1 && typeof r.tx[0].det === 'number', r);
+      chk('รายละเอียด "5 Dec" (ชีตแปลงเป็นวันที่ แอปเขียนกลับเป็นข้อความ) → ตรวจแล้วยังมีแถวเดียว', r.tx.length === 1 && r.tx[0].det === '5 Dec', r);
       chk('ticker "0700" (ชีตเก็บเป็น 700) → ตรวจแล้วยังมีแถวเดียว', r.at.length === 1 && r.at[0][2] === 700, r);
       chk('ไม่มี page error / คำเตือน', !r.errs.length, r.errs);
     });

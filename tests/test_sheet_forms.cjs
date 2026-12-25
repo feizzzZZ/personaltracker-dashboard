@@ -50,6 +50,10 @@ console.log('\n═══ ค่าที่ส่งให้ Sheets ═══')
   chk('เลขกรมธรรม์ 0 นำหน้า → ใส่ \' (ไม่ให้ Sheets ตัด 0)', w('text', '0012345').v === "'0012345");
   chk('ข้อความขึ้นต้น = → ใส่ \' (ไม่ให้กลายเป็นสูตร)', w('text', '=IMPORTXML("x")').v === "'=IMPORTXML(\"x\")");
   chk('ข้อความธรรมดาคงเดิม', w('text', 'Muang Thai Life').v === 'Muang Thai Life' && w('text', 'BRK-B').v === 'BRK-B');
+  const turned = ['7-11', '1/2', '12:30', '007', '0812345678', '50%', '฿120', '1,000', '(5)', '10.50', '=A1', '+66 81', '@home', "'x", 'TRUE'].filter(s => sheetText(s) !== "'" + s);
+  chk('ข้อความที่ Sheets จะแปลง → ใส่ \' นำหน้า', !turned.length, turned);
+  const kept = ['', 'Coffee', '7-Eleven', 'หมูปิ้ง 10 ไม้', '711', '-5', '2.5', 'ค่าน้ำ', '-', '…'].filter(s => sheetText(s) !== s);
+  chk('ข้อความที่ Sheets เก็บตามเดิม → ไม่แตะ', !kept.length, kept);
   chk('ค่าในชีต (serial date) → ช่อง date', srfCellValue('date', 46336) === '2026-11-10', srfCellValue('date', 46336));
 }
 

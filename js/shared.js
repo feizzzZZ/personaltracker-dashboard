@@ -3444,6 +3444,11 @@ function srfWriteValue(type, input){
   if(/^[=+@]/.test(s) || /^0\d+$/.test(s)) return { ok: true, v: "'" + s };
   return { ok: true, v: s };
 }
+// ข้อความที่ Sheets จะแปลงเองจนไม่เหลือที่พิมพ์ ("7-11" → วันที่ ซึ่งแอปอ่านได้เป็น 46214 · "007" → 7 · "50%" → 0.5 · "=…" → สูตร) → ใส่ ' นำหน้า = เก็บตามที่พิมพ์
+function sheetText(v){
+  const s = v == null ? '' : String(v);
+  return /^[=+@']|^(true|false)$/i.test(s) || (/\d/.test(s) && /^[\d\s.,:\/%()$฿€£¥-]+$/.test(s) && String(Number(s)) !== s) ? "'" + s : s;
+}
 // แถวข้อมูลสุดท้าย (index 0-based) ที่คอลัมน์กุญแจมีค่า · ไม่มี = hdrIdx
 function srfLastDataRow(values, hdrIdx, keyCols){
   let last = hdrIdx;
