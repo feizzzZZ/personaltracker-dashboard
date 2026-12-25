@@ -69,7 +69,7 @@ arch = f'''<svg viewBox="0 -36 1000 522" role="img" aria-label="The phone app re
   {item(414, 'Works offline', 'service-worker.js')}
   {node('k-mkt', 760, 16, 220, 56, 'Market data sources', ('Yahoo · SEC · World Bank · BLS', 't2'), ty=38)}
   {node('k-gh', 760, 110, 220, 130, 'GitHub Actions', ('Market data 06:30 · 18:30', 't2'), ('Alerts 08:00 · 20:00', 't2'), ('Weekly · monthly summaries', 't2'), ('Tests on PRs · Worker deploy', 't2'), ty=134)}
-  {node('k-cf', 760, 270, 220, 98, 'Cloudflare Worker', ('Paper bot every 15 min', 't2'), ('Live balances (read-only)', 't2'), ty=296)}
+  {node('k-cf', 760, 270, 220, 98, 'Cloudflare Worker', ('Renews the Google sign-in', 't2'), ('Paper bot every 15 min', 't2'), ('Live balances (read-only)', 't2'), ty=293)}
   {node('k-mkt', 760, 408, 106, 62, 'Binance', ('Account · prices', 't2'), ty=432)}
   {node('k-mkt', 874, 408, 106, 62, 'MetaMask', ('via RPC', 't2'), ty=432)}
 

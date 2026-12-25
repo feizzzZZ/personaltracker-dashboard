@@ -47,7 +47,11 @@ function uninstallWeeklyBackup() {
 
 function getFolder_() {
   const it = DriveApp.getFoldersByName(BACKUP_FOLDER);
-  return it.hasNext() ? it.next() : DriveApp.createFolder(BACKUP_FOLDER);
+  while (it.hasNext()) {
+    const f = it.next();
+    if (!f.isTrashed()) return f;          // never back up into a deleted folder: the trash is emptied after 30 days
+  }
+  return DriveApp.createFolder(BACKUP_FOLDER);
 }
 
 function prune_(folder) {

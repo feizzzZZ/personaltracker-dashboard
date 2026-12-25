@@ -275,8 +275,8 @@ const DICT = {
   'อ่านยอดจาก blockchain ด้วยที่อยู่สาธารณะเท่านั้น — ไม่มีสิทธิ์โอนหรือเซ็นธุรกรรม ที่อยู่เก็บใน Worker ของคุณ':'Reads balances from the blockchain using public addresses only — it cannot transfer or sign anything. Addresses are stored in your Worker',
   'บอทเทรด':'Trading bot', 'บันทึกกฎ':'Save rule', 'เพิ่มกฎ':'Add rule', 'เชื่อม Cloudflare Worker':'Connect Cloudflare Worker',
   'ตั้งกฎให้บอทซื้อขายแทน — ตอนนี้ทดลองด้วยพอร์ตจำลองก่อน ยังไม่ใช้เงินจริง':'Set rules for the bot to trade for you — paper portfolio for now, no real money yet',
-  'ให้บอทตรวจกฎทุก 15 นาทีแม้ปิดแอป — ติดตั้งตามขั้นตอนใน cloudflare-worker/autobot/README.md แล้วใส่ URL กับ token ที่ตั้งไว้':
-    'Let the bot check rules every 15 minutes even with the app closed — install it using cloudflare-worker/autobot/README.md, then enter the URL and token you set',
+  'Worker ของคุณใช้กับ ล็อกอิน Google ครั้งเดียว · พอร์ตสด · บอทเทรด — ติดตั้งตามขั้นตอนใน cloudflare-worker/autobot/README.md แล้วใส่ URL กับ token ที่ตั้งไว้':
+    'Your Worker is used for one-time Google sign-in · live portfolio · trading bot — install it using cloudflare-worker/autobot/README.md, then enter the URL and token you set',
   'บันทึก & ทดสอบ':'Save & test', 'เลิกเชื่อม':'Disconnect',
   // v93 — ฟอร์มลงทุน · ฟอร์มเป้าหมาย (เดิมป้ายเป็นภาษาอังกฤษแม้แอปเป็นไทย)
   'ประเภทสินทรัพย์':'Asset type', 'อุตสาหกรรม':'Industry', 'แพลตฟอร์ม':'Platform', 'อัตราแลกเปลี่ยน':'FX rate',
