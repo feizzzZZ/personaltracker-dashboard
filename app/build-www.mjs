@@ -20,8 +20,11 @@ const cap = JSON.parse(await readFile(path.join(APP, 'capacitor.config.json'), '
 const cfgFile = path.resolve(val('--config', path.join(APP, 'config.local.json')));
 const local = existsSync(cfgFile) && !selftest ? JSON.parse(await readFile(cfgFile, 'utf8')) : {};
 const CID = /^\d{6,}-[a-z0-9]{10,}\.apps\.googleusercontent\.com$/;
-for(const k of ['iosClientId', 'androidClientId']) if(local[k] && !CID.test(local[k])){ console.error(`✗ ${path.basename(cfgFile)}: ${k} ผิดรูปแบบ — ต้องลงท้ายด้วย .apps.googleusercontent.com`); process.exit(1); }
-const config = { appId: cap.appId, iosClientId: local.iosClientId || '', androidClientId: local.androidClientId || '', spreadsheetId: local.spreadsheetId || '' };
+const wrong = why => { console.error(`✗ ${path.basename(cfgFile)}: ${why}`); process.exit(1); };
+for(const k of ['iosClientId', 'androidClientId']) if(local[k] && (!CID.test(local[k]) || local[k].includes('xxxxxxxx'))) wrong(`${k} ผิดรูปแบบหรือยังเป็นค่าตัวอย่าง — ต้องลงท้ายด้วย .apps.googleusercontent.com`);
+const sheetId = String(local.spreadsheetId || '').replace(/^.*\/d\/([\w-]+).*$/, '$1').trim();          // วางมาทั้งลิงก์ก็ได้
+if(sheetId && !/^[\w-]{20,}$/.test(sheetId)) wrong('spreadsheetId ผิดรูปแบบหรือยังเป็นค่าตัวอย่าง — วางลิงก์ชีตทั้งลิงก์ก็ได้');
+const config = { appId: cap.appId, iosClientId: local.iosClientId || '', androidClientId: local.androidClientId || '', spreadsheetId: sheetId };
 
 // ── ไฟล์ของเว็บ ──
 await rm(OUT, { recursive: true, force: true });

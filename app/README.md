@@ -32,18 +32,23 @@
 
 ## 2. ลงบน iPhone (ต้องมี Mac)
 
-ต้องมี Xcode 26 ขึ้นไป (App Store) และ [Node.js](https://nodejs.org/) 22 ขึ้นไป
+ต้องมี [Node.js](https://nodejs.org/) 22 ขึ้นไป และ Xcode รุ่นที่เครื่องคุณใช้ได้ (เปิดครั้งแรกให้เลือกติดตั้ง **iOS** ด้วย · เผื่อที่ว่างราว 30 GB):
+
+| Mac | Xcode | iPhone |
+|---|---|---|
+| ชิป Apple (M1 ขึ้นไป) · macOS 26.6 ขึ้นไป | **27** จาก App Store | iOS 17 ขึ้นไป |
+| ชิป Intel หรือ macOS 26.2–26.5 | **26.6** จาก[หน้าดาวน์โหลดของ Apple](https://developer.apple.com/download/all/) (ใช้ Apple ID ฟรีได้) | iOS 16.2 ขึ้นไป |
 
 ```bash
 git clone https://github.com/feizzzZZ/personaltracker-dashboard.git
 cd personaltracker-dashboard && git checkout claude/native-app
 cd app && npm ci
-cp config.example.json config.local.json    # ใส่ iosClientId + spreadsheetId (ข้ามได้ — กรอกในแอปครั้งแรกก็ได้)
+cp config.example.json config.local.json    # แล้วแก้ใส่ Client ID กับลิงก์ชีต (ข้ามได้ — กรอกในแอปครั้งแรกก็ได้)
 npm run ios                                  # ประกอบหน้าแอปจากโค้ดเว็บ แล้วเปิด Xcode ให้
 ```
 
 ใน Xcode:
-1. คลิก **App** (ซ้ายบน) → แท็บ **Signing & Capabilities** → **Team** เลือก Apple ID ของคุณ
+1. คลิก **App** (ซ้ายบน) → แท็บ **Signing & Capabilities** → **Team** เลือก Apple ID ของคุณ (ครั้งแรกกด **Add an Account…** แล้วล็อกอิน)
 2. เสียบ iPhone → เลือกเครื่องที่แถบบน → กด ▶
 3. ครั้งแรก iPhone จะให้เปิด **Settings → Privacy & Security → Developer Mode** และ (Apple ID ฟรี) กดเชื่อถือที่ **Settings → General → VPN & Device Management**
 
@@ -72,7 +77,7 @@ npm run ios                                  # ประกอบหน้าแ
 3. หน้าพอร์ตสด/บอทเทรด: ใส่ที่อยู่ Worker กับ token ในแอปอีกครั้ง (ค่านี้ไม่ข้ามเครื่องโดยตั้งใจ)
    ก่อนใช้ครั้งแรกต้อง deploy Worker ใหม่หนึ่งครั้งเพื่อให้รับคำขอจากแอป: `cd cloudflare-worker/autobot && npx wrangler deploy`
 
-**อัปเดตเมื่อเว็บมีเวอร์ชันใหม่:** `git pull` → `npm run ios` (หรือ `android`) → กด ▶
+**อัปเดตเมื่อเว็บมีเวอร์ชันใหม่:** `git pull --autostash` → `npm run ios` (หรือ `android`) → กด ▶
 
 ## ข้อมูลอยู่ที่ไหน
 
@@ -102,5 +107,5 @@ test/       ดูหัวไฟล์แต่ละตัว
 
 - **เพิ่มความสามารถทั่วไป → แก้ที่เว็บ** แอปได้ไปด้วยเอง · แก้ใน `src/` เฉพาะเรื่องที่มีแต่ในแอป
 - แอป "แทนที่" ฟังก์ชันของเว็บตามชื่อ — `test/test_contract.mjs` แดงเมื่อเว็บเปลี่ยนชื่อ ย้าย id หรือต่อปลายทางใหม่ พร้อมบอกว่าต้องแก้ตรงไหน
-- เทสต์: `npm test` (~30 วินาที ต้องมี Playwright) · บน GitHub `.github/workflows/app.yml` เปิดแอปจริงบน iPhone จำลอง (iOS 26) และ Android จำลองสองรุ่น (16 · 17) ด้วยทุกครั้งที่ push
+- เทสต์: `npm test` (~30 วินาที ต้องมี Playwright) · บน GitHub `.github/workflows/app.yml` เปิดแอปจริงบน iPhone จำลองสองรุ่น (iOS 26 · 27) และ Android จำลองสองรุ่น (16 · 17) ด้วยทุกครั้งที่ push
 - เพิ่ม/อัปเดต plugin: `npm install … && npx cap sync` แล้ว commit ไฟล์ใน `ios/` กับ `android/` ที่เปลี่ยน (CI ตรวจว่าตรงกัน)
