@@ -17,14 +17,20 @@
      POST /live/costs {since}→ ดึงประวัติ myTrades เพิ่ม (ทีละไม่เกิน TRADE_BUDGET คำขอ) → {done, pending}
      GET  /live/config · PUT /live/config {wallets, tokens} → ที่อยู่กระเป๋า MetaMask + เหรียญที่จะอ่าน
    secret (ไม่บังคับ): BINANCE_KEY · BINANCE_SECRET — ต้องเป็น key ที่ "อ่านอย่างเดียว"
-     Worker ตรวจสิทธิ์ของ key ทุกชั่วโมง (apiRestrictions) ถ้าเปิดเทรดหรือถอนได้ จะไม่ใช้ key นั้นเลย              */
+     Worker ตรวจสิทธิ์ของ key ทุกชั่วโมง (apiRestrictions) ถ้าเปิดเทรดหรือถอนได้ จะไม่ใช้ key นั้นเลย
+
+   v95 — ล็อกอิน Google ครั้งเดียว:
+     GET  /google                        → {ready} (ตั้ง GOOGLE_CLIENT_SECRET แล้วหรือยัง)
+     POST /google/login {code, clientId} → {session, access_token, expires_in, scope}
+     POST /google/token {session}        → {access_token, expires_in, scope}
+   secret (ไม่บังคับ): GOOGLE_CLIENT_SECRET                                                                      */
 import '../../js/autobot.js';
 import '../../js/liveport.js';
 const AutoBot = globalThis.AutoBot;
 const LivePort = globalThis.LivePort;
 
 const json = (obj, status, cors) => new Response(JSON.stringify(obj), {
-  status: status || 200, headers: { 'content-type': 'application/json; charset=utf-8', ...cors } });
+  status: status || 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...cors } });
 
 // เทียบ token แบบใช้เวลาคงที่ — กันการเดาทีละตัวอักษรจากเวลาตอบ
 function safeEqual(a, b){
@@ -256,6 +262,61 @@ async function resolveTokens(cfg){
   return cfg;
 }
 
+/* ══ v95 — ล็อกอิน Google ครั้งเดียว ═════════════════════════════════════════════════════
+   เบราว์เซอร์ได้สิทธิ์จาก Google ครั้งละ ~1 ชม. และต่ออายุเองไม่ได้ (ต้องมี client secret ซึ่งห้ามอยู่ในหน้าเว็บ) → Worker ต่อให้
+   ★ Worker ไม่เก็บสิทธิ์ไว้เลย (ไม่เขียน KV): สิทธิ์ต่ออายุ (refresh token) ถูกเข้ารหัสแล้วส่งกลับไปเก็บในเครื่องที่ล็อกอิน = "session"
+     ใช้ได้ต้องมีครบสองอย่าง: session จากเครื่องนั้น + BOT_TOKEN · รหัส Worker หลุดอย่างเดียวเปิดชีตไม่ได้ · refresh token ไม่เคยออกไปถึงเบราว์เซอร์
+     กุญแจมาจาก BOT_TOKEN + GOOGLE_CLIENT_SECRET → เปลี่ยนตัวใดตัวหนึ่ง = ทุกเครื่องต้องล็อกอินใหม่
+   code ใน error: 'signin' = ต้องล็อกอินใหม่ · 'setup' = ตั้งค่าไม่ครบ/ไม่ตรง · 'google' = Google ขัดข้องชั่วคราว (session ยังใช้ได้) */
+const utf8 = s => new TextEncoder().encode(s);
+const b64u = u8 => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const fail = (msg, status, code) => Object.assign(new Error(msg), { status, code });
+async function sealKey(env){
+  const ikm = await crypto.subtle.importKey('raw', utf8(env.BOT_TOKEN + '\n' + env.GOOGLE_CLIENT_SECRET), 'HKDF', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: utf8('finance-os'), info: utf8('google-session-v1') },
+    ikm, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function seal(env, o){
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await sealKey(env), utf8(JSON.stringify(o)));
+  return 'v1.' + b64u(iv) + '.' + b64u(new Uint8Array(ct));
+}
+async function unseal(env, s){
+  try{
+    const [v, iv, ct] = String(s || '').split('.'); if(v !== 'v1') throw 0;
+    return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64u(iv) }, await sealKey(env), unb64u(ct))));
+  }catch(e){ throw fail('session ใช้ไม่ได้แล้ว — เข้าสู่ระบบ Google ใหม่', 401, 'signin'); }
+}
+async function gToken(env, params){
+  let r, j = {};
+  try{
+    r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ client_secret: env.GOOGLE_CLIENT_SECRET, ...params }).toString() });
+    j = await r.json();
+  }catch(e){ throw fail('ติดต่อ Google ไม่ได้ชั่วคราว', 502, 'google'); }
+  if(r.ok && j.access_token) return j;
+  if(j.error === 'invalid_grant') throw fail('Google ไม่รับสิทธิ์นี้แล้ว — เข้าสู่ระบบ Google ใหม่', 401, 'signin');
+  if(r.status >= 500 || r.status === 429) throw fail('Google ขัดข้องชั่วคราว (HTTP ' + r.status + ')', 502, 'google');
+  throw Object.assign(fail('Google ไม่ยอมรับการตั้งค่า: ' + (j.error || 'HTTP ' + r.status) + ' — ตรวจ GOOGLE_CLIENT_SECRET ว่าเป็นของ Client ID เดียวกับในแอป', 503, 'setup'), { g: j.error });
+}
+const gOut = j => ({ access_token: j.access_token, expires_in: j.expires_in, scope: j.scope,
+  ...(j.refresh_token_expires_in ? { signin_in: j.refresh_token_expires_in } : {}) });      // มีเฉพาะโปรเจกต์ที่ยังเป็น Testing (7 วัน)
+async function googleLogin(env, body, origin){
+  const code = String(body.code || ''), clientId = String(body.clientId || '');
+  if(!code || !/^[\w.-]+\.apps\.googleusercontent\.com$/.test(clientId)) throw fail('ส่ง {code, clientId}', 400);
+  const swap = redirect_uri => gToken(env, { grant_type: 'authorization_code', code, client_id: clientId, redirect_uri });
+  // หน้าต่าง popup ของ Google: redirect_uri = ต้นทางของหน้าเว็บ (เอกสาร js-reference) · ค่าเดิมของไลบรารีรุ่นก่อนคือ postmessage → ลองต่อให้
+  const j = await swap(origin).catch(e => { if(e.g === 'redirect_uri_mismatch') return swap('postmessage'); throw e; });
+  // Google ไม่ส่งสิทธิ์ต่ออายุมา → ยังเข้าใช้ได้ 1 ชม. ตามปกติ แค่ไม่มี session
+  return { ...gOut(j), ...(j.refresh_token ? { session: await seal(env, { r: j.refresh_token, c: clientId }) } : {}) };
+}
+async function googleToken(env, body){
+  const s = await unseal(env, body.session);
+  const j = await gToken(env, { grant_type: 'refresh_token', refresh_token: s.r, client_id: s.c });
+  return { ...gOut(j), ...(j.refresh_token && j.refresh_token !== s.r ? { session: await seal(env, { r: j.refresh_token, c: s.c }) } : {}) };
+}
+
 export default {
   async fetch(req, env){
     const origin = req.headers.get('origin') || '';
@@ -309,8 +370,15 @@ export default {
         await env.BOT.put('state', JSON.stringify(st));
         return json({ ok: true, state: st }, 200, cors);
       }
+      if(req.method === 'GET' && path === '/google') return json({ ready: !!env.GOOGLE_CLIENT_SECRET }, 200, cors);
+      if(req.method === 'POST' && (path === '/google/login' || path === '/google/token')){
+        if(!env.GOOGLE_CLIENT_SECRET) throw fail('Worker ยังไม่ได้ตั้ง secret GOOGLE_CLIENT_SECRET', 503, 'setup');
+        if(!allowed.includes(origin)) throw fail('ต้นทางนี้ไม่ได้รับอนุญาต', 403);
+        const body = await req.json().catch(() => null) || {};
+        return json(path === '/google/login' ? await googleLogin(env, body, origin) : await googleToken(env, body), 200, cors);
+      }
       return json({ error: 'not found' }, 404, cors);
-    }catch(e){ return json({ error: String(e && e.message || e) }, 500, cors); }
+    }catch(e){ return json({ error: String(e && e.message || e), ...(e && e.code && e.status ? { code: e.code } : {}) }, (e && e.status) || 500, cors); }
   },
   async scheduled(_evt, env, ctx){ ctx.waitUntil(runOnce(env, 'cron')); },
 };
