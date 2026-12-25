@@ -67,6 +67,9 @@ const devices = {
       // Chrome ในเครื่องจำลองเพิ่งเปิดครั้งแรก: ข้ามหน้าต้อนรับ ไม่งั้นหน้าล็อกอินไม่ขึ้น
       const f = path.join(OUT, 'chrome-command-line'); writeFileSync(f, '_ --disable-fre --no-default-browser-check --no-first-run\n');
       await sh('adb', 'push', f, '/data/local/tmp/chrome-command-line'); await sh('adb', 'shell', 'chmod 644 /data/local/tmp/chrome-command-line; am set-debug-app --persistent com.android.chrome').catch(() => {});
+      // เครื่องที่เพิ่งบูตยังไม่ต่อเน็ต ข้อ "เน็ตจริง" จะตกทั้งที่แอปไม่ผิด → รอจนหาชื่อโฮสต์เจอ (ไม่เกิน ~1.5 นาที)
+      let tries = 0; while(tries++ < 30 && !/^ping [\w.-]+ ?\(/i.test(await text('adb', 'shell', 'ping -c1 -W1 oauth2.googleapis.com 2>&1 | head -1').catch(() => ''))) await sleep(2000);
+      console.log(`  · เน็ตของเครื่องจำลอง: ${tries > 30 ? 'ยังไม่มา — ลองต่อ' : 'พร้อม (เช็ก ' + tries + ' ครั้ง)'}`);
       await sh('adb', 'install', '-r', '-t', apk); await sh('adb', 'logcat', '-c').catch(() => {});
       console.log('  · WebView: ' + (await text('adb', 'shell', 'dumpsys webviewupdate | grep -m1 "Current WebView package"').catch(() => '?')));
     },

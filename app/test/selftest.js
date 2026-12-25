@@ -75,9 +75,10 @@ const settled = () => until(() => _gsBusy === 0 && !_st.busy && !_st.making, 200
 const view = () => $('app').style.display === 'flex' ? 'app' : $('up').dataset.view;
 const signins = () => called('FinanceNative.signIn');
 const next = n => localStorage.setItem(PHASE, n);
-/* สแกนหน้า: iOS ให้หน้าสแกนขึ้นภายใน 5 วิ เครื่องจำลองที่ช้าไม่ทันในครั้งแรก ("UI activation timed out") → กดใหม่เหมือนคน ไม่เกินสามครั้ง */
+/* สแกนหน้า: iOS ให้หน้าสแกนขึ้นภายใน 5 วิ แต่เครื่องจำลองที่ช้าเปิดหน้านั้นครั้งแรกนานกว่า 20 วิ ("UI activation timed out") → เว้นสักพักแล้วกดใหม่เหมือนคน */
 async function scan(press, done){
-  for(let i = 0, r; i < 3; i++){
+  for(let i = 0, r; i < 5; i++){
+    if(i) await sleep(10000);
     const was = fails[BIO] || 0; need('face'); await press(i);
     await until(async () => (r = await done()) || (fails[BIO] || 0) > was, 45000); say({ t: 'got' });
     if(r){ bad = bad.filter(x => !/Authentication failure/.test(x)); return r; }
