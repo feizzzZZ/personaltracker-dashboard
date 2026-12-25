@@ -23,7 +23,7 @@ export function installUnlock(win, { Bio, secrets, wipe, ready, L }){
   const cancelled = e => /cancel|fallback/i.test(String(e && e.code));
   // ข้อความของระบบเป็นอังกฤษล้วน ("Authentication failure.") → บอกว่าทำอะไรต่อได้
   const why = e => /lockout/i.test(String(e && e.code)) ? L('สแกนไม่ผ่านหลายครั้ง — ใช้รหัสผ่านแทน', 'Too many attempts — use your password instead')
-    : /NotAvailable|NotEnrolled|NotSet/i.test(String(e && e.code)) ? L('เครื่องนี้ยังไม่เปิดให้แอปใช้ ' + label() + ' — ดูในการตั้งค่าของเครื่อง', label() + ' is not available to this app — check the device settings')
+    : /NotAvailable|NotEnrolled|NotSet|noDevice/i.test(String(e && e.code)) ? L('เครื่องนี้ยังไม่เปิดให้แอปใช้ ' + label() + ' — ดูในการตั้งค่าของเครื่อง', label() + ' is not available to this app — check the device settings')
     : L('สแกนไม่สำเร็จ — ลองใหม่ หรือใช้รหัสผ่าน', 'The scan did not work — try again or use your password');
 
   const keep = async () => { const k = ss.getItem(SESSION); if(k) await secrets.set(KEY, k); };
