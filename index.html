@@ -1116,11 +1116,13 @@ select.month-display{text-align-last:center;outline:none}
 
 /* Upload screen Google option */
 /* Settings modal */
+/* ฟอร์มยาวกว่าจอ → เลื่อนข้างในได้ · หัวฟอร์มกับ ✕ ไม่มุดใต้แถบสถานะ iPhone */
 .gs-modal-overlay{position:fixed;inset:0;background:var(--overlay);z-index:200;
-  display:none;align-items:center;justify-content:center}
+  display:none;align-items:center;justify-content:center;
+  padding:calc(12px + env(safe-area-inset-top,0px)) 0 calc(12px + env(safe-area-inset-bottom,0px))}
 .gs-modal-overlay.show{display:flex}
 .gs-modal{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r);
-  padding:24px;width:90%;max-width:440px;position:relative}
+  padding:24px;width:90%;max-width:440px;max-height:100%;overflow-y:auto;position:relative}
 .gs-modal-title{font-family:var(--f-sans);font-size:16px;font-weight:600;
   color:var(--white);margin-bottom:16px}
 .gs-modal-close{position:absolute;top:16px;right:16px;cursor:pointer;
@@ -1679,7 +1681,7 @@ html[data-theme="midnight"] .auth-art{background:#151515}
 html[data-theme="midnight"] .auth-mark{color:#FAFAFA}
 .auth-main{position:relative;flex:1 1 50%;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
   padding:72px 32px 22px;border:1px solid var(--border);border-left:none;overflow-y:auto}
-.auth-tools{position:absolute;top:20px;right:20px;display:flex;gap:8px;align-items:center}
+.auth-tools{position:absolute;top:calc(20px + env(safe-area-inset-top,0px));right:20px;display:flex;gap:8px;align-items:center}
 .auth-tools .seg{flex:0 0 auto}
 .auth-tools .seg button{padding:4px 10px}
 .auth-box{width:100%;max-width:420px;display:flex;flex-direction:column;gap:10px;margin:auto 0}
@@ -1733,7 +1735,7 @@ html[data-theme="midnight"] .auth-mark{color:#FAFAFA}
 @media(max-width:900px){
   #up.auth{padding:0}
   .auth-art{display:none}
-  .auth-main{border:none;padding:72px 22px calc(22px + env(safe-area-inset-bottom,0px))}
+  .auth-main{border:none;padding:calc(72px + env(safe-area-inset-top,0px)) 22px calc(22px + env(safe-area-inset-bottom,0px))}
   .auth-mark-m{display:block}
 }
 
@@ -1757,7 +1759,7 @@ html[data-theme="midnight"] .auth-mark{color:#FAFAFA}
 @media(max-width:768px){.acct-menu{top:auto;bottom:calc(64px + env(safe-area-inset-bottom,0px));right:12px}}
 
 /* ══ บัญชีและความปลอดภัย (modal) ══ */
-.acct-modal{max-width:460px;max-height:calc(100vh - 32px);overflow-y:auto}
+.acct-modal{max-width:460px}
 .acct-sec{border-top:1px solid var(--border);padding:16px 0}
 .acct-sec:first-child{border-top:none;padding-top:0}
 .acct-h{font-size:13px;font-weight:500;color:var(--fg);margin-bottom:6px;display:flex;align-items:center;gap:8px}
@@ -2040,7 +2042,7 @@ body:has(.gs-modal-overlay.show) .tx-fab{display:none!important}  /* JS ตั�
 .ab-empty{color:var(--muted2);font-size:12.5px;padding:18px 0;line-height:1.7}
 .ab-why{white-space:normal!important;color:var(--muted2);font-size:11.5px;max-width:280px}
 .ab-note{font-size:11px;color:var(--muted);line-height:1.7;margin-top:14px}
-.ab-modal{max-width:520px;max-height:calc(100vh - 32px);overflow-y:auto}
+.ab-modal{max-width:520px}
 @media(prefers-reduced-motion:reduce){.ab-sw span,.ab-sw span::after{transition:none}}
 /* ══ v78 — พอร์ตสด ══ */
 .lv-status{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:var(--f-chip);font-size:11.5px;color:var(--text);margin-bottom:14px}
@@ -3284,6 +3286,11 @@ body:has(.gs-modal-overlay.show) .tx-fab{display:none!important}  /* JS ตั�
 <script>
 // v93 — ตัวช่วยกลางตัวเดียว (เดิมนิยาม `$`/`_$` ซ้ำในฟังก์ชันต่าง ๆ 17 ที่ + เรียก getElementById ตรง ๆ ~460 ที่) · ต้องเป็นบรรทัดแรกของสคริปต์หลัก (const มี TDZ)
 const $ = id => document.getElementById(id);
+/* เปิดหน้าต่างฟอร์ม เริ่มที่หัวฟอร์มเสมอ แล้วโฟกัสช่องแรกให้ — เว้นแต่ผู้ใช้แตะช่องอื่นไปก่อนแล้ว
+   (เครื่องช้า ตัวจับเวลามาทีหลัง → เดิมโฟกัสเด้งกลับ ที่กำลังพิมพ์ลงผิดช่อง) */
+function focusField(el){ const was = document.activeElement;
+  setTimeout(() => { const a = document.activeElement; if(el && (!a || a === was || !a.matches('input,select,textarea'))) el.focus({preventScroll:true}); }, 60); }
+function openForm(modal, field){ const m = $(modal); m.classList.add('show'); m.querySelector('.gs-modal').scrollTop = 0; focusField(typeof field === 'string' ? $(field) : field); }
 /* ── #1: single source of truth for the Chart.js font stack ──────────────
    Latin first, Thai second — matches --f-sans / --f-mono in CSS so canvas
    text and DOM text render with the exact same fonts. */
@@ -7732,7 +7739,7 @@ function generateMonthlyPDF(){
 <title>Monthly Report — ${monthLabel(mk)}</title>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}  /* ไม่สั่ง = iPhone ปรับสีเทาให้จางจนอ่านไม่ออก */
 body{font-family:'Sarabun',sans-serif;font-size:13px;color:#1a1a2e;background:#fff;padding:28px 32px;max-width:780px;margin:0 auto}
 .report-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;padding-bottom:16px;border-bottom:2px solid #1a1a2e}
 .report-brand{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#666;margin-bottom:4px}
@@ -7843,7 +7850,7 @@ body{font-family:'Sarabun',sans-serif;font-size:13px;color:#1a1a2e;background:#f
     <tbody>
     ${top5.map(([cat,val],i)=>`<tr>
       <td style="color:#aaa;width:24px">${i+1}</td>
-      <td><b>${cat}</b></td>
+      <td><b>${escHtml(cat)}</b></td>
       <td style="text-align:right;font-family:var(--f-mono)">${fmt(val)}</td>
       <td style="text-align:right">${totalExp>0?(val/totalExp*100).toFixed(1):'0'}%</td>
       <td><span class="cat-bar-wrap"><span class="cat-bar" style="width:${totalExp>0?Math.round(val/top5[0][1]*100):0}%"></span></span></td>
@@ -8904,8 +8911,7 @@ function dbfOpen(row){
     +`<div class="dbf-g2">${f('status',_L('สถานะ','Status'),`<select id="dbf-status" class="gs-input"><option value="Active"${v.status!=='Closed'?' selected':''}>${_L('กำลังผ่อน','Active')}</option><option value="Closed"${v.status==='Closed'?' selected':''}>${_L('ปิดแล้ว','Closed')}</option></select>`)}
       ${f('note',_L('หมายเหตุ','Note'),inp('note',v.note,'text'))}</div>`;
   dbfType();
-  $('dbf-modal').classList.add('show');
-  setTimeout(()=>{ const n=$('dbf-name'); if(n&&!d) n.focus(); },80);
+  openForm('dbf-modal', d ? null : 'dbf-name');
 }
 function dbfType(){
   const t=($('dbf-type')||{}).value, show=DBF_SHOW[_dbfKey(t)];
@@ -10121,8 +10127,7 @@ function docsOpenForm(row){
     ? _L(`จะเขียนทับแถว ${d.row} ในแท็บ Documents`, `Overwrites row ${d.row} of the Documents tab`)
     : _L('รายการจะถูกเพิ่มต่อท้ายแท็บ Documents ในชีต', 'Appended to the end of the Documents tab');
   $('doc-f-save').disabled = false;
-  $('doc-modal').classList.add('show');
-  setTimeout(() => $(d ? 'doc-f-title' : (preset ? 'doc-f-title' : 'doc-f-cat')).focus(), 30);
+  openForm('doc-modal', d || preset ? 'doc-f-title' : 'doc-f-cat');
 }
 function docsEditCurrent(){ if(docsOpenRow != null){ const r = docsOpenRow; docsCloseDetail(); docsOpenForm(r); } }
 function docsCloseForm(){ $('doc-modal').classList.remove('show'); docsEditRec = null; }
@@ -10405,8 +10410,7 @@ function docsOpenImport(){
   $('doc-imp-list').innerHTML = '';
   $('doc-imp-go').hidden = true;
   _docsImpStatus(last ? _L('กดสแกนอีกครั้งเพื่อดึงเฉพาะไฟล์ใหม่ — ไฟล์ที่นำเข้าแล้วจะถูกข้ามให้เอง','Scan again to pick up only new files — already-imported files are skipped') : '');
-  $('doc-imp-modal').classList.add('show');
-  setTimeout(() => $('doc-imp-url').focus(), 30);
+  openForm('doc-imp-modal', 'doc-imp-url');
 }
 function docsCloseImport(){ if(_docsImportBusy) return; $('doc-imp-modal').classList.remove('show'); }
 function _docsImpStatus(t){ $('doc-imp-status').textContent = t; }
@@ -11612,8 +11616,7 @@ function abEdit(id){
     <div class="auth-msg" id="abf-msg" role="alert"></div>`;
   $('ab-modal-title').textContent=id?_L('แก้ไขกฎ','Edit rule'):_L('เพิ่มกฎ','Add rule');
   abKindChanged(t);
-  $('ab-modal').classList.add('show');
-  setTimeout(()=>$('abf-name')?.focus(),30);
+  openForm('ab-modal', 'abf-name');
 }
 function abKindChanged(cur){
   const k=$('abf-kind').value, t=(cur && cur.kind===k)?cur:{};
@@ -13004,8 +13007,7 @@ function txOpenForm(sheetRow){
   }
   $('tx-f-status').style.color = 'var(--muted2)';
   txOnTypeChange(want2);
-  $('tx-modal').classList.add('show');
-  setTimeout(() => { const a = $('tx-f-amt'); if(a) a.focus(); }, 80);
+  openForm('tx-modal', 'tx-f-amt');
 }
 
 function txCloseForm(){
@@ -13275,8 +13277,7 @@ function atOpenForm(sheetRow){
   $('at-f-status').style.color = 'var(--muted2)';
   atCalc();
   atFeedHint();   // v87
-  $('at-modal').classList.add('show');
-  setTimeout(() => { const t = $(rec ? 'at-f-qty' : 'at-f-ticker'); if(t) t.focus(); }, 80);
+  openForm('at-modal', rec ? 'at-f-qty' : 'at-f-ticker');
 
   // ตรวจคอลัมน์สูตรครั้งแรก แล้วซ่อนช่องยอดรวมที่ชีตคำนวณเองอยู่แล้ว
   if(!(atSheetMeta.formulaCols && atSheetMeta.formulaVer === 2) && gsTokenValid()){
@@ -13612,8 +13613,7 @@ function _srfRender(rowIdx, preset){
   $('srf-msg').textContent = '';
   $('srf-status').textContent = rowIdx != null ? _L(`จะเขียนทับแถว ${rowIdx + 1} ในแท็บ ${spec.tab}`, `Overwrites row ${rowIdx + 1} of ${spec.tab}`)
                                                : _L(`จะเพิ่มต่อท้ายแท็บ ${spec.tab}`, `Appended to the ${spec.tab} tab`);
-  const first = $('srf-body').querySelector(rowIdx != null ? '.srf-grid .gs-input' : '.srf-grid .gs-input');
-  if(first) setTimeout(() => first.focus({preventScroll:true}), 30);
+  focusField($('srf-body').querySelector('.srf-grid .gs-input'));
 }
 function _srfCovEdit(pid, i){
   const c = (insCoverage || []).filter(x => x.policyId === pid)[i]; if(!c) return;
@@ -13751,8 +13751,7 @@ function rcOpen(){
   $('rc-save').textContent = _L('บันทึกลงชีต','Save to sheet'); $('rc-cancel').textContent = _L('ยกเลิก','Cancel');
   $('rc-save').disabled = false;
   _rcRender({});
-  $('rc-modal').classList.add('show');
-  setTimeout(() => { const i = document.querySelector('#rc-body .rc-in'); if(i) i.focus({preventScroll:true}); }, 60);
+  openForm('rc-modal', document.querySelector('#rc-body .rc-in'));
 }
 function rcClose(){ $('rc-modal').classList.remove('show'); }
 function _rcInputs(){
@@ -14360,7 +14359,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 <!-- v71 — นำเข้าเอกสารเก่าทั้งโฟลเดอร์จาก Google Drive -->
 <div id="doc-imp-modal" class="gs-modal-overlay">
-  <div class="gs-modal" style="max-width:880px;width:94%;max-height:92vh;overflow-y:auto">
+  <div class="gs-modal" style="max-width:880px;width:94%">
     <div class="gs-modal-close" onclick="docsCloseImport()">&#10005;</div>
     <div class="gs-modal-title">นำเข้าเอกสารจาก Google Drive</div>
     <ol class="imp-steps">
@@ -14391,7 +14390,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 <!-- v71 — ฟอร์มเพิ่ม/แก้ไขเอกสาร (เขียนลงแท็บ Documents) -->
 <div id="doc-modal" class="gs-modal-overlay">
-  <div class="gs-modal" style="max-width:520px;max-height:92vh;overflow-y:auto">
+  <div class="gs-modal" style="max-width:520px">
     <div class="gs-modal-close" onclick="docsCloseForm()">&#10005;</div>
     <div class="gs-modal-title" id="doc-modal-title">เพิ่มเอกสาร</div>
     <div class="tx-g2">
