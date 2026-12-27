@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-26T16:56:46.305090+00:00",
+ "generated_at": "2026-12-27T02:40:58.338242+00:00",
  "source": "github-actions pipeline v54 (Yahoo + World Bank TH_CPI)",
  "stats": {
   "keys_this_run": 17,
@@ -26,109 +26,109 @@
   "US10Y": {
    "value": 5.028,
    "updated": "2026-12-24",
-   "fetched_at": "2026-12-26T16:56:48.299282+00:00",
+   "fetched_at": "2026-12-27T02:41:00.282421+00:00",
    "note": "Yahoo ^TNX"
   },
   "US2Y": {
    "value": 4.82,
    "updated": "2026-12-21",
-   "fetched_at": "2026-12-26T16:56:48.299282+00:00",
+   "fetched_at": "2026-12-27T02:41:00.282421+00:00",
    "note": "Yahoo 2YY=F"
   },
   "VIX": {
    "value": 14.82,
    "updated": "2026-12-24",
-   "fetched_at": "2026-12-26T16:56:46.305090+00:00",
+   "fetched_at": "2026-12-27T02:40:58.338242+00:00",
    "note": "Yahoo ^VIX"
   },
   "US_UNEMP": {
    "value": 4.0,
    "updated": "2026-11-01",
-   "fetched_at": "2026-12-26T16:56:48.299282+00:00",
+   "fetched_at": "2026-12-27T02:41:00.282421+00:00",
    "note": "BLS LNS14000000 · อัตราว่างงาน (ปรับฤดูกาล)"
   },
   "US_REAL10Y": {
    "value": 1.35,
    "updated": "2026-11-01",
-   "fetched_at": "2026-12-26T16:56:48.299282+00:00",
+   "fetched_at": "2026-12-27T02:41:00.282421+00:00",
    "note": "ex-post real yield = ^TNX − CPI YoY · ไม่ใช่ TIPS breakeven"
   },
   "OIL_WTI": {
    "value": 80.93,
    "updated": "2026-12-24",
-   "fetched_at": "2026-12-26T16:56:46.305090+00:00",
+   "fetched_at": "2026-12-27T02:40:58.338242+00:00",
    "note": "Yahoo CL=F"
   },
   "US_CPI": {
    "value": 3.68,
    "updated": "2026-11-01",
-   "fetched_at": "2026-12-26T16:56:48.299282+00:00",
+   "fetched_at": "2026-12-27T02:41:00.282421+00:00",
    "note": "BLS CUUR0000SA0 · CPI-U YoY (ไม่ปรับฤดูกาล)"
   },
   "US_CORE_CPI": {
    "value": 2.89,
    "updated": "2026-11-01",
-   "fetched_at": "2026-12-26T16:56:48.299282+00:00",
+   "fetched_at": "2026-12-27T02:41:00.282421+00:00",
    "note": "BLS CUUR0000SA0L1E · Core CPI YoY (ไม่รวมอาหารและพลังงาน)"
   },
   "YIELD_CURVE": {
    "value": 21,
-   "updated": "2026-12-26",
-   "fetched_at": "2026-12-26T16:56:48.299282+00:00",
+   "updated": "2026-12-27",
+   "fetched_at": "2026-12-27T02:41:00.282421+00:00",
    "note": "2s10s = ^TNX − 2YY=F (bps)"
   },
   "SP500": {
    "value": 7431.0,
    "updated": "2026-12-24",
-   "fetched_at": "2026-12-26T16:56:46.305090+00:00",
+   "fetched_at": "2026-12-27T02:40:58.338242+00:00",
    "note": "Yahoo ^GSPC"
   },
   "SP500_CHG": {
    "value": 0.71,
    "updated": "2026-12-24",
-   "fetched_at": "2026-12-26T16:56:46.305090+00:00",
+   "fetched_at": "2026-12-27T02:40:58.338242+00:00",
    "note": "Yahoo ^GSPC daily change"
   },
   "NASDAQ": {
    "value": 25187.0,
    "updated": "2026-12-24",
-   "fetched_at": "2026-12-26T16:56:46.305090+00:00",
+   "fetched_at": "2026-12-27T02:40:58.338242+00:00",
    "note": "Yahoo ^IXIC"
   },
   "SET_INDEX": {
    "value": 1467.69,
    "updated": "2026-12-25",
-   "fetched_at": "2026-12-26T16:56:46.305090+00:00",
+   "fetched_at": "2026-12-27T02:40:58.338242+00:00",
    "note": "Yahoo ^SET.BK"
   },
   "GOLD_XAU": {
    "value": 3646.7,
    "updated": "2026-12-24",
-   "fetched_at": "2026-12-26T16:56:46.305090+00:00",
+   "fetched_at": "2026-12-27T02:40:58.338242+00:00",
    "note": "Yahoo GC=F"
   },
   "USDTHB": {
    "value": 34.02,
    "updated": "2026-12-26",
-   "fetched_at": "2026-12-26T16:56:46.305090+00:00",
+   "fetched_at": "2026-12-27T02:40:58.338242+00:00",
    "note": "Yahoo THB=X"
   },
   "DXY": {
    "value": 106.06,
    "updated": "2026-12-24",
-   "fetched_at": "2026-12-26T16:56:46.305090+00:00",
+   "fetched_at": "2026-12-27T02:40:58.338242+00:00",
    "note": "Yahoo DXY"
   },
   "SP500_RSI": {
    "value": 57.1,
    "updated": "2026-12-24",
-   "fetched_at": "2026-12-26T16:56:46.305090+00:00",
+   "fetched_at": "2026-12-27T02:40:58.338242+00:00",
    "note": "Yahoo ^GSPC RSI(14)"
   },
   "SP500_MA200": {
    "value": "Above",
    "updated": "2026-12-24",
-   "fetched_at": "2026-12-26T16:56:46.305090+00:00",
+   "fetched_at": "2026-12-27T02:40:58.338242+00:00",
    "note": "close 7,431 vs MA200 7,391"
   },
   "SET_RSI": {
@@ -146,67 +146,67 @@
   "NDX_RSI": {
    "value": 57.7,
    "updated": "2026-12-24",
-   "fetched_at": "2026-12-26T16:56:46.305090+00:00",
+   "fetched_at": "2026-12-27T02:40:58.338242+00:00",
    "note": "Yahoo ^IXIC RSI(14)"
   },
   "NDX_MA200": {
    "value": "Below",
    "updated": "2026-12-24",
-   "fetched_at": "2026-12-26T16:56:46.305090+00:00",
+   "fetched_at": "2026-12-27T02:40:58.338242+00:00",
    "note": "close 25,187 vs MA200 25,320"
   },
   "GOLD_GLD": {
    "value": 332.44,
    "updated": "2026-12-24",
-   "fetched_at": "2026-12-26T16:56:46.305090+00:00",
+   "fetched_at": "2026-12-27T02:40:58.338242+00:00",
    "note": "Yahoo GLD"
   },
   "BTCUSD": {
-   "value": 49319.0,
-   "updated": "2026-12-26",
-   "fetched_at": "2026-12-26T16:56:46.305090+00:00",
+   "value": 49121.0,
+   "updated": "2026-12-27",
+   "fetched_at": "2026-12-27T02:40:58.338242+00:00",
    "note": "Yahoo BTC-USD"
   },
   "ETHUSD": {
-   "value": 1576.0,
-   "updated": "2026-12-26",
-   "fetched_at": "2026-12-26T16:56:46.305090+00:00",
+   "value": 1574.0,
+   "updated": "2026-12-27",
+   "fetched_at": "2026-12-27T02:40:58.338242+00:00",
    "note": "Yahoo ETH-USD"
   },
   "TH_CPI": {
    "value": -0.13,
    "updated": "2025-12-31",
-   "fetched_at": "2026-12-26T16:56:46.305090+00:00",
+   "fetched_at": "2026-12-27T02:40:58.338242+00:00",
    "note": "World Bank FP.CPI.TOTL.ZG · เงินเฟ้อเฉลี่ยทั้งปี 2025"
   },
   "US3M": {
    "value": 4.33,
    "updated": "2026-12-24",
-   "fetched_at": "2026-12-26T16:56:48.299282+00:00",
+   "fetched_at": "2026-12-27T02:41:00.282421+00:00",
    "note": "Yahoo ^IRX"
   },
   "US5Y": {
    "value": 4.862,
    "updated": "2026-12-24",
-   "fetched_at": "2026-12-26T16:56:48.299282+00:00",
+   "fetched_at": "2026-12-27T02:41:00.282421+00:00",
    "note": "Yahoo ^FVX"
   },
   "US30Y": {
    "value": 5.432,
    "updated": "2026-12-24",
-   "fetched_at": "2026-12-26T16:56:48.299282+00:00",
+   "fetched_at": "2026-12-27T02:41:00.282421+00:00",
    "note": "Yahoo ^TYX"
   },
   "YIELD_CURVE_3M10Y": {
    "value": 70,
-   "updated": "2026-12-26",
-   "fetched_at": "2026-12-26T16:56:48.299282+00:00",
+   "updated": "2026-12-27",
+   "fetched_at": "2026-12-27T02:41:00.282421+00:00",
    "note": "3m10y = ^TNX − ^IRX (bps) · งานวิจัย Fed ชี้ว่าทำนาย recession แม่นกว่า"
   },
   "CREDIT_STRESS": {
    "value": 0.41,
    "updated": "2026-12-24",
-   "fetched_at": "2026-12-26T16:56:48.299282+00:00",
+   "fetched_at": "2026-12-27T02:41:00.282421+00:00",
    "note": "z-score ของอัตราส่วน HYG/IEF (กลับเครื่องหมาย) · บวก = ความเครียดเครดิตสูงกว่าค่าเฉลี่ย 1 ปี · ไม่ใช่ HY OAS"
   }
  },
@@ -315,8 +315,8 @@
   },
   "SP500": [
    [
-    "2021-12-27",
-    4791.1899
+    "2021-12-28",
+    4786.3501
    ],
    [
     "2022-01-03",
@@ -1361,8 +1361,8 @@
   ],
   "USDTHB": [
    [
-    "2021-12-27",
-    33.377
+    "2021-12-28",
+    33.511
    ],
    [
     "2022-01-03",
@@ -2558,21 +2558,21 @@
    "src": "Yahoo TU.BK"
   },
   "BTC": {
-   "price": 49318.851562,
+   "price": 49119.128906,
    "ccy": "USD",
-   "updated": "2026-12-26",
+   "updated": "2026-12-27",
    "src": "Yahoo BTC-USD"
   },
   "BNB": {
-   "price": 465.440002,
+   "price": 465.040009,
    "ccy": "USD",
-   "updated": "2026-12-26",
+   "updated": "2026-12-27",
    "src": "Yahoo BNB-USD"
   },
   "USDT": {
-   "price": 0.99906,
+   "price": 0.99912,
    "ccy": "USD",
-   "updated": "2026-12-26",
+   "updated": "2026-12-27",
    "src": "Yahoo USDT-USD"
   },
   "Gold": {
@@ -2816,17 +2816,17 @@
   },
   "BNB": {
    "sym": "BNB-USD",
-   "price": 465.440002,
-   "updated": "2026-12-26",
+   "price": 465.040009,
+   "updated": "2026-12-27",
    "kind": "holding",
-   "rsi": 46.0,
+   "rsi": 45.8,
    "ma50": "Below",
    "ma200": "Below",
-   "chg1m": 9.68,
-   "chg3m": -36.99,
-   "chg6m": -33.1,
-   "pos52w": 11.0,
-   "drawdown": -41.7,
+   "chg1m": 9.58,
+   "chg3m": -37.05,
+   "chg6m": -33.16,
+   "pos52w": 10.9,
+   "drawdown": -41.8,
    "vol30d": 66.2,
    "mom12_1": -32.67,
    "vol1y": 39.3,
@@ -2870,23 +2870,23 @@
     445.4268,
     429.8341,
     441.2015,
-    465.44
+    465.04
    ]
   },
   "BTC": {
    "sym": "BTC-USD",
-   "price": 49318.851562,
-   "updated": "2026-12-26",
+   "price": 49119.128906,
+   "updated": "2026-12-27",
    "kind": "holding",
-   "rsi": 47.8,
+   "rsi": 47.3,
    "ma50": "Below",
    "ma200": "Below",
-   "chg1m": 14.65,
-   "chg3m": -38.95,
-   "chg6m": -36.02,
-   "pos52w": 14.5,
-   "drawdown": -43.1,
-   "vol30d": 73.1,
+   "chg1m": 14.18,
+   "chg3m": -39.2,
+   "chg6m": -36.28,
+   "pos52w": 14.0,
+   "drawdown": -43.3,
+   "vol30d": 73.2,
    "mom12_1": -43.19,
    "vol1y": 39.0,
    "gate": "fail",
@@ -2929,7 +2929,7 @@
     46930.4453,
     43988.5391,
     44984.3203,
-    49318.8516
+    49119.1289
    ]
   },
   "COKE": {
@@ -4161,16 +4161,16 @@
   },
   "USDT": {
    "sym": "USDT-USD",
-   "price": 0.99906,
-   "updated": "2026-12-26",
+   "price": 0.99912,
+   "updated": "2026-12-27",
    "kind": "stable",
-   "rsi": 50.6,
+   "rsi": 51.4,
    "ma50": "Above",
    "ma200": "Below",
-   "chg1m": 0.03,
+   "chg1m": 0.04,
    "chg3m": 0.04,
    "chg6m": -0.07,
-   "pos52w": 50.7,
+   "pos52w": 52.9,
    "drawdown": -0.1,
    "vol30d": 0.6,
    "mom12_1": -0.15,
@@ -4399,10 +4399,10 @@
   "breadth_sectors": 60.0,
   "breadth_portfolio": 64.3,
   "basis_count": 28,
-  "computed_at": "2026-12-26T16:56:48.299282+00:00"
+  "computed_at": "2026-12-27T02:41:00.282421+00:00"
  },
  "signals_meta": {
-  "generated_at": "2026-12-26T16:56:48.299282+00:00",
+  "generated_at": "2026-12-27T02:41:00.282421+00:00",
   "count": 31,
   "fresh_this_run": 31,
   "carried_over": 0,
@@ -5878,18 +5878,18 @@
   },
   "BTC-USD": {
    "sym": "BTC-USD",
-   "price": 49318.851562,
-   "updated": "2026-12-26",
+   "price": 49119.128906,
+   "updated": "2026-12-27",
    "kind": "watch",
-   "rsi": 47.8,
+   "rsi": 47.3,
    "ma50": "Below",
    "ma200": "Below",
-   "chg1m": 14.65,
-   "chg3m": -38.95,
-   "chg6m": -36.02,
-   "pos52w": 14.5,
-   "drawdown": -43.1,
-   "vol30d": 73.1,
+   "chg1m": 14.18,
+   "chg3m": -39.2,
+   "chg6m": -36.28,
+   "pos52w": 14.0,
+   "drawdown": -43.3,
+   "vol30d": 73.2,
    "mom12_1": -43.19,
    "vol1y": 39.0,
    "gate": "fail",
@@ -5932,14 +5932,14 @@
     46930.4453,
     43988.5391,
     44984.3203,
-    49318.8516
+    49119.1289
    ],
    "name": "Bitcoin",
    "cat": "crypto"
   }
  },
  "watchlist_meta": {
-  "generated_at": "2026-12-26T16:56:48.299282+00:00",
+  "generated_at": "2026-12-27T02:41:00.282421+00:00",
   "count": 25,
   "fresh_this_run": 25,
   "carried_over": 0,
