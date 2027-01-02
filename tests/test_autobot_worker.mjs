@@ -17,12 +17,13 @@ const env = { BOT_TOKEN: 'x'.repeat(32), ALLOWED_ORIGIN: 'https://me.github.io',
 const MD = { prices: { PTT: { price: 32, ccy: 'THB' }, BTC: { price: 60000, ccy: 'USD' } },
              signals: { PTT: { rsi: 25, drawdown: -10 }, BTC: { rsi: 50, drawdown: -5 } }, data: { USDTHB: { value: 34 } } };
 let binanceCalls = 0;
-let liveFetch = null;
+let liveFetch = null, google = null;
 const BN_HOST = /^https:\/\/api(-gcp|\d)?\.binance\.com\//;   // v79 รอบ 4 — ทุกโดเมนของ Binance API
 const RPC_ALT = /drpc\.org|1rpc\.io|llamarpc\.com|bnbchain\.org|arbitrum\.io|base\.org|optimism\.io/;   // v79 รอบ 3 — RPC สำรอง                  // v78 — ตัวจำลอง api.binance.com / RPC (ตั้งในส่วนพอร์ตสด)
 globalThis.fetch = async (url, init) => {
   url = String(url);
   if (liveFetch && (BN_HOST.test(url) || url.includes('publicnode.com') || RPC_ALT.test(url))) return liveFetch(url, init);
+  if (url === 'https://oauth2.googleapis.com/token') return google(Object.fromEntries(new URLSearchParams(init.body)));
   if (url.startsWith(env.MARKET_URL)) return new Response(JSON.stringify(MD));
   if (url.includes('data-api.binance.vision')) { binanceCalls++; return new Response(JSON.stringify([{ symbol: 'BTCUSDT', price: '58000' }])); }
   throw new Error('unexpected fetch ' + url);
@@ -193,6 +194,55 @@ const h6 = await (await callK('GET', '/live/holdings')).json();
 chk('RPC ล้มทุกตัว → error เดียวบอกผลทุกตัว · ไม่ล้มทั้งหน้า', h6.evm.rows.length === 0 && h6.evm.errs.length === 1
   && /publicnode\.com HTTP 429/.test(h6.evm.errs[0]) && /eth\.drpc\.org HTTP 429/.test(h6.evm.errs[0]) && /eth\.llamarpc\.com HTTP 429/.test(h6.evm.errs[0]), h6.evm.errs[0]);
 rpcDown = [];
+console.log('\n═══ v95 ล็อกอิน Google ครั้งเดียว ═══');
+const CID = '123-abc.apps.googleusercontent.com', SECRET = 'GOCSPX-secret', RT = '1//refresh-token-of-the-user';
+const envG = { ...env, GOOGLE_CLIENT_SECRET: SECRET }, hits = [], sent = [];
+const gj = (o, status) => new Response(JSON.stringify(o), { status: status || 200 });
+const okG = p => gj({ access_token: 'at-' + hits.length, expires_in: 3599, scope: 'https://www.googleapis.com/auth/spreadsheets email', token_type: 'Bearer', ...(p.grant_type === 'authorization_code' ? { refresh_token: RT } : {}) });
+google = async p => { hits.push(p); return okG(p); };
+const callG = async (method, p, body, e = envG, headers = {}) => { const r = await W.fetch(new Request('https://w' + p, { method,
+  headers: { authorization: 'Bearer ' + e.BOT_TOKEN, origin: 'https://me.github.io', 'content-type': 'application/json', ...headers }, body: body ? JSON.stringify(body) : undefined }), e);
+  const t = await r.text(); sent.push(t); return { status: r.status, h: r.headers, ...JSON.parse(t) }; };
+const kvBefore = JSON.stringify([...kv]);
+chk('ยังไม่ตั้ง secret → ready:false และไม่ยิงไป Google', (await callG('GET', '/google', null, env)).ready === false
+  && (await callG('POST', '/google/login', { code: 'c', clientId: CID }, env)).code === 'setup' && hits.length === 0);
+chk('ตั้งแล้ว → ready:true', (await callG('GET', '/google')).ready === true);
+chk('ไม่มีรหัส Worker → 401 ไม่ยิงไป Google', (await callG('POST', '/google/login', { code: 'c', clientId: CID }, envG, { authorization: 'Bearer nope' })).status === 401 && hits.length === 0);
+chk('ต้นทางอื่น → 403', (await callG('POST', '/google/login', { code: 'c', clientId: CID }, envG, { origin: 'https://evil.example' })).status === 403 && hits.length === 0);
+chk('Client ID ผิดรูปแบบ → 400', (await callG('POST', '/google/login', { code: 'c', clientId: 'x' })).status === 400 && hits.length === 0);
+const g1 = await callG('POST', '/google/login', { code: 'the-code', clientId: CID });
+chk('แลก code: ส่งค่าครบ · redirect_uri = ต้นทางของเว็บ', g1.status === 200 && hits.length === 1 && hits[0].code === 'the-code' && hits[0].client_id === CID && hits[0].client_secret === SECRET
+  && hits[0].redirect_uri === 'https://me.github.io' && hits[0].grant_type === 'authorization_code', JSON.stringify(hits));
+chk('ได้ token 1 ชม. + session ที่เข้ารหัส · ไม่ให้ cache', g1.access_token === 'at-1' && g1.expires_in === 3599 && /^v1\.[\w-]+\.[\w-]+$/.test(g1.session) && g1.h.get('cache-control') === 'no-store', JSON.stringify(g1));
+const g2 = await callG('POST', '/google/token', { session: g1.session });
+chk('ต่ออายุ: ใช้ refresh token + Client ID ตัวเดิม', g2.status === 200 && g2.access_token === 'at-2' && hits[1].refresh_token === RT && hits[1].client_id === CID && hits[1].grant_type === 'refresh_token' && !g2.session);
+const g2b = await callG('POST', '/google/token', { session: g1.session }, { ...envG, GOOGLE_CLIENT_SECRET: ' ' + SECRET + '\n' });
+chk('วาง secret ติดช่องว่างมา → ใช้ได้เหมือนกัน', g2b.status === 200 && hits.at(-1).client_secret === SECRET, JSON.stringify(g2b));
+const flip = g1.session.slice(0, -2) + (g1.session.slice(-2) === 'AA' ? 'BB' : 'AA'), n0 = hits.length;
+for (const [name, body, e] of [['session ถูกแก้', { session: flip }, envG], ['ไม่ส่ง session', {}, envG], ['เปลี่ยน BOT_TOKEN แล้ว', { session: g1.session }, { ...envG, BOT_TOKEN: 'z'.repeat(32) }],
+  ['เปลี่ยน client secret แล้ว', { session: g1.session }, { ...envG, GOOGLE_CLIENT_SECRET: 'GOCSPX-new' }]]) {
+  const r = await callG('POST', '/google/token', body, e); chk(name + ' → ให้ล็อกอินใหม่ ไม่ยิงไป Google', r.status === 401 && r.code === 'signin' && hits.length === n0, JSON.stringify(r));
+}
+google = async p => { hits.push(p); return gj({ error: 'invalid_grant', error_description: 'Token has been expired or revoked.' }, 400); };
+chk('ถูกถอนสิทธิ์ที่ Google → signin', (r => r.status === 401 && r.code === 'signin')(await callG('POST', '/google/token', { session: g1.session })));
+google = async p => { hits.push(p); return gj({ error: 'invalid_client' }, 401); };
+chk('client secret ผิด → client (ไม่ใช่ signin เพราะ session ยังดี)', (r => r.status === 503 && r.code === 'client' && /GOOGLE_CLIENT_SECRET/.test(r.error))(await callG('POST', '/google/token', { session: g1.session })));
+google = async p => { hits.push(p); return new Response('<html>busy', { status: 503 }); };
+chk('Google ล่ม → google (ลองใหม่ได้)', (r => r.status === 502 && r.code === 'google')(await callG('POST', '/google/token', { session: g1.session })));
+google = async () => { throw new Error('network'); };
+chk('ต่อ Google ไม่ได้ → google', (r => r.status === 502 && r.code === 'google')(await callG('POST', '/google/token', { session: g1.session })));
+hits.length = 0; google = async p => { hits.push(p); return p.redirect_uri === 'postmessage' ? okG(p) : gj({ error: 'redirect_uri_mismatch' }, 400); };
+chk('redirect_uri ไม่ตรง → ลอง postmessage', (await callG('POST', '/google/login', { code: 'c2', clientId: CID })).status === 200 && hits.length === 2);
+google = async p => { hits.push(p); return gj({ access_token: 'at', expires_in: 3599, scope: 's' }); };
+const g3 = await callG('POST', '/google/login', { code: 'c3', clientId: CID });
+chk('Google ไม่ส่งสิทธิ์ต่ออายุ → เข้าได้ 1 ชม. ไม่มี session', g3.status === 200 && g3.access_token === 'at' && !g3.session);
+google = async p => { hits.push(p); return gj({ access_token: 'at', expires_in: 3599, scope: 's', refresh_token: 'new-rt', refresh_token_expires_in: 604799 }); };
+const g4 = await callG('POST', '/google/token', { session: g1.session });
+chk('โปรเจกต์ Testing → บอกว่าต้องล็อกอินใหม่ใน 7 วัน · refresh token เปลี่ยน → session ใหม่', g4.signin_in === 604799 && /^v1\./.test(g4.session) && g4.session !== g1.session);
+hits.length = 0; await callG('POST', '/google/token', { session: g4.session }); chk('session ใหม่ถือ refresh token ตัวใหม่', hits[0].refresh_token === 'new-rt');
+chk('refresh token และ client secret ไม่เคยออกไปในคำตอบไหนเลย', !sent.some(t => t.includes(RT) || t.includes('new-rt') || t.includes('GOCSPX')));
+chk('ไม่เขียนอะไรลง KV', JSON.stringify([...kv]) === kvBefore);
+
 chk('ไม่มี endpoint ส่งคำสั่ง/ถอน ในไฟล์ Worker', !/\/order\b|\/withdraw|\/capital\/withdraw|placeOrder/i.test(src));
 
 console.log(FAIL ? `\n✗ ไม่ผ่าน ${FAIL} ข้อ` : '\n✓ ผ่านทั้งหมด');

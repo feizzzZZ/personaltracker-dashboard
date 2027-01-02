@@ -72,6 +72,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node tests/ui/test_two_devices.cjs
 
+      - name: เทสต์ล็อกอิน Google ครั้งเดียว (Worker ตัวจริง · Google จำลอง)
+        if: ${{ !cancelled() }}
+        run: node tests/ui/test_signin.cjs --out tests/ui/out
+
       - name: เทสต์ service worker (ออฟไลน์ · อัปเดตเวอร์ชัน)
         if: ${{ !cancelled() }}
         run: node tests/ui/test_sw.cjs

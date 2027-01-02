@@ -29,7 +29,7 @@ npx wrangler deploy                           # ได้ URL เช่น https
 2. GitHub repo → Settings → Secrets and variables → Actions → New repository secret → ชื่อ `CLOUDFLARE_API_TOKEN` (token เข้าถึงหลายบัญชี → เพิ่ม `CLOUDFLARE_ACCOUNT_ID` ด้วย)
 3. ทดสอบ: แท็บ Actions → deploy-worker → Run workflow
 
-secret ของ Worker (`BOT_TOKEN` · `BINANCE_KEY` · `BINANCE_SECRET`) ยังอยู่บน Cloudflare เหมือนเดิม — workflow ไม่แตะ · ยังไม่ตั้ง token = workflow ข้ามเฉย ๆ (deploy เองได้ตามเดิม)
+secret ของ Worker (`BOT_TOKEN` · `BINANCE_KEY` · `BINANCE_SECRET` · `GOOGLE_CLIENT_SECRET`) ยังอยู่บน Cloudflare เหมือนเดิม — workflow ไม่แตะ · ยังไม่ตั้ง token = workflow ข้ามเฉย ๆ (deploy เองได้ตามเดิม)
 
 ## พอร์ตสด (v78) — Binance + MetaMask แบบอ่านอย่างเดียว
 
@@ -64,8 +64,21 @@ npx wrangler deploy                       # รวม ../../js/liveport.js เ�
 Binance ปฏิเสธคำขอจากบางประเทศ — Worker เรียก Binance เฉพาะตอนแอปขอ (รันที่ศูนย์ข้อมูลใกล้คุณ) ไม่เรียกใน cron
 ถ้ายังเจอ 451 แปลว่าคำขอไปออกที่ศูนย์ข้อมูลในประเทศที่ถูกบล็อก (เช่นใช้ VPN) — ปิด VPN แล้วลองใหม่
 
+## ล็อกอิน Google ครั้งเดียว (v95 · ไม่บังคับ)
+
+ปกติ Google ให้สิทธิ์เบราว์เซอร์ครั้งละ ~1 ชั่วโมง ตั้งค่านี้แล้วแต่ละเครื่องล็อกอินครั้งเดียว ที่เหลือ Worker ต่ออายุให้
+
+1. [Google Auth Platform → Audience](https://console.cloud.google.com/auth/audience): สถานะ **Testing** → กด **Publish app** (Testing = ต้องล็อกอินใหม่ทุก 7 วัน)
+2. [Clients](https://console.cloud.google.com/auth/clients) → เปิด Client ID **ตัวเดียวกับที่ใส่ในแอป** → **Add secret** → คัดลอกทันที (แสดงครั้งเดียว)
+3. `npx wrangler secret put GOOGLE_CLIENT_SECRET` แล้ววาง — หรือในเว็บ Cloudflare: Workers & Pages → Worker นี้ → Settings → Variables and Secrets → Add → **Secret**
+4. deploy โค้ดรุ่นล่าสุด (`npx wrangler deploy` หรือ workflow `deploy-worker`)
+5. ในแอปทุกเครื่อง: บัญชีและความปลอดภัย → Google Sheets → **ล็อกอินครั้งเดียว**
+
+Worker **ไม่เก็บ**สิทธิ์ของ Google: เข้ารหัส (AES-GCM · กุญแจจาก `BOT_TOKEN` + `GOOGLE_CLIENT_SECRET`) แล้วส่งกลับไปเก็บในเครื่องที่ล็อกอิน ต้องมีทั้งสองอย่างถึงใช้ได้ · เปลี่ยน secret ตัวใดตัวหนึ่ง = ทุกเครื่องล็อกอินใหม่
+
 ## ความปลอดภัย
 
+- (v95) `BOT_TOKEN` อย่างเดียวเปิดชีตไม่ได้ — ต้องมี session ที่อยู่ในเครื่องที่ล็อกอินไว้ด้วย · มือถือหาย: กด "ออกจากระบบทุกเครื่อง" ในแอป หรือลบแอปที่ myaccount.google.com/connections
 - ทุก endpoint ต้องมี `Authorization: Bearer <BOT_TOKEN>` · token เทียบแบบเวลาคงที่ · CORS อนุญาตเฉพาะ `ALLOWED_ORIGIN`
 - token เก็บในแอปเครื่องนี้ (เข้ารหัสถ้าตั้งรหัสผ่านไว้) — ถ้าหลุด: `npx wrangler secret put BOT_TOKEN` ใหม่
 - (v78) ถ้าใส่ BINANCE_KEY แล้ว **BOT_TOKEN ใช้เปิดดูยอดเงินจริงได้** (แต่โอน/เทรด/ถอนไม่ได้ เพราะ key อ่านอย่างเดียวและ Worker ไม่มี endpoint ส่งคำสั่ง)

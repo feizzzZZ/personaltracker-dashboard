@@ -45,7 +45,7 @@ else skip test_token.py 'pip install google-auth'; fi
 
 if [ "${1:-}" = "--ui" ]; then
   echo "═══ หน้าจอ (Playwright) ═══"
-  UI="ui_smoke two_devices sw"
+  UI="ui_smoke two_devices signin sw"
   if node -e "require('playwright')" 2>/dev/null; then
     # v94 — รันพร้อมกัน (แต่ละชุดมีเบราว์เซอร์ เซิร์ฟเวอร์ และชีตจำลองของตัวเอง) — ใช้เวลาเท่าชุดที่ช้าที่สุด
     TMP="$(mktemp -d)"
